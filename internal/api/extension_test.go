@@ -113,6 +113,15 @@ func TestExtensionTokensAndAddJob(t *testing.T) {
 	if _, body = do(t, ext, http.MethodGet, ts.URL+"/api/ext/jobs/lookup?url=https%3A%2F%2Fnowhere.example%2Fx", ""); body != "{\"job\":null}\n" {
 		t.Errorf("unknown URL: %s", body)
 	}
+	// A job board's cards, in one request, in order.
+	if code, body := do(t, ext, http.MethodPost, ts.URL+"/api/ext/jobs/lookup-batch",
+		`{"urls":["https://nowhere.example/x","https://jobs.example.com/acme/123/apply"]}`); code != 200 ||
+		!strings.HasPrefix(body, `{"jobs":[null,{"id":`+fmt.Sprint(job.ID)) {
+		t.Errorf("batch lookup: %d %s", code, body)
+	}
+	if code, _ := do(t, ext, http.MethodPost, ts.URL+"/api/ext/jobs/lookup-batch", `{"urls":[]}`); code != 400 {
+		t.Errorf("empty batch: %d", code)
+	}
 
 	// A board job opened on the company's own careers page (?gh_jid=...).
 	ctx := context.Background()
@@ -398,6 +407,36 @@ func TestAutofillRuns(t *testing.T) {
 	}
 	if code, _ := do(t, client, http.MethodPost, ts.URL+"/api/ext/autofill-runs/999999999/pages", `{}`); code != 404 {
 		t.Errorf("unknown run: want 404, got %d", code)
+	}
+	// How the page's fields fared: purposes only, never values; then the admin's view.
+	t.Cleanup(func() {
+		testPool(t).Exec(context.Background(), `DELETE FROM autofill_field_stats WHERE run_id = $1`, run.ID)
+	})
+	if code, _ := do(t, client, http.MethodPost, fmt.Sprintf("%s/api/ext/autofill-runs/%d/fields", ts.URL, run.ID),
+		`{"system":"QualityTestATS","fields":[{"purpose":"phone","kind":"text","filled":true,"changed":true},{"purpose":"phone","kind":"text","filled":true,"changed":false},{"purpose":"email","kind":"text","filled":true,"changed":false},{"purpose":"veteran","kind":"select","filled":false,"changed":false}]}`); code != 204 {
+		t.Errorf("field stats: %d", code)
+	}
+	if code, _ := do(t, client, http.MethodPost, ts.URL+"/api/ext/autofill-runs/999999999/fields", `{"system":"x","fields":[]}`); code != 404 {
+		t.Errorf("field stats for an unknown run: %d", code)
+	}
+	// The nightly live test's results, as the import command records them.
+	pool := testPool(t)
+	t.Cleanup(func() { pool.Exec(context.Background(), `DELETE FROM live_test_results WHERE system = 'LiveTestATS'`) })
+	today := time.Now()
+	if err := store.SaveLiveTest(context.Background(), pool, today.AddDate(0, 0, -1), []store.LiveTestResult{{System: "LiveTestATS", Postings: 3, Required: 10, RequiredFilled: 9}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveLiveTest(context.Background(), pool, today, []store.LiveTestResult{{System: "LiveTestATS", Postings: 3, Failed: 1, Required: 10, RequiredFilled: 7}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, lt := do(t, client, http.MethodGet, ts.URL+"/api/admin/live-tests", ""); !strings.Contains(lt, `"system":"LiveTestATS","postings":3,"failed":1`) || !strings.Contains(lt, `"score":70`) ||
+		!strings.Contains(lt, `{"system":"LiveTestATS","latest":70,"before":90}`) {
+		t.Errorf("live tests: %s", lt)
+	}
+	_, body = do(t, client, http.MethodGet, ts.URL+"/api/admin/autofill-quality?days=1", "")
+	if !strings.Contains(body, `{"system":"QualityTestATS","purpose":"phone","fields":2,"filled":2,"changed":1,"accuracy":0.5,"coverage":1}`) ||
+		!strings.Contains(body, `{"system":"QualityTestATS","purpose":"","fields":4,"filled":3,"changed":1,`) {
+		t.Errorf("quality: %s", body)
 	}
 	// A job that is not the user's is dropped from the run.
 	code, body = do(t, client, http.MethodPost, ts.URL+"/api/ext/autofill-runs", `{"job_id":999999999,"host":"x.example"}`)

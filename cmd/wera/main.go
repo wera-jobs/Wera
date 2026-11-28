@@ -34,6 +34,7 @@ Usage:
   wera h1b <import|match|status> load H-1B disclosure data from the Department of Labor
   wera healthcheck              exit 0 if the database is reachable (container healthchecks)
   wera logos                    look for company logos due a look (the worker does this daily)
+  wera live-test import [FILE]  record a night of the extension's live test (see deploy/live-test)
   wera version                  print the version and commit
 `
 
@@ -102,6 +103,9 @@ func main() {
 
 	case "logos":
 		err = runLogos(ctx, args)
+
+	case "live-test":
+		err = runLiveTest(ctx, args)
 
 	case "version", "--version":
 		fmt.Println("wera", buildinfo.String())

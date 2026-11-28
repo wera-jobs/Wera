@@ -93,11 +93,14 @@ type Server struct {
 	emailLimit    *auth.Limiter
 	postLimit     *auth.Limiter
 	commentLimit  *auth.Limiter
-	extAILimit    *auth.Limiter
-	previewLimit  *auth.Limiter
-	beaconLimit   *auth.Limiter
-	reportLimit   *auth.Limiter
-	addJobLimit   *auth.Limiter
+	// ExtRulesPath overrides config/ext-rules.json (tests).
+	ExtRulesPath string
+	extRules     extRules
+	extAILimit   *auth.Limiter
+	previewLimit *auth.Limiter
+	beaconLimit  *auth.Limiter
+	reportLimit  *auth.Limiter
+	addJobLimit  *auth.Limiter
 	// publicH1BLimit: signed-out H-1B lookups per IP (see public.go).
 	publicH1BLimit *auth.Limiter
 	skillLimit     *auth.Limiter
@@ -172,6 +175,7 @@ func (s *Server) Handler() http.Handler {
 		r.Post("/auth/password/forgot", s.forgotPassword)
 		r.Post("/auth/password/reset", s.resetPassword)
 		r.Post("/ext/tokens", s.createExtToken)
+		r.Get("/ext/rules", s.extRulesHandler)
 		r.Post("/inbound-email", s.receiveEmail) // signed by the email worker
 
 		// Everything else needs a session.
@@ -271,6 +275,7 @@ func (s *Server) Handler() http.Handler {
 			r.Post("/applicant/suggest", s.suggestApplicant)
 			r.Post("/ext/extract", s.extractJob)
 			r.Get("/ext/jobs/lookup", s.lookupJob)
+			r.Post("/ext/jobs/lookup-batch", s.lookupJobs)
 			r.Post("/ext/keywords", s.postingKeywords)
 			r.Post("/ext/jobs", s.addJob)
 			r.Post("/ext/answer", s.answerQuestion)
@@ -282,6 +287,7 @@ func (s *Server) Handler() http.Handler {
 			r.Post("/ext/autofill", s.suggestFill)
 			r.Post("/ext/autofill-runs", s.startAutofillRun)
 			r.Post("/ext/autofill-runs/{id}/pages", s.addAutofillPage)
+			r.Post("/ext/autofill-runs/{id}/fields", s.addAutofillFields)
 			r.Get("/autofill-runs", s.listAutofillRuns)
 			r.Post("/ext/reports", s.addProblemReport)
 
@@ -333,6 +339,8 @@ func (s *Server) Handler() http.Handler {
 			r.Route("/admin", func(r chi.Router) {
 				r.Use(s.requireAdmin)
 				r.Get("/overview", s.adminOverview)
+				r.Get("/autofill-quality", s.adminAutofillQuality)
+				r.Get("/live-tests", s.adminLiveTests)
 				r.Get("/users", s.adminUsers)
 				r.Get("/users/{id}", s.adminUser)
 				r.Patch("/users/{id}", s.updateUser)
