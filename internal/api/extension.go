@@ -650,3 +650,25 @@ func (s *Server) answerQuestion(w http.ResponseWriter, r *http.Request) {
 	answer.Unsupported = unsupported
 	s.writeJSON(w, http.StatusOK, answer)
 }
+
+// jobHistory is GET /api/ext/jobs/history?company=&title=&job_id= (company optional): the user's
+// applications at that company in the last 180 days (reposts of the same
+// role marked), for the extension's warning before applying again
+// (wera-extension#274). job_id, when given, is left out (the job on screen).
+func (s *Server) jobHistory(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	company := strings.TrimSpace(q.Get("company"))
+	title := strings.TrimSpace(q.Get("title"))
+	// No company: all recent applications, with their companies (a job board's cards match locally).
+	if len(company) > 200 || len(title) > 300 {
+		s.writeError(w, http.StatusBadRequest, "company or title too long")
+		return
+	}
+	except, _ := strconv.ParseInt(q.Get("job_id"), 10, 64)
+	list, err := store.CompanyHistory(r.Context(), s.Pool, currentUser(r).ID, company, title, except, 180)
+	if err != nil {
+		s.writeError(w, http.StatusInternalServerError, "query failed")
+		return
+	}
+	s.writeJSON(w, http.StatusOK, map[string]any{"applications": list})
+}
