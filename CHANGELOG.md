@@ -8,7 +8,6 @@
 * **api:** autofill quality from real use ([c874cc0](https://github.com/wera-jobs/Wera/commit/c874cc0365b11ba38fddf9d56739048445cda418))
 * **api:** look up a job board's cards in one request ([5917306](https://github.com/wera-jobs/Wera/commit/591730635444f40ce6a78b44948c6faf60fd196b))
 * **api:** serve the extension's site rules as data ([64117d4](https://github.com/wera-jobs/Wera/commit/64117d451e98e9def6b00ae48c40d20fd83bdc3d))
-* extension batch support: lookups, site rules, quality, live test, claim check, veteran states ([9ceec4c](https://github.com/wera-jobs/Wera/commit/9ceec4c9b59a4006cbd65af6e9f037962487c665))
 * record and show the extension's nightly live test ([2b0fc15](https://github.com/wera-jobs/Wera/commit/2b0fc15030d5373db4891483193f575eefe7816d))
 
 
