@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "note": "Site rules for the Wera extension, fetched hourly by every install (GET /api/ext/rules). Edit, save, and the fix reaches users within an hour, without a store release. Patterns are case-insensitive regular expressions of at most 200 characters; purposes are the extension's field purposes (first_name, email, phone, resume, ...), or null to leave a field alone.",
+  "switches": {},
+  "aliases": [],
+  "sites": []
+}
