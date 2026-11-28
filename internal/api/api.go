@@ -276,6 +276,7 @@ func (s *Server) Handler() http.Handler {
 			r.Post("/ext/extract", s.extractJob)
 			r.Get("/ext/jobs/lookup", s.lookupJob)
 			r.Post("/ext/jobs/lookup-batch", s.lookupJobs)
+			r.Get("/ext/jobs/history", s.jobHistory)
 			r.Post("/ext/keywords", s.postingKeywords)
 			r.Post("/ext/jobs", s.addJob)
 			r.Post("/ext/answer", s.answerQuestion)
