@@ -113,6 +113,15 @@ func TestExtensionTokensAndAddJob(t *testing.T) {
 	if _, body = do(t, ext, http.MethodGet, ts.URL+"/api/ext/jobs/lookup?url=https%3A%2F%2Fnowhere.example%2Fx", ""); body != "{\"job\":null}\n" {
 		t.Errorf("unknown URL: %s", body)
 	}
+	// A job board's cards, in one request, in order.
+	if code, body := do(t, ext, http.MethodPost, ts.URL+"/api/ext/jobs/lookup-batch",
+		`{"urls":["https://nowhere.example/x","https://jobs.example.com/acme/123/apply"]}`); code != 200 ||
+		!strings.HasPrefix(body, `{"jobs":[null,{"id":`+fmt.Sprint(job.ID)) {
+		t.Errorf("batch lookup: %d %s", code, body)
+	}
+	if code, _ := do(t, ext, http.MethodPost, ts.URL+"/api/ext/jobs/lookup-batch", `{"urls":[]}`); code != 400 {
+		t.Errorf("empty batch: %d", code)
+	}
 
 	// A board job opened on the company's own careers page (?gh_jid=...).
 	ctx := context.Background()

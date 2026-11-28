@@ -360,6 +360,38 @@ func (s *Server) lookupJob(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, http.StatusOK, map[string]any{"job": job})
 }
 
+// maxBatchLookup bounds one batch: a job board shows a few dozen cards at a time.
+const maxBatchLookup = 50
+
+// lookupJobs is POST /api/ext/jobs/lookup-batch {"urls": [...]}: the user's
+// job for each address, in order (null where Wera has none), so a job
+// board's cards need one request instead of one each.
+func (s *Server) lookupJobs(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		URLs []string `json:"urls"`
+	}
+	if err := decodeJSON(r, &in); err != nil || len(in.URLs) == 0 || len(in.URLs) > maxBatchLookup {
+		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("send 1 to %d urls", maxBatchLookup))
+		return
+	}
+	user := currentUser(r)
+	out := make([]*store.JobView, len(in.URLs))
+	for i, u := range in.URLs {
+		id, err := store.LookupJobByURL(r.Context(), s.Pool, user.ID, u)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			s.writeError(w, http.StatusInternalServerError, "query failed")
+			return
+		}
+		if job, err := store.GetJob(r.Context(), s.Pool, user.ID, id); err == nil {
+			out[i] = job
+		}
+	}
+	s.writeJSON(w, http.StatusOK, map[string]any{"jobs": out})
+}
+
 // postedAt reads the posting date a page gives, keeping only a sane one:
 // not in the future and not before job boards existed.
 func postedAt(v string) *time.Time {
