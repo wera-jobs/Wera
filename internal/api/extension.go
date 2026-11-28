@@ -628,15 +628,25 @@ func (s *Server) answerQuestion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	answer := profile.ParseAnswer(reply, in.MaxWords)
-	// A draft the person didn't steer that breaks the answer rules (opens with what they lack,
-	// volunteers visa, salary or where they live) gets one rework; the better of the two is kept.
-	if fixes := profile.DraftFixes(in.Question, answer.Answer); answer.Answer != "" && input.Instructions == "" && len(fixes) > 0 {
+	// What the question assumes that the person's data never mentions (Terraform on a resume without it).
+	unsupported := profile.UnsupportedTerms(in.Question, profile.AnswerData(input), company, title)
+	issues := func(a string) []string {
+		fixes := profile.DraftFixes(in.Question, a)
+		if claimed := profile.ClaimedTerms(a, unsupported); len(claimed) > 0 {
+			fixes = append(fixes, profile.ClaimFix(claimed))
+		}
+		return fixes
+	}
+	// A draft the person didn't steer that breaks the answer rules (claims what the data lacks, opens
+	// with what they lack, volunteers visa, salary or where they live) gets one rework; the better is kept.
+	if fixes := issues(answer.Answer); answer.Answer != "" && input.Instructions == "" && len(fixes) > 0 {
 		input.Draft, input.Instructions = answer.Answer, profile.ReworkFor(fixes)
 		if again, err := s.chatForUser(r.Context(), user.ID, "answer", 900, profile.AnswerMessages(input)); err == nil {
-			if better := profile.ParseAnswer(again, in.MaxWords); better.Answer != "" && len(profile.DraftFixes(in.Question, better.Answer)) < len(fixes) {
+			if better := profile.ParseAnswer(again, in.MaxWords); better.Answer != "" && len(issues(better.Answer)) < len(fixes) {
 				answer = better
 			}
 		}
 	}
+	answer.Unsupported = unsupported
 	s.writeJSON(w, http.StatusOK, answer)
 }
