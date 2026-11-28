@@ -360,6 +360,38 @@ func (s *Server) lookupJob(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, http.StatusOK, map[string]any{"job": job})
 }
 
+// maxBatchLookup bounds one batch: a job board shows a few dozen cards at a time.
+const maxBatchLookup = 50
+
+// lookupJobs is POST /api/ext/jobs/lookup-batch {"urls": [...]}: the user's
+// job for each address, in order (null where Wera has none), so a job
+// board's cards need one request instead of one each.
+func (s *Server) lookupJobs(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		URLs []string `json:"urls"`
+	}
+	if err := decodeJSON(r, &in); err != nil || len(in.URLs) == 0 || len(in.URLs) > maxBatchLookup {
+		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("send 1 to %d urls", maxBatchLookup))
+		return
+	}
+	user := currentUser(r)
+	out := make([]*store.JobView, len(in.URLs))
+	for i, u := range in.URLs {
+		id, err := store.LookupJobByURL(r.Context(), s.Pool, user.ID, u)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			s.writeError(w, http.StatusInternalServerError, "query failed")
+			return
+		}
+		if job, err := store.GetJob(r.Context(), s.Pool, user.ID, id); err == nil {
+			out[i] = job
+		}
+	}
+	s.writeJSON(w, http.StatusOK, map[string]any{"jobs": out})
+}
+
 // postedAt reads the posting date a page gives, keeping only a sane one:
 // not in the future and not before job boards existed.
 func postedAt(v string) *time.Time {
@@ -596,15 +628,25 @@ func (s *Server) answerQuestion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	answer := profile.ParseAnswer(reply, in.MaxWords)
-	// A draft the person didn't steer that breaks the answer rules (opens with what they lack,
-	// volunteers visa, salary or where they live) gets one rework; the better of the two is kept.
-	if fixes := profile.DraftFixes(in.Question, answer.Answer); answer.Answer != "" && input.Instructions == "" && len(fixes) > 0 {
+	// What the question assumes that the person's data never mentions (Terraform on a resume without it).
+	unsupported := profile.UnsupportedTerms(in.Question, profile.AnswerData(input), company, title)
+	issues := func(a string) []string {
+		fixes := profile.DraftFixes(in.Question, a)
+		if claimed := profile.ClaimedTerms(a, unsupported); len(claimed) > 0 {
+			fixes = append(fixes, profile.ClaimFix(claimed))
+		}
+		return fixes
+	}
+	// A draft the person didn't steer that breaks the answer rules (claims what the data lacks, opens
+	// with what they lack, volunteers visa, salary or where they live) gets one rework; the better is kept.
+	if fixes := issues(answer.Answer); answer.Answer != "" && input.Instructions == "" && len(fixes) > 0 {
 		input.Draft, input.Instructions = answer.Answer, profile.ReworkFor(fixes)
 		if again, err := s.chatForUser(r.Context(), user.ID, "answer", 900, profile.AnswerMessages(input)); err == nil {
-			if better := profile.ParseAnswer(again, in.MaxWords); better.Answer != "" && len(profile.DraftFixes(in.Question, better.Answer)) < len(fixes) {
+			if better := profile.ParseAnswer(again, in.MaxWords); better.Answer != "" && len(issues(better.Answer)) < len(fixes) {
 				answer = better
 			}
 		}
 	}
+	answer.Unsupported = unsupported
 	s.writeJSON(w, http.StatusOK, answer)
 }
