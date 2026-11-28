@@ -21,6 +21,8 @@ type CompanyApplication struct {
 	URL       string     `json:"url"`
 	// SameRole: the title reads as the same job (a repost, or the role in another city).
 	SameRole bool `json:"same_role"`
+	// Company is the employer's name (listed when no company was asked for).
+	Company string `json:"company,omitempty"`
 }
 
 var (
@@ -52,12 +54,10 @@ func TitleKey(title string) string {
 }
 
 // CompanyHistory lists the user's applications (past saved) at the company in the last days,
-// newest first, leaving out exceptJobID (the job being looked at).
+// newest first, leaving out exceptJobID (the job being looked at). With no company, it lists them
+// all (up to 200), each with its company, for a job board's cards to match on their own.
 func CompanyHistory(ctx context.Context, pool *pgxpool.Pool, userID int64, company, title string, exceptJobID int64, days int) ([]CompanyApplication, error) {
 	key := CompanyKey(company)
-	if key == "" {
-		return []CompanyApplication{}, nil
-	}
 	rows, err := pool.Query(ctx, `
 		SELECT j.id, j.title, ap.status, ap.applied_at, j.url, c.name
 		FROM applications ap
@@ -85,13 +85,20 @@ func CompanyHistory(ctx context.Context, pool *pgxpool.Pool, userID int64, compa
 		return nil, err
 	}
 	out := []CompanyApplication{}
+	limit := 20
+	if key == "" {
+		limit = 200
+	}
 	for _, x := range all {
-		if CompanyKey(x.company) != key {
+		if key != "" && CompanyKey(x.company) != key {
 			continue
+		}
+		if key == "" {
+			x.Company = x.company
 		}
 		x.SameRole = want != "" && TitleKey(x.Title) == want
 		out = append(out, x.CompanyApplication)
-		if len(out) == 20 {
+		if len(out) == limit {
 			break
 		}
 	}

@@ -134,8 +134,8 @@ func TestExtensionTokensAndAddJob(t *testing.T) {
 	if _, body = do(t, ext, http.MethodGet, fmt.Sprintf("%s/api/ext/jobs/history?company=Acme+Robotics+E2E&title=x&job_id=%d", ts.URL, job.ID), ""); body != "{\"applications\":[]}\n" {
 		t.Errorf("the job on screen is left out: %s", body)
 	}
-	if code, _ := do(t, ext, http.MethodGet, ts.URL+"/api/ext/jobs/history?title=x", ""); code != 400 {
-		t.Errorf("no company: %d", code)
+	if code, body := do(t, ext, http.MethodGet, ts.URL+"/api/ext/jobs/history", ""); code != 200 || !strings.Contains(body, `"company":"Acme Robotics E2E"`) {
+		t.Errorf("all recent applications, with companies: %d %s", code, body)
 	}
 
 	// A board job opened on the company's own careers page (?gh_jid=...).
