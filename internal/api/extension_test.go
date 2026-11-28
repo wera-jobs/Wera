@@ -123,6 +123,21 @@ func TestExtensionTokensAndAddJob(t *testing.T) {
 		t.Errorf("empty batch: %d", code)
 	}
 
+	// Applied to the SRE role; the same role reposted elsewhere warns before applying again (wera-extension#274).
+	if code, body := do(t, ext, http.MethodPut, fmt.Sprintf("%s/api/jobs/%d/application", ts.URL, job.ID), `{"status":"applied"}`); code != 200 {
+		t.Fatalf("mark applied: %d %s", code, body)
+	}
+	code, body = do(t, ext, http.MethodGet, ts.URL+"/api/ext/jobs/history?company=ACME+Robotics+E2E,+Inc.&title=Site+Reliability+Engineer+-+Remote", "")
+	if code != 200 || !strings.Contains(body, fmt.Sprintf(`"job_id":%d,"title":"Site Reliability Engineer","status":"applied"`, job.ID)) || !strings.Contains(body, `"same_role":true`) {
+		t.Errorf("history: %d %s", code, body)
+	}
+	if _, body = do(t, ext, http.MethodGet, fmt.Sprintf("%s/api/ext/jobs/history?company=Acme+Robotics+E2E&title=x&job_id=%d", ts.URL, job.ID), ""); body != "{\"applications\":[]}\n" {
+		t.Errorf("the job on screen is left out: %s", body)
+	}
+	if code, _ := do(t, ext, http.MethodGet, ts.URL+"/api/ext/jobs/history?title=x", ""); code != 400 {
+		t.Errorf("no company: %d", code)
+	}
+
 	// A board job opened on the company's own careers page (?gh_jid=...).
 	ctx := context.Background()
 	ghExt := testutil.Unique("9")
