@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.41.0](https://github.com/wera-jobs/Wera/compare/wera-v0.40.0...wera-v0.41.0) (2026-11-28)
+
+
+### Features
+
+* **api:** all recent applications in one call, for a job board's cards ([6868849](https://github.com/wera-jobs/Wera/commit/6868849d019246924d899b5987121a2521d3399e))
+* **api:** the user's recent applications at a company, for the repost warning ([605b9b0](https://github.com/wera-jobs/Wera/commit/605b9b0ca4c7ea245b3d0e834edeeea145ea6955))
+
+
+### Bug Fixes
+
+* **deploy:** the nightly live test runs under cron ([140a922](https://github.com/wera-jobs/Wera/commit/140a922b2f49fb62d7fa816d52c15580ad4868e3))
+
 ## [0.40.0](https://github.com/wera-jobs/Wera/compare/wera-v0.39.0...wera-v0.40.0) (2026-11-28)
 
 
