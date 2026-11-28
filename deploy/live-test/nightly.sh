@@ -12,6 +12,8 @@
 # 4. Records the night in the live database through the running API
 #    container (wera live-test import), for the admin app's Autofill quality.
 set -euo pipefail
+# Cron's PATH is short: Go lives in /usr/local/go.
+export PATH=/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin:$PATH
 
 work=${LIVE_TEST_DIR:-$HOME/wera-live-test}
 account_env=${ACCOUNT_ENV:-$HOME/.config/wera/live-test.env} # WERA_EMAIL=... WERA_PASSWORD=... (a test account on wera_dev)
@@ -23,7 +25,12 @@ source "$account_env"
 : "${WERA_EMAIL:?set WERA_EMAIL in $account_env}" "${WERA_PASSWORD:?set WERA_PASSWORD in $account_env}"
 
 update() { # repo-url dir
-	if [[ -d $2/.git ]]; then git -C "$2" fetch -q origin main && git -C "$2" reset -q --hard origin/main; else git clone -q -b main "$1" "$2"; fi
+	if [[ -d $2/.git ]]; then
+		# Under cron there may be no SSH agent: then the night runs on the last copy.
+		if git -C "$2" fetch -q origin main; then git -C "$2" reset -q --hard origin/main; else echo "could not update $2; using the copy there"; fi
+	else
+		git clone -q -b main "$1" "$2"
+	fi
 }
 update git@github.com:wera-jobs/Wera.git "$work/wera"
 update git@github.com:wera-jobs/wera-extension.git "$work/wera-extension"
