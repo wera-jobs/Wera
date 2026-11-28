@@ -163,3 +163,18 @@ func (s *Server) adminAutofillQuality(w http.ResponseWriter, r *http.Request) {
 	}
 	s.writeJSON(w, http.StatusOK, map[string]any{"days": days, "rows": rows})
 }
+
+// adminLiveTests is GET /api/admin/live-tests?days=14: the extension's
+// nightly live test by system, and the systems that dropped 10 points.
+func (s *Server) adminLiveTests(w http.ResponseWriter, r *http.Request) {
+	days, _ := strconv.Atoi(r.URL.Query().Get("days"))
+	if days <= 0 || days > 90 {
+		days = 14
+	}
+	rows, drops, err := store.LiveTests(r.Context(), s.Pool, days)
+	if err != nil {
+		s.writeError(w, http.StatusInternalServerError, "query failed")
+		return
+	}
+	s.writeJSON(w, http.StatusOK, map[string]any{"days": days, "results": rows, "drops": drops})
+}

@@ -419,6 +419,20 @@ func TestAutofillRuns(t *testing.T) {
 	if code, _ := do(t, client, http.MethodPost, ts.URL+"/api/ext/autofill-runs/999999999/fields", `{"system":"x","fields":[]}`); code != 404 {
 		t.Errorf("field stats for an unknown run: %d", code)
 	}
+	// The nightly live test's results, as the import command records them.
+	pool := testPool(t)
+	t.Cleanup(func() { pool.Exec(context.Background(), `DELETE FROM live_test_results WHERE system = 'LiveTestATS'`) })
+	today := time.Now()
+	if err := store.SaveLiveTest(context.Background(), pool, today.AddDate(0, 0, -1), []store.LiveTestResult{{System: "LiveTestATS", Postings: 3, Required: 10, RequiredFilled: 9}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveLiveTest(context.Background(), pool, today, []store.LiveTestResult{{System: "LiveTestATS", Postings: 3, Failed: 1, Required: 10, RequiredFilled: 7}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, lt := do(t, client, http.MethodGet, ts.URL+"/api/admin/live-tests", ""); !strings.Contains(lt, `"system":"LiveTestATS","postings":3,"failed":1`) || !strings.Contains(lt, `"score":70`) ||
+		!strings.Contains(lt, `{"system":"LiveTestATS","latest":70,"before":90}`) {
+		t.Errorf("live tests: %s", lt)
+	}
 	_, body = do(t, client, http.MethodGet, ts.URL+"/api/admin/autofill-quality?days=1", "")
 	if !strings.Contains(body, `{"system":"QualityTestATS","purpose":"phone","fields":2,"filled":2,"changed":1,"accuracy":0.5,"coverage":1}`) ||
 		!strings.Contains(body, `{"system":"QualityTestATS","purpose":"","fields":4,"filled":3,"changed":1,`) {

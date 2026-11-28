@@ -340,6 +340,7 @@ func (s *Server) Handler() http.Handler {
 				r.Use(s.requireAdmin)
 				r.Get("/overview", s.adminOverview)
 				r.Get("/autofill-quality", s.adminAutofillQuality)
+				r.Get("/live-tests", s.adminLiveTests)
 				r.Get("/users", s.adminUsers)
 				r.Get("/users/{id}", s.adminUser)
 				r.Patch("/users/{id}", s.updateUser)
