@@ -287,6 +287,7 @@ func (s *Server) Handler() http.Handler {
 			r.Post("/ext/autofill", s.suggestFill)
 			r.Post("/ext/autofill-runs", s.startAutofillRun)
 			r.Post("/ext/autofill-runs/{id}/pages", s.addAutofillPage)
+			r.Post("/ext/autofill-runs/{id}/fields", s.addAutofillFields)
 			r.Get("/autofill-runs", s.listAutofillRuns)
 			r.Post("/ext/reports", s.addProblemReport)
 
@@ -338,6 +339,7 @@ func (s *Server) Handler() http.Handler {
 			r.Route("/admin", func(r chi.Router) {
 				r.Use(s.requireAdmin)
 				r.Get("/overview", s.adminOverview)
+				r.Get("/autofill-quality", s.adminAutofillQuality)
 				r.Get("/users", s.adminUsers)
 				r.Get("/users/{id}", s.adminUser)
 				r.Patch("/users/{id}", s.updateUser)

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -103,4 +104,62 @@ func (s *Server) listAutofillRuns(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.writeJSON(w, http.StatusOK, map[string]any{"runs": runs})
+}
+
+// maxFieldStats bounds one page's report.
+const maxFieldStats = 200
+
+// addAutofillFields is POST /api/ext/autofill-runs/{id}/fields
+// {"system": "Workday", "fields": [{"purpose", "kind", "filled", "changed"}]}:
+// how a page's fields fared, for the admin app's autofill quality. Purposes
+// only; no value is sent.
+func (s *Server) addAutofillFields(w http.ResponseWriter, r *http.Request) {
+	id, ok := s.pathID(w, r, "id", "run")
+	if !ok {
+		return
+	}
+	var in struct {
+		System string            `json:"system"`
+		Fields []store.FieldStat `json:"fields"`
+	}
+	if err := decodeJSON(r, &in); err != nil || len(in.Fields) > maxFieldStats {
+		s.writeError(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	system := strings.TrimSpace(in.System)
+	if system == "" || len(system) > 40 {
+		system = "other"
+	}
+	fields := in.Fields[:0]
+	for _, f := range in.Fields {
+		if f.Purpose != "" && len(f.Purpose) <= 40 && len(f.Kind) <= 20 {
+			fields = append(fields, f)
+		}
+	}
+	found, err := store.AddAutofillFieldStats(r.Context(), s.Pool, currentUser(r).ID, id, system, fields)
+	if err != nil {
+		s.writeError(w, http.StatusInternalServerError, "save failed")
+		return
+	}
+	if !found {
+		s.writeError(w, http.StatusNotFound, "run not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// adminAutofillQuality is GET /api/admin/autofill-quality?days=30: accuracy
+// (filled fields the person left as Wera filled them) and coverage by
+// system and purpose, worst first.
+func (s *Server) adminAutofillQuality(w http.ResponseWriter, r *http.Request) {
+	days, _ := strconv.Atoi(r.URL.Query().Get("days"))
+	if days <= 0 || days > 365 {
+		days = 30
+	}
+	rows, err := store.AutofillQuality(r.Context(), s.Pool, time.Now().AddDate(0, 0, -days))
+	if err != nil {
+		s.writeError(w, http.StatusInternalServerError, "query failed")
+		return
+	}
+	s.writeJSON(w, http.StatusOK, map[string]any{"days": days, "rows": rows})
 }

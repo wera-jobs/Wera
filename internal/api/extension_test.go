@@ -408,6 +408,22 @@ func TestAutofillRuns(t *testing.T) {
 	if code, _ := do(t, client, http.MethodPost, ts.URL+"/api/ext/autofill-runs/999999999/pages", `{}`); code != 404 {
 		t.Errorf("unknown run: want 404, got %d", code)
 	}
+	// How the page's fields fared: purposes only, never values; then the admin's view.
+	t.Cleanup(func() {
+		testPool(t).Exec(context.Background(), `DELETE FROM autofill_field_stats WHERE run_id = $1`, run.ID)
+	})
+	if code, _ := do(t, client, http.MethodPost, fmt.Sprintf("%s/api/ext/autofill-runs/%d/fields", ts.URL, run.ID),
+		`{"system":"QualityTestATS","fields":[{"purpose":"phone","kind":"text","filled":true,"changed":true},{"purpose":"phone","kind":"text","filled":true,"changed":false},{"purpose":"email","kind":"text","filled":true,"changed":false},{"purpose":"veteran","kind":"select","filled":false,"changed":false}]}`); code != 204 {
+		t.Errorf("field stats: %d", code)
+	}
+	if code, _ := do(t, client, http.MethodPost, ts.URL+"/api/ext/autofill-runs/999999999/fields", `{"system":"x","fields":[]}`); code != 404 {
+		t.Errorf("field stats for an unknown run: %d", code)
+	}
+	_, body = do(t, client, http.MethodGet, ts.URL+"/api/admin/autofill-quality?days=1", "")
+	if !strings.Contains(body, `{"system":"QualityTestATS","purpose":"phone","fields":2,"filled":2,"changed":1,"accuracy":0.5,"coverage":1}`) ||
+		!strings.Contains(body, `{"system":"QualityTestATS","purpose":"","fields":4,"filled":3,"changed":1,`) {
+		t.Errorf("quality: %s", body)
+	}
 	// A job that is not the user's is dropped from the run.
 	code, body = do(t, client, http.MethodPost, ts.URL+"/api/ext/autofill-runs", `{"job_id":999999999,"host":"x.example"}`)
 	if code != 201 || !strings.Contains(body, `"job_id":null`) {
