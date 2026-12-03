@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"wera/internal/config"
 	"wera/internal/testutil"
@@ -116,5 +117,49 @@ func TestAskAssistant(t *testing.T) {
 	}
 	if code, _ := do(t, client, http.MethodDelete, ts.URL+"/api/assistant/threads", ""); code != 204 {
 		t.Errorf("delete all: %d", code)
+	}
+}
+
+func TestWarmAssistant(t *testing.T) {
+	ts, llm := llmServer(t)
+	pool := testPool(t)
+	testutil.Profile(t, pool, testUserID, "# Candidate Profile\n## Target roles\nSRE.", config.Preferences{
+		RoleFamilies: []string{"sre"}, Levels: []string{"entry"}, MaxYearsRequired: 3})
+	t.Cleanup(func() {
+		pool.Exec(t.Context(), `DELETE FROM llm_usage WHERE user_id = $1 AND kind = 'assistant_warm'`, testUserID)
+	})
+	warmed := func() int {
+		var n int
+		pool.QueryRow(t.Context(), `SELECT count(*) FROM llm_usage WHERE user_id = $1 AND kind = 'assistant_warm'`, testUserID).Scan(&n)
+		return n
+	}
+
+	if code, body := do(t, client, http.MethodPost, ts.URL+"/api/assistant/warm", ""); code != http.StatusNoContent {
+		t.Fatalf("warm: %d %s", code, body)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for warmed() == 0 && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if n := warmed(); n != 1 {
+		t.Fatalf("warm-up calls recorded: %d", n)
+	}
+	// The warm-up sends a new conversation's opening, with no question.
+	prompt, _ := llm.lastUser.Load().(string)
+	for _, want := range []string{"<profile>", "<question>\n\n</question>"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("warm-up prompt lacks %q", want)
+		}
+	}
+	// A second warm-up within the window does not call the model again, and
+	// warm-ups do not count against the daily question limit.
+	do(t, client, http.MethodPost, ts.URL+"/api/assistant/warm", "")
+	time.Sleep(200 * time.Millisecond)
+	if n := warmed(); n != 1 {
+		t.Errorf("throttled warm-up still called the model: %d", n)
+	}
+	code, body := do(t, client, http.MethodGet, ts.URL+"/api/assistant/threads", "")
+	if code != 200 || !strings.Contains(body, `"questions_left":30`) {
+		t.Errorf("a warm-up counted as a question: %d %s", code, body)
 	}
 }
