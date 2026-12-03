@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.43.0](https://github.com/wera-jobs/Wera/compare/wera-v0.42.0...wera-v0.43.0) (2026-12-03)
+
+
+### Features
+
+* **assistant:** warm Ask Wera up before the first question ([3729d61](https://github.com/wera-jobs/Wera/commit/3729d61a834c67babbd5a7d3ea71877b40715f69))
+
 ## [0.42.0](https://github.com/wera-jobs/Wera/compare/wera-v0.41.1...wera-v0.42.0) (2026-12-03)
 
 
