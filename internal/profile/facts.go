@@ -24,7 +24,7 @@ var factKeys = []string{
 	"preferred_name", "city", "state", "country", "citizenship", "visa_status",
 	"authorized_to_work", "needs_sponsorship", "willing_to_relocate", "work_preference",
 	"current_company", "current_title", "years_experience",
-	"school", "degree", "major", "graduation_year",
+	"school", "degree", "major", "graduation_year", "education", "skills",
 }
 
 // FactsBlock renders the details as a <facts> block, or "" when there are none.
