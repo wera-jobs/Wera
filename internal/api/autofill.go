@@ -143,11 +143,12 @@ func (s *Server) aiDetails(ctx context.Context, user *store.User) (map[string]st
 			var line []string
 			deg := strings.TrimSpace(e.Degree)
 			maj := strings.TrimSpace(e.Major)
-			if deg != "" && maj != "" && !strings.Contains(strings.ToLower(deg), strings.ToLower(maj)) {
+			switch {
+			case deg != "" && maj != "" && !strings.Contains(strings.ToLower(deg), strings.ToLower(maj)):
 				line = append(line, deg+" in "+maj)
-			} else if deg != "" {
+			case deg != "":
 				line = append(line, deg)
-			} else if maj != "" {
+			case maj != "":
 				line = append(line, maj)
 			}
 			if sch := strings.TrimSpace(e.School); sch != "" {

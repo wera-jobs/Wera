@@ -249,8 +249,8 @@ type ManualJob struct {
 }
 
 var (
-	linkedInDigits  = regexp.MustCompile(`^\d{5,}$`)
-	linkedInViewID  = regexp.MustCompile(`^/jobs/view/(?:[^/]+-)?(\d{5,})(?:/.*)?$`)
+	linkedInDigits = regexp.MustCompile(`^\d{5,}$`)
+	linkedInViewID = regexp.MustCompile(`^/jobs/view/(?:[^/]+-)?(\d{5,})(?:/.*)?$`)
 )
 
 // NormalizeJobURL drops the fragment, tracking parameters, a trailing
