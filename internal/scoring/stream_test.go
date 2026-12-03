@@ -26,7 +26,7 @@ func TestChatStream(t *testing.T) {
 	defer srv.Close()
 	var pieces []string
 	c := NewClient(ClientOptions{BaseURL: srv.URL, Model: "m"})
-	comp, err := c.ChatStream(context.Background(), []Message{{Role: "user", Content: "hi"}}, func(d string) { pieces = append(pieces, d) })
+	comp, err := c.ChatStream(context.Background(), "", []Message{{Role: "user", Content: "hi"}}, func(d string) { pieces = append(pieces, d) })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestChatStream(t *testing.T) {
 		t.Errorf("usage %+v cost %v", comp.Usage, comp.CostUSD)
 	}
 	busy := NewClient(ClientOptions{BaseURL: srv.URL + "/x?case=busy#", Model: "m"})
-	if _, err := busy.ChatStream(context.Background(), nil, nil); err == nil {
+	if _, err := busy.ChatStream(context.Background(), "", nil, nil); err == nil {
 		t.Error("a 429 must come back as an error")
 	}
 }

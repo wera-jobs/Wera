@@ -120,19 +120,10 @@ func (s *Server) askAssistant(w http.ResponseWriter, r *http.Request) {
 	if !s.aiReady(w, r, "Ask Wera") {
 		return
 	}
-	details, err := s.aiDetails(ctx, user)
+	details, tracker, err := s.assistantData(ctx, user)
 	if err != nil {
 		s.writeError(w, http.StatusInternalServerError, "query failed")
 		return
-	}
-	tracked, err := store.TrackedApplications(ctx, s.Pool, user.ID, 60)
-	if err != nil {
-		s.writeError(w, http.StatusInternalServerError, "query failed")
-		return
-	}
-	tracker := make([]profile.AssistantTracked, len(tracked))
-	for i, a := range tracked {
-		tracker[i] = profile.AssistantTracked{Company: a.Company, Title: a.Title, Status: a.Status, AppliedAt: a.AppliedAt}
 	}
 
 	if thread == nil {
@@ -170,7 +161,7 @@ func (s *Server) askAssistant(w http.ResponseWriter, r *http.Request) {
 	}
 	send("thread", map[string]any{"thread_id": thread.ID, "title": thread.Title, "job_id": thread.JobID})
 
-	comp, err := s.streamForUser(ctx, user.ID, "assistant", 900, msgs, func(d string) {
+	comp, err := s.streamForUser(ctx, user.ID, "assistant", assistantCacheKey(user.ID), 900, msgs, func(d string) {
 		send("delta", map[string]string{"text": d})
 	})
 	answer := ""
@@ -193,7 +184,7 @@ func (s *Server) askAssistant(w http.ResponseWriter, r *http.Request) {
 
 // streamForUser is chatWithModel for a streamed reply on the scoring model:
 // the usage is recorded against the user's budget like any other call.
-func (s *Server) streamForUser(ctx context.Context, userID int64, kind string, maxTokens int, msgs []scoring.Message, onDelta func(string)) (*scoring.Completion, error) {
+func (s *Server) streamForUser(ctx context.Context, userID int64, kind, cacheKey string, maxTokens int, msgs []scoring.Message, onDelta func(string)) (*scoring.Completion, error) {
 	ctx, cancel := context.WithTimeout(ctx, 100*time.Second)
 	defer cancel()
 	model := s.Env.AI.Model
@@ -201,7 +192,17 @@ func (s *Server) streamForUser(ctx context.Context, userID int64, kind string, m
 	opts.Timeout, opts.MaxTokens, opts.Log = 95*time.Second, maxTokens, s.Log
 	client := scoring.NewClient(opts)
 	start := time.Now()
-	comp, err := client.ChatStream(ctx, msgs, onDelta)
+	// first is when the first piece of the reply arrived: what the user
+	// waits for before anything shows.
+	var first time.Duration
+	comp, err := client.ChatStream(ctx, cacheKey, msgs, func(d string) {
+		if first == 0 {
+			first = time.Since(start)
+		}
+		if onDelta != nil {
+			onDelta(d)
+		}
+	})
 	if err != nil {
 		s.Log.Error("llm stream failed", "kind", kind, "user_id", userID, "err", err)
 	}
@@ -218,8 +219,70 @@ func (s *Server) streamForUser(ctx context.Context, userID int64, kind string, m
 		comp.Usage.PromptTokens, comp.Usage.CachedTokens, comp.Usage.CompletionTokens, cost); rerr != nil {
 		s.Log.Error("recording llm usage failed", "kind", kind, "user_id", userID, "err", rerr)
 	}
-	s.Log.Info("llm call", "kind", kind, "user_id", userID, "cost_usd", cost, "ms", time.Since(start).Milliseconds())
+	s.Log.Info("llm call", "kind", kind, "user_id", userID, "cost_usd", cost, "ms", time.Since(start).Milliseconds(),
+		"first_ms", first.Milliseconds(), "prompt_tokens", comp.Usage.PromptTokens, "cached_tokens", comp.Usage.CachedTokens)
 	return comp, err
+}
+
+// assistantCacheKey keeps one user's questions on the provider's machine
+// that has their prompt's opening cached.
+func assistantCacheKey(userID int64) string { return "assistant-" + strconv.FormatInt(userID, 10) }
+
+// assistantData is what every question sends besides the profile: the
+// applicant details and the tracker.
+func (s *Server) assistantData(ctx context.Context, user *store.User) (map[string]string, []profile.AssistantTracked, error) {
+	details, err := s.aiDetails(ctx, user)
+	if err != nil {
+		return nil, nil, err
+	}
+	tracked, err := store.TrackedApplications(ctx, s.Pool, user.ID, 60)
+	if err != nil {
+		return nil, nil, err
+	}
+	tracker := make([]profile.AssistantTracked, len(tracked))
+	for i, a := range tracked {
+		tracker[i] = profile.AssistantTracked{Company: a.Company, Title: a.Title, Status: a.Status, AppliedAt: a.AppliedAt}
+	}
+	return details, tracker, nil
+}
+
+// assistantWarmEvery is how often one user's warm-up may call the model.
+const assistantWarmEvery = 10 * time.Minute
+
+// warmAssistant readies Ask Wera for a question the user may ask soon:
+// it reads their data and sends the opening of a new conversation's prompt
+// (the instructions, details, profile, resume and tracker) for a one-token
+// reply, so the provider has it cached and the first answer starts sooner.
+// It answers at once (204) and calls the model in the background, at most once
+// per assistantWarmEvery per user; anything that would stop a question
+// (no AI, no budget, no profile) skips it quietly.
+func (s *Server) warmAssistant(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNoContent)
+	user := currentUser(r)
+	if s.Env == nil || !s.Env.AI.Enabled() || !s.assistantWarm.Allow(strconv.FormatInt(user.ID, 10)) {
+		return
+	}
+	ctx := context.WithoutCancel(r.Context())
+	go func() {
+		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		if code, _ := s.aiAvailable(ctx, user.ID, "Ask Wera"); code != 0 {
+			return
+		}
+		prof, err := store.GetProfile(ctx, s.Pool, user.ID)
+		if err != nil || prof == nil || strings.TrimSpace(prof.Markdown) == "" {
+			return
+		}
+		details, tracker, err := s.assistantData(ctx, user)
+		if err != nil {
+			s.Log.Error("assistant warm-up data failed", "user_id", user.ID, "err", err)
+			return
+		}
+		msgs := profile.AssistantMessages(profile.AssistantInput{
+			Details: details, Profile: prof.Markdown, Resume: prof.ResumeText, Tracker: tracker,
+		})
+		_, _ = s.streamForUser(ctx, user.ID, "assistant_warm", assistantCacheKey(user.ID), 1, msgs, nil)
+	}()
 }
 
 // assistantJob is what the assistant knows of one job: the posting, its
