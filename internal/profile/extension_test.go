@@ -246,3 +246,32 @@ func TestCleanFieldsKeepsTheQuestionAndDropsWhatIsOnlyATrap(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestMatchChoiceYesNoPrefixFallback(t *testing.T) {
+	opts := []string{"Yes, I have a CS degree", "No, I do not"}
+	if got := matchChoice(opts, "Yes"); got != "Yes, I have a CS degree" {
+		t.Fatalf("got %q, want Yes option", got)
+	}
+	if got := matchChoice(opts, "no"); got != "No, I do not" {
+		t.Fatalf("got %q, want No option", got)
+	}
+	// Ambiguous multiple Yes options must not guess.
+	ambig := []string{"Yes - Bachelor's", "Yes - Master's", "No"}
+	if got := matchChoice(ambig, "Yes"); got != "" {
+		t.Fatalf("ambiguous options should return empty, got %q", got)
+	}
+	// Word boundary check: "Yesterday" must not match "Yes".
+	if got := matchChoice([]string{"Yesterday", "Today"}, "Yes"); got != "" {
+		t.Fatalf("non-boundary prefix should not match, got %q", got)
+	}
+}
+
+func TestFactsBlockIncludesEducationAndSkills(t *testing.T) {
+	b := FactsBlock(map[string]string{
+		"education": "Master of Science in Computer Science, University of Texas at Arlington, 2026",
+		"skills":    "Go, TypeScript, PostgreSQL",
+	})
+	if !strings.Contains(b, "Master of Science in Computer Science") || !strings.Contains(b, "PostgreSQL") {
+		t.Fatalf("FactsBlock missing education or skills: %s", b)
+	}
+}

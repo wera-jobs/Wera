@@ -31,7 +31,7 @@ Rules:
 - A start date or availability date is never before today. Use the candidate's stated start date only when it is still ahead; with only a notice period, count it from today; otherwise leave the field out.
 - Text fields get a short, plain answer (a name, a number, a few words). Longer free-text questions get at most 80 words in the first person, specific to this job, and confidence "low".
 - Salary questions: use the candidate's stated expectation only; never guess one.
-- confidence "high" when the data states the answer directly; "low" when you inferred it.
+- confidence "high" when the data states the answer directly; "low" when you inferred it. A matching degree level, major/field of study, or listed skill in <facts> or <resume> directly settles qualification yes/no questions with confidence "high".
 - A "no" to what the candidate has, can do or would accept can end their application, so it is "high" only when the data says so outright. Something missing from the resume is not a no: a skill, license or certification it does not mention, or a place or schedule it does not address, is confidence "low".
 - Never use em dashes or en dashes.`
 
@@ -141,12 +141,31 @@ func AutofillMessages(in AutofillInput) []scoring.Message {
 var choiceKinds = map[string]bool{"select": true, "radio": true, "buttons": true, "listbox": true, "combobox": true, "checkboxes": true}
 
 // matchChoice returns the option a value names (case and spacing aside), or "".
+// For plain "yes"/"no" values, falls back to a unique option that begins with
+// that word (e.g. "Yes, I have a CS degree" or "No - I do not").
 func matchChoice(options []string, v string) string {
 	norm := func(s string) string { return strings.Join(strings.Fields(strings.ToLower(s)), " ") }
+	want := norm(v)
 	for _, o := range options {
-		if norm(o) == norm(v) {
+		if norm(o) == want {
 			return o
 		}
+	}
+	if want == "yes" || want == "no" {
+		var hit string
+		for _, o := range options {
+			no := norm(o)
+			if !strings.HasPrefix(no, want) {
+				continue
+			}
+			if len(no) == len(want) || (no[len(want)] < 'a' || no[len(want)] > 'z') {
+				if hit != "" {
+					return ""
+				}
+				hit = o
+			}
+		}
+		return hit
 	}
 	return ""
 }

@@ -25,6 +25,17 @@ func payValues(description string) []any {
 	return []any{lo, hi, cur, per}
 }
 
+// payValuesFor reads pay from explicit salary text first, falling back to
+// the posting description when salary is blank or unparseable.
+func payValuesFor(salary, description string) []any {
+	if salary != "" {
+		if lo, hi, cur, per := payArgs(salary); lo != nil {
+			return []any{lo, hi, cur, per}
+		}
+	}
+	return payValues(description)
+}
+
 // FillPay reads the pay of up to limit open jobs that were saved before
 // pay was read (see migration 0038), and returns how many it read.
 // Called in the background at startup and on every pipeline run until

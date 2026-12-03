@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -88,8 +89,9 @@ func (s *Server) suggestFill(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	now := time.Now()
+	resumeText := s.resumeTextFor(r.Context(), user.ID, prof)
 	reply, err := s.chatForUser(r.Context(), user.ID, "autofill", 2000, profile.AutofillMessages(profile.AutofillInput{
-		Fields: in.Fields, Profile: prof.Markdown, Resume: prof.ResumeText, Details: details, Prior: prior,
+		Fields: in.Fields, Profile: prof.Markdown, Resume: resumeText, Details: details, Prior: prior,
 		Company: company, Title: title, Description: desc, Today: now,
 	}))
 	if err != nil {
@@ -102,6 +104,20 @@ func (s *Server) suggestFill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.writeJSON(w, http.StatusOK, map[string]any{"answers": out})
+}
+
+// resumeTextFor returns the user's current base resume as plain text when one
+// exists, falling back to the raw uploaded profile resume text.
+func (s *Server) resumeTextFor(ctx context.Context, userID int64, prof *store.Profile) string {
+	if base, err := store.BaseResume(ctx, s.Pool, userID); err == nil {
+		if text := strings.TrimSpace(base.Data.PlainText()); text != "" {
+			return text
+		}
+	}
+	if prof != nil {
+		return prof.ResumeText
+	}
+	return ""
 }
 
 // aiDetails are the user's application details the AI may see: every
@@ -120,6 +136,36 @@ func (s *Server) aiDetails(ctx context.Context, user *store.User) (map[string]st
 		if v != "" && !selfID[k] {
 			details[k] = v
 		}
+	}
+	if len(view.Education) > 0 {
+		parts := make([]string, 0, len(view.Education))
+		for _, e := range view.Education {
+			var line []string
+			deg := strings.TrimSpace(e.Degree)
+			maj := strings.TrimSpace(e.Major)
+			if deg != "" && maj != "" && !strings.Contains(strings.ToLower(deg), strings.ToLower(maj)) {
+				line = append(line, deg+" in "+maj)
+			} else if deg != "" {
+				line = append(line, deg)
+			} else if maj != "" {
+				line = append(line, maj)
+			}
+			if sch := strings.TrimSpace(e.School); sch != "" {
+				line = append(line, sch)
+			}
+			if end := strings.TrimSpace(e.End); end != "" {
+				line = append(line, end)
+			}
+			if len(line) > 0 {
+				parts = append(parts, strings.Join(line, ", "))
+			}
+		}
+		if len(parts) > 0 {
+			details["education"] = strings.Join(parts, "; ")
+		}
+	}
+	if len(view.Skills) > 0 {
+		details["skills"] = strings.Join(view.Skills, ", ")
 	}
 	return details, nil
 }

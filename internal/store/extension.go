@@ -243,12 +243,20 @@ type ManualJob struct {
 	Remote      *bool
 	Department  string
 	Description string
+	Salary      string
 	Industry    string
 	PostedAt    *time.Time // when the page says the posting went up; nil when it does not
 }
 
+var (
+	linkedInDigits  = regexp.MustCompile(`^\d{5,}$`)
+	linkedInViewID  = regexp.MustCompile(`^/jobs/view/(?:[^/]+-)?(\d{5,})(?:/.*)?$`)
+)
+
 // NormalizeJobURL drops the fragment, tracking parameters, a trailing
 // slash and the case of the host, so the same posting matches itself.
+// LinkedIn search/collections URLs carrying currentJobId are canonicalized
+// to https://www.linkedin.com/jobs/view/<id>.
 func NormalizeJobURL(raw string) string {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Host == "" {
@@ -257,6 +265,14 @@ func NormalizeJobURL(raw string) string {
 	u.Fragment = ""
 	u.Host = strings.ToLower(u.Host)
 	q := u.Query()
+	if (u.Host == "linkedin.com" || strings.HasSuffix(u.Host, ".linkedin.com")) && strings.HasPrefix(u.Path, "/jobs/") {
+		if id := q.Get("currentJobId"); linkedInDigits.MatchString(id) {
+			return "https://www.linkedin.com/jobs/view/" + id
+		}
+		if m := linkedInViewID.FindStringSubmatch(u.Path); m != nil {
+			return "https://www.linkedin.com/jobs/view/" + m[1]
+		}
+	}
 	for k := range q {
 		if strings.HasPrefix(k, "utm_") || k == "ref" || k == "source" || k == "src" || k == "gh_src" || k == "lever-source" {
 			q.Del(k)
@@ -275,7 +291,7 @@ func NormalizeJobURL(raw string) string {
 func AddManualJob(ctx context.Context, pool *pgxpool.Pool, userID int64, in ManualJob) (int64, bool, error) {
 	// Cleaned like fetched postings (see pipeline.saveCompanyJobs): a NUL
 	// or invalid UTF-8 from a captured page would make Postgres refuse it.
-	for _, f := range []*string{&in.URL, &in.Company, &in.Title, &in.Location, &in.Department, &in.Description, &in.Industry} {
+	for _, f := range []*string{&in.URL, &in.Company, &in.Title, &in.Location, &in.Department, &in.Description, &in.Salary, &in.Industry} {
 		*f = normalize.Text(*f)
 	}
 	in.URL = NormalizeJobURL(in.URL)
@@ -346,7 +362,7 @@ func AddManualJob(ctx context.Context, pool *pgxpool.Pool, userID int64, in Manu
 		                  pay_min, pay_max, pay_currency, pay_period, pay_checked)
 		VALUES ($1, 'manual', $2, $3, NULLIF($4, ''), $5, $6, NULLIF($7, ''), $8, $9, $10, $11, $12, $13, $14, $15, true)
 		RETURNING id`, append([]any{companyID, extID, in.Title, in.Location, in.Remote, in.URL, in.Department,
-		in.Description, contentHash, userID, in.PostedAt}, payValues(in.Description)...)...).Scan(&jobID); err != nil {
+		in.Description, contentHash, userID, in.PostedAt}, payValuesFor(in.Salary, in.Description)...)...).Scan(&jobID); err != nil {
 		return 0, false, fmt.Errorf("insert job: %w", err)
 	}
 	if _, err := linkAddedJob(ctx, tx, userID, jobID); err != nil {
@@ -443,5 +459,26 @@ func LookupJobByURL(ctx context.Context, pool *pgxpool.Pool, userID int64, raw s
 		WHERE (j.ext_id = $2 OR j.url LIKE '%' || $2 || '%')
 		  AND EXISTS (SELECT 1 FROM user_jobs uj WHERE uj.job_id = j.id AND uj.user_id = $1)
 		ORDER BY j.closed_at IS NULL DESC LIMIT 1`, userID, m[1]).Scan(&id)
+	return id, err
+}
+
+// LookupJobByCompanyTitle finds a user's job matching a company name and role
+// title (case-insensitive), preferring open direct-ATS postings over manual ones.
+func LookupJobByCompanyTitle(ctx context.Context, pool *pgxpool.Pool, userID int64, company, title string) (int64, error) {
+	company = strings.TrimSpace(company)
+	title = strings.TrimSpace(title)
+	if company == "" || title == "" {
+		return 0, pgx.ErrNoRows
+	}
+	var id int64
+	err := pool.QueryRow(ctx, `
+		SELECT j.id
+		FROM jobs j
+		JOIN companies c ON c.id = j.company_id
+		WHERE lower(trim(c.name)) = lower($2)
+		  AND lower(trim(j.title)) = lower($3)
+		  AND EXISTS (SELECT 1 FROM user_jobs uj WHERE uj.job_id = j.id AND uj.user_id = $1)
+		ORDER BY j.closed_at IS NULL DESC, j.source = 'manual', j.id DESC
+		LIMIT 1`, userID, company, title).Scan(&id)
 	return id, err
 }
