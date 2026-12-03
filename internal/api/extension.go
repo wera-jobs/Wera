@@ -340,10 +340,16 @@ func (s *Server) postingKeywords(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, http.StatusOK, out)
 }
 
-// lookupJob is GET /api/ext/jobs/lookup?url=: the user's job for a page.
+// lookupJob is GET /api/ext/jobs/lookup?url=&company=&title=: the user's job for a page.
 func (s *Server) lookupJob(w http.ResponseWriter, r *http.Request) {
 	user := currentUser(r)
-	id, err := store.LookupJobByURL(r.Context(), s.Pool, user.ID, r.URL.Query().Get("url"))
+	q := r.URL.Query()
+	id, err := store.LookupJobByURL(r.Context(), s.Pool, user.ID, q.Get("url"))
+	if errors.Is(err, pgx.ErrNoRows) {
+		if company, title := strings.TrimSpace(q.Get("company")), strings.TrimSpace(q.Get("title")); company != "" && title != "" {
+			id, err = store.LookupJobByCompanyTitle(r.Context(), s.Pool, user.ID, company, title)
+		}
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		s.writeJSON(w, http.StatusOK, map[string]any{"job": nil})
 		return
@@ -363,12 +369,16 @@ func (s *Server) lookupJob(w http.ResponseWriter, r *http.Request) {
 // maxBatchLookup bounds one batch: a job board shows a few dozen cards at a time.
 const maxBatchLookup = 50
 
-// lookupJobs is POST /api/ext/jobs/lookup-batch {"urls": [...]}: the user's
-// job for each address, in order (null where Wera has none), so a job
+// lookupJobs is POST /api/ext/jobs/lookup-batch {"urls": [...], "hints": [...]}:
+// the user's job for each address, in order (null where Wera has none), so a job
 // board's cards need one request instead of one each.
 func (s *Server) lookupJobs(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		URLs []string `json:"urls"`
+		URLs  []string `json:"urls"`
+		Hints []struct {
+			Company string `json:"company"`
+			Title   string `json:"title"`
+		} `json:"hints"`
 	}
 	if err := decodeJSON(r, &in); err != nil || len(in.URLs) == 0 || len(in.URLs) > maxBatchLookup {
 		s.writeError(w, http.StatusBadRequest, fmt.Sprintf("send 1 to %d urls", maxBatchLookup))
@@ -378,6 +388,13 @@ func (s *Server) lookupJobs(w http.ResponseWriter, r *http.Request) {
 	out := make([]*store.JobView, len(in.URLs))
 	for i, u := range in.URLs {
 		id, err := store.LookupJobByURL(r.Context(), s.Pool, user.ID, u)
+		if errors.Is(err, pgx.ErrNoRows) && i < len(in.Hints) {
+			company := strings.TrimSpace(in.Hints[i].Company)
+			title := strings.TrimSpace(in.Hints[i].Title)
+			if company != "" && title != "" {
+				id, err = store.LookupJobByCompanyTitle(r.Context(), s.Pool, user.ID, company, title)
+			}
+		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue
 		}
@@ -419,6 +436,7 @@ func (s *Server) addJob(w http.ResponseWriter, r *http.Request) {
 		WorkMode    string `json:"work_mode"`
 		Department  string `json:"department"`
 		Description string `json:"description"`
+		Salary      string `json:"salary"`
 		Industry    string `json:"industry"`
 		Posted      string `json:"posted"` // ISO date from the page's job data, optional
 	}
@@ -427,6 +445,7 @@ func (s *Server) addJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Company, in.Title, in.URL = strings.TrimSpace(in.Company), strings.TrimSpace(in.Title), strings.TrimSpace(in.URL)
+	in.Salary = strings.TrimSpace(in.Salary)
 	switch {
 	case in.Company == "" || in.Title == "":
 		s.writeError(w, http.StatusBadRequest, "company and title are required")
@@ -434,7 +453,7 @@ func (s *Server) addJob(w http.ResponseWriter, r *http.Request) {
 	case !strings.HasPrefix(in.URL, "https://") && !strings.HasPrefix(in.URL, "http://"):
 		s.writeError(w, http.StatusBadRequest, "the job needs its web address (http or https)")
 		return
-	case len(in.Company) > 140 || len(in.Title) > 200 || len(in.Location) > 200 || len(in.URL) > 2000 || len(in.Description) > 60000:
+	case len(in.Company) > 140 || len(in.Title) > 200 || len(in.Location) > 200 || len(in.Salary) > 120 || len(in.URL) > 2000 || len(in.Description) > 60000:
 		s.writeError(w, http.StatusBadRequest, "a field is too long")
 		return
 	}
@@ -453,7 +472,7 @@ func (s *Server) addJob(w http.ResponseWriter, r *http.Request) {
 	}
 	id, created, err := store.AddManualJob(r.Context(), s.Pool, user.ID, store.ManualJob{
 		URL: in.URL, Company: in.Company, Title: in.Title, Location: in.Location, Remote: remote,
-		Department: in.Department, Description: in.Description, Industry: in.Industry, PostedAt: postedAt(in.Posted),
+		Department: in.Department, Description: in.Description, Salary: in.Salary, Industry: in.Industry, PostedAt: postedAt(in.Posted),
 	})
 	if err != nil {
 		s.Log.Error("add job failed", "user_id", user.ID, "err", err)
@@ -618,7 +637,7 @@ func (s *Server) answerQuestion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	input := profile.AnswerInput{
-		Question: in.Question, MaxWords: in.MaxWords, Profile: prof.Markdown, Resume: prof.ResumeText, Details: details,
+		Question: in.Question, MaxWords: in.MaxWords, Profile: prof.Markdown, Resume: s.resumeTextFor(r.Context(), user.ID, prof), Details: details,
 		Company: company, Title: title, Description: desc, Prior: prior,
 		Instructions: strings.TrimSpace(in.Instructions), Draft: strings.TrimSpace(in.Draft), Today: time.Now(),
 	}
