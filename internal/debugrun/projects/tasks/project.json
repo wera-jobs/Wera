@@ -1,0 +1,71 @@
+{
+  "id": "tasks",
+  "title": "Tasks API",
+  "summary": "A to-do list API with users, pages, due dates and time zones.",
+  "minutes": 60,
+  "brief": {
+    "from": "Grace Mensah, Customer Success",
+    "subject": "Tasks API: five complaints before tonight's release",
+    "body": "Hi! Release goes out in an hour and support has a pile of reports about the Tasks API. Could you take a look?\n\n1. Users paging through a long list say a task goes missing between pages.\n2. The mobile team says creating a task doesn't return 201 Created like the docs promise, so their app shows an error even though the task saves.\n3. Someone created a task whose title is just spaces. It shows as a blank row.\n4. Customers in Lagos say \"Due today\" shows yesterday's list until 1am.\n5. A security researcher emailed: they could open another user's task by guessing its id.\n6. And one more from a long-time user: \"When I rename a task I've finished, it comes back as not done.\"\n\nThe README has the endpoints. Tests are in the repo; most of these have a failing test, but not all. Thanks!"
+  },
+  "bugs": [
+    {
+      "id": "B1", "title": "Pages drop a task", "difficulty": "easy",
+      "cause": "The page slice ends one item early: start + per_page - 1 instead of start + per_page.",
+      "hints": ["Compare what one page should hold with what the slice returns.", "Look at the paging helper.", "The end index of the slice in paginate."],
+      "fix": {
+        "node": [{"file": "src/paginate.js", "old": "items.slice(start, start + perPage - 1)", "new": "items.slice(start, start + perPage)"}],
+        "django": [{"file": "tasks/paginate.py", "old": "items[start : start + per_page - 1]", "new": "items[start : start + per_page]"}]
+      }
+    },
+    {
+      "id": "B2", "title": "Create answers 200, not 201", "difficulty": "easy",
+      "cause": "The create handler sets status 200; a created resource should answer 201.",
+      "hints": ["What status code does the create endpoint send back?", "Look where a new task is saved and returned.", "The status passed when the created task is returned."],
+      "fix": {
+        "node": [{"file": "src/app.js", "old": "res.status(200).json(task);", "new": "res.status(201).json(task);"}],
+        "django": [{"file": "tasks/views.py", "old": "return JsonResponse(t.as_json(), status=200)", "new": "return JsonResponse(t.as_json(), status=201)"}]
+      }
+    },
+    {
+      "id": "B3", "title": "Blank titles get through", "difficulty": "medium",
+      "cause": "The check tests the raw title's length before trimming, so a title of spaces passes and is saved empty.",
+      "hints": ["When is the title trimmed, and when is it checked?", "Look at the code that checks a new task.", "The first title check in the new-task validation."],
+      "fix": {
+        "node": [{"file": "src/validate.js", "old": "title.length === 0) return 'title is required';", "new": "title.trim().length === 0) return 'title is required';"}],
+        "django": [{"file": "tasks/validate.py", "old": "or len(title) == 0:", "new": "or not title.strip():"}]
+      }
+    },
+    {
+      "id": "B4", "title": "\"Due today\" uses UTC", "difficulty": "medium",
+      "cause": "Due today compares against today's date in UTC instead of today in the user's time zone from X-Timezone.",
+      "hints": ["Whose \"today\" is it? Where does the user's time zone come in?", "Look at the clock helpers and the due-today endpoint.", "The line that works out today in the due-today handler."],
+      "fix": {
+        "node": [{"file": "src/app.js", "old": "const today = clock.todayUTC();", "new": "const today = clock.dateIn(clock.now(), req.timeZone);"}],
+        "django": [{"file": "tasks/views.py", "old": "today = clock.today_utc()", "new": "today = clock.date_in(clock.now(), request.time_zone)"}]
+      }
+    },
+    {
+      "id": "B5", "title": "Anyone can read any task", "difficulty": "hard",
+      "cause": "Reading one task looks it up by id only; changing and deleting also check the owner, reading does not.",
+      "hints": ["Compare how reading, changing and deleting one task find it.", "Look at the single-task endpoints.", "The lookup in the GET handler for one task."],
+      "fix": {
+        "node": [{"file": "src/app.js", "old": "  if (!task) return res.status(404).json({ error: 'task not found' });\n  res.json(task);", "new": "  if (!task || task.owner !== req.user) return res.status(404).json({ error: 'task not found' });\n  res.json(task);"}],
+        "django": [{"file": "tasks/views.py", "old": "t = Task.objects.filter(id=task_id).first()", "new": "t = Task.objects.filter(id=task_id, owner=request.wera_user).first()"}]
+      }
+    },
+    {
+      "id": "B6", "title": "Renaming reopens a finished task", "difficulty": "hard",
+      "cause": "The update always sets done from the body, so a body without done sets it to false. It should only change done when done is sent.",
+      "hints": ["No test covers this one: write one that renames a finished task.", "Look at what the update handler does with fields that weren't sent.", "The line that sets done in the update handler."],
+      "fix": {
+        "node": [{"file": "src/app.js", "old": "  changes.done = req.body.done === true;", "new": "  if (req.body.done !== undefined) changes.done = req.body.done === true;"}],
+        "django": [{"file": "tasks/views.py", "old": "        t.done = body.get(\"done\") is True", "new": "        if \"done\" in body:\n            t.done = body[\"done\"] is True"}]
+      }
+    }
+  ],
+  "stacks": {
+    "node": {"label": "Node.js (Express)", "test_dirs": ["test"], "hidden_dir": "hidden"},
+    "django": {"label": "Python (Django)", "test_dirs": ["tests"], "hidden_dir": "tests/hidden"}
+  }
+}

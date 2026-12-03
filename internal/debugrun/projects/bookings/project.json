@@ -1,0 +1,77 @@
+{
+  "id": "bookings",
+  "title": "Room Bookings API",
+  "summary": "Meeting-room bookings: overlaps, capacity, time zones and limits.",
+  "minutes": 60,
+  "brief": {
+    "from": "Daniel Reyes, Product",
+    "subject": "Room bookings: the office is unhappy",
+    "body": "Morning! Since we moved everyone to the new booking API, the office manager's inbox is full. Can you sort it out before the all-hands at noon?\n\n1. \"I can't book Zanzibar from 10:00 to 11:00 because someone has it 9:00 to 10:00. Since when can't meetings be back to back?\"\n2. \"Zanzibar seats four. It won't let me book it for four people.\"\n3. Two teams turned up in Serengeti at the same time. One had booked 10 to 11, the other 9 to 12, and both bookings went through.\n4. The Lagos office says the day view shows their midnight calls on the wrong day.\n5. Someone cancelled the CEO's board-room booking. They weren't the one who made it.\n6. Facilities also noticed bookings longer than the four-hour limit; one went from 9:00 to 13:30.\n\nThe README has the rules and the endpoints. Most of this has a failing test; not all of it."
+  },
+  "bugs": [
+    {
+      "id": "B1", "title": "Back-to-back bookings clash", "difficulty": "easy",
+      "cause": "The overlap check counts touching ends as an overlap (<= and >= where the end of one may equal the start of the next).",
+      "hints": ["When one booking ends at 10:00 and the next starts at 10:00, do they share any time?", "Look at the function that decides whether two bookings overlap.", "The comparisons with the other booking's end and start in the overlap check."],
+      "fix": {
+        "node": [
+          {"file": "src/rules.js", "old": "const startsInside = aStart >= bStart && aStart <= bEnd;", "new": "const startsInside = aStart >= bStart && aStart < bEnd;"},
+          {"file": "src/rules.js", "old": "const endsInside = aEnd >= bStart && aEnd <= bEnd;", "new": "const endsInside = aEnd > bStart && aEnd <= bEnd;"}
+        ],
+        "django": [
+          {"file": "bookings/rules.py", "old": "starts_inside = a_start >= b_start and a_start <= b_end", "new": "starts_inside = a_start >= b_start and a_start < b_end"},
+          {"file": "bookings/rules.py", "old": "ends_inside = a_end >= b_start and a_end <= b_end", "new": "ends_inside = a_end > b_start and a_end <= b_end"}
+        ]
+      }
+    },
+    {
+      "id": "B2", "title": "A full room is refused", "difficulty": "easy",
+      "cause": "The capacity check refuses attendees equal to the capacity (>= instead of >).",
+      "hints": ["How many people does a room for four take?", "Look at the rule about attendees.", "The comparison with the room's capacity."],
+      "fix": {
+        "node": [{"file": "src/rules.js", "old": "body.attendees >= room.capacity", "new": "body.attendees > room.capacity"}],
+        "django": [{"file": "bookings/rules.py", "old": "attendees >= room[\"capacity\"]", "new": "attendees > room[\"capacity\"]"}]
+      }
+    },
+    {
+      "id": "B3", "title": "A booking can wrap around another", "difficulty": "medium",
+      "cause": "The overlap check only asks whether the new booking starts or ends inside the other one; a booking that starts before and ends after it slips through.",
+      "hints": ["Draw 10-11 and 9-12 on a line. Which of the checks notices them?", "Look at the cases the overlap function covers.", "What the overlap function returns: one case is missing."],
+      "fix": {
+        "node": [{"file": "src/rules.js", "old": "  return startsInside || endsInside;", "new": "  const wraps = aStart <= bStart && aEnd >= bEnd;\n  return startsInside || endsInside || wraps;"}],
+        "django": [{"file": "bookings/rules.py", "old": "    return starts_inside or ends_inside", "new": "    wraps = a_start <= b_start and a_end >= b_end\n    return starts_inside or ends_inside or wraps"}]
+      }
+    },
+    {
+      "id": "B4", "title": "The day view uses UTC", "difficulty": "medium",
+      "cause": "Listing a day compares each booking's start date in UTC instead of in the user's time zone from X-Timezone.",
+      "hints": ["Whose calendar decides which day a 00:30 call is on?", "Look at the clock helpers and the listing endpoint.", "The date each booking is compared by in the listing."],
+      "fix": {
+        "node": [{"file": "src/app.js", "old": "clock.dateUTC(new Date(b.start)) === date", "new": "clock.dateIn(new Date(b.start), req.timeZone) === date"}],
+        "django": [{"file": "bookings/views.py", "old": "clock.date_utc(b.start).isoformat() == date", "new": "clock.date_in(b.start, request.time_zone).isoformat() == date"}]
+      }
+    },
+    {
+      "id": "B5", "title": "Anyone can cancel any booking", "difficulty": "hard",
+      "cause": "Cancelling looks the booking up by id and deletes it without checking it belongs to the user.",
+      "hints": ["Who is allowed to cancel a booking, and where is that checked?", "Look at the cancel endpoint.", "The lookup before the delete in the cancel handler."],
+      "fix": {
+        "node": [{"file": "src/app.js", "old": "  if (!booking) return res.status(404).json({ error: 'booking not found' });\n  store.remove(booking.id);", "new": "  if (!booking || booking.owner !== req.user) return res.status(404).json({ error: 'booking not found' });\n  store.remove(booking.id);"}],
+        "django": [{"file": "bookings/views.py", "old": "    if request.method == \"DELETE\":\n        b.delete()", "new": "    if request.method == \"DELETE\":\n        if b.owner != request.wera_user:\n            return JsonResponse({\"error\": \"booking not found\"}, status=404)\n        b.delete()"}]
+      }
+    },
+    {
+      "id": "B6", "title": "Bookings run past four hours", "difficulty": "hard",
+      "cause": "The length check subtracts the hour of day, ignoring minutes and midnight; it should compare the time between start and end.",
+      "hints": ["No test covers this one: write one for 9:00 to 13:30.", "Look at how the rules work out how long a booking is.", "The line that compares the length with MAX_HOURS."],
+      "fix": {
+        "node": [{"file": "src/rules.js", "old": "if (end.getUTCHours() - start.getUTCHours() > MAX_HOURS)", "new": "if (end - start > MAX_HOURS * 3600 * 1000)"}],
+        "django": [{"file": "bookings/rules.py", "old": "if end.hour - start.hour > MAX_HOURS:", "new": "if (end - start).total_seconds() > MAX_HOURS * 3600:"}]
+      }
+    }
+  ],
+  "stacks": {
+    "node": {"label": "Node.js (Express)", "test_dirs": ["test"], "hidden_dir": "hidden"},
+    "django": {"label": "Python (Django)", "test_dirs": ["tests"], "hidden_dir": "tests/hidden"}
+  }
+}

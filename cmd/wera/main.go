@@ -11,6 +11,7 @@ import (
 	"github.com/joho/godotenv"
 
 	"wera/internal/buildinfo"
+	"wera/internal/debugrun"
 	"wera/internal/store"
 )
 
@@ -35,6 +36,7 @@ Usage:
   wera healthcheck              exit 0 if the database is reachable (container healthchecks)
   wera logos                    look for company logos due a look (the worker does this daily)
   wera live-test import [FILE]  record a night of the extension's live test (see deploy/live-test)
+  wera runner                   run debugging-practice tests in the sandbox container
   wera version                  print the version and commit
 `
 
@@ -53,6 +55,16 @@ func main() {
 
 	var err error
 	switch cmd {
+	case "runner-exec":
+		// Inside the sandbox: set limits, then become the test command.
+		if len(args) > 0 && args[0] == "--" {
+			args = args[1:]
+		}
+		err = debugrun.ExecWithLimits(args)
+
+	case "runner":
+		err = runRunner(ctx)
+
 	case "migrate":
 		err = runMigrate(ctx)
 

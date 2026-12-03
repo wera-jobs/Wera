@@ -14,6 +14,7 @@ import (
 
 	"wera/internal/api"
 	"wera/internal/config"
+	"wera/internal/debugrun"
 	"wera/internal/metrics"
 	"wera/internal/notify"
 	"wera/internal/pipeline"
@@ -163,6 +164,11 @@ func runServe(ctx context.Context, args []string) error {
 		CookieSecure:   env.CookieSecure,
 		PublicOrigins:  env.PublicOrigins,
 		TrustProxy:     env.TrustProxy,
+	}
+
+	// The debugging practice's sandbox, when one is set up (docker-compose wera-runner).
+	if sock := os.Getenv("RUNNER_SOCKET"); sock != "" {
+		srv.Runner = debugrun.NewClient(sock)
 	}
 
 	// Email is off until MAIL_PROVIDER is set; then queued mail goes out

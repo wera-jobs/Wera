@@ -166,7 +166,7 @@ Return ONLY a JSON object, no prose, no markdown fences:
 {"ratings": {"role": 0-10, "seniority": 0-10, "skills": 0-10, "domain": 0-10, "location": 0-10, "blocker": true|false}, "reason": string}
 
 Judge fit for THIS candidate from their profile, including their target roles, level, skills, locations and any scoring guidance in it. ` + rubricText + `
-reason: one sentence of at most 25 words, specific to this candidate: the main reason it fits or does not. The candidate reads it, so write to them as "you" and "your" ("matches your Python and Airflow work"); never "the candidate", "he", "she" or "they".`
+reason: one sentence of at most 22 words, specific to this candidate: the deciding reason it fits or does not. The candidate already sees the posting's keywords they have and lack, and its years, level, place and sponsorship checked against their profile, so do not list skills or restate those facts; say what decides it (the kind of work, the domain, a blocker), quoting a short phrase of the posting in double quotes when one decides it. Write to them as "you" and "your" ("the work is \"on-call for payments infrastructure\", close to your SRE target"); never "the candidate", "he", "she" or "they".`
 
 // BuildFitMessages builds the compact per-user fit messages: fixed system
 // prompt, the profile (both cached), then the job card.
