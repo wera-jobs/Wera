@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.42.0](https://github.com/wera-jobs/Wera/compare/wera-v0.41.1...wera-v0.42.0) (2026-12-03)
+
+
+### Features
+
+* **interview:** add the debug-a-codebase practice API ([852ba7c](https://github.com/wera-jobs/Wera/commit/852ba7cf78ea0d5829d2d70779266478fb282c6a)), closes [#351](https://github.com/wera-jobs/Wera/issues/351)
+* **interview:** add the debugging-practice runner and the Tasks project ([9bf39f0](https://github.com/wera-jobs/Wera/commit/9bf39f064baf3477d258be102feb0e5a5dfdb1fc)), closes [#351](https://github.com/wera-jobs/Wera/issues/351)
+* **interview:** add the Room Bookings and Shared Expenses debugging projects ([7de1589](https://github.com/wera-jobs/Wera/commit/7de15893775e59a93d8c5e79f676aa32528335cc)), closes [#351](https://github.com/wera-jobs/Wera/issues/351)
+* **scoring:** keep the fit reason to what decides it, quote the posting in deep reviews ([836f413](https://github.com/wera-jobs/Wera/commit/836f41390330e0e5df2c4ec4f64bca80d8bf6f94))
+
+
+### Documentation
+
+* **interview:** describe the debug-a-codebase practice and its runner ([a0ac19a](https://github.com/wera-jobs/Wera/commit/a0ac19a0043c116404a72c66f31747db5a4b50ca))
+
 ## [0.41.1](https://github.com/wera-jobs/Wera/compare/wera-v0.41.0...wera-v0.41.1) (2026-12-03)
 
 
