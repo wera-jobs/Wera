@@ -84,9 +84,11 @@ services:
       HTTP_ADDR: ":8080"
       LOG_FORMAT: json
       EMBED_BASE_URL: http://wera-embed/v1
+      RUNNER_SOCKET: /run/wera-runner/runner.sock
     volumes:
       - ./config:/app/config:ro
       - ./profile:/app/profile:ro   # only for `wera users import-profile`
+      - wera-runner-sock:/run/wera-runner
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -133,6 +135,40 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    restart: unless-stopped
+
+  # Runs users' code for the "debug a codebase" interview practice (#351).
+  # No network at all: the API reaches it on a Unix socket in a shared
+  # volume, which only the API's user (65532) can open. Each run is its own
+  # unprivileged user with resource limits and a 30 second cap; init reaps
+  # what a run leaves behind. Nothing here holds a secret or the database.
+  wera-runner:
+    build:
+      context: .
+      dockerfile: deploy/runner.Dockerfile
+      args:
+        VERSION: ${WERA_VERSION:-dev}
+        COMMIT: ${WERA_COMMIT:-unknown}
+    image: wera-runner:local
+    container_name: wera-runner
+    logging: *logging
+    network_mode: none
+    init: true
+    read_only: true
+    tmpfs:
+      - /work:rw,exec,size=256m,mode=0711
+      - /tmp:rw,size=16m
+    volumes:
+      - wera-runner-sock:/run/wera-runner
+    environment:
+      RUNNER_SLOTS: "2"
+      RUNNER_CLIENT_UID: "65532"
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, CHOWN, KILL, DAC_OVERRIDE, FOWNER]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 256
     restart: unless-stopped
 
   # Dashboard (../wera-frontend): nginx serves the SPA and proxies /api to
@@ -201,8 +237,10 @@ services:
       TRUST_PROXY: "true"
       PUBLIC_ORIGINS: ${PUBLIC_ORIGINS:-}
       EMBED_BASE_URL: http://wera-embed/v1
+      RUNNER_SOCKET: /run/wera-runner/runner.sock
     volumes:
       - ./config:/app/config:ro
+      - wera-runner-sock:/run/wera-runner
     depends_on:
       wera-api:
         condition: service_healthy
@@ -232,5 +270,6 @@ services:
     restart: unless-stopped
 
 volumes:
+  wera-runner-sock:
   wera-pgdata:
   wera-embed-models:
