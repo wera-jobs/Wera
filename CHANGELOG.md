@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.1](https://github.com/wera-jobs/Wera/compare/wera-v0.41.0...wera-v0.41.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **ext:** autofill resume/education context, LinkedIn URL canonicalization, catalog matching, and manual salary ([#352](https://github.com/wera-jobs/Wera/issues/352)) ([3177854](https://github.com/wera-jobs/Wera/commit/3177854d671e23b07eaec19169957ca015d648d5))
+
 ## [0.41.0](https://github.com/wera-jobs/Wera/compare/wera-v0.40.0...wera-v0.41.0) (2026-11-28)
 
 
