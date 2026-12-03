@@ -1,0 +1,71 @@
+{
+  "id": "expenses",
+  "title": "Shared Expenses API",
+  "summary": "Splitting costs in a group: money, rounding, currencies and who can see what.",
+  "minutes": 60,
+  "brief": {
+    "from": "Priya Nair, Engineering Manager",
+    "subject": "Expenses: support tickets before the finance review",
+    "body": "Hey, finance reviews the expenses service tomorrow and we have open tickets. Can you take them today?\n\n1. The app shows the newest expense at the bottom; the API docs promise newest first.\n2. \"I typed 12.5 and it said the amount is invalid.\"\n3. A group split a 10.00 dinner three ways and the balances say someone is owed a cent that nobody paid.\n4. \"I paid 19.99 but it saved 19.98.\"\n5. A user could see the balances of a group they're not in, just by changing the group in the URL.\n6. And the big one: someone added 5000 KES to a USD trip, and now Bob apparently owes $1,666.\n\nThe README has the rules. Money is in cents everywhere. Most of these have a failing test; one doesn't."
+  },
+  "bugs": [
+    {
+      "id": "B1", "title": "Oldest expense first", "difficulty": "easy",
+      "cause": "The list sorts by id ascending; newest first is id descending.",
+      "hints": ["Which way does the list sort, and which way should it?", "Look at the endpoint that lists a group's expenses.", "The sort in the list handler."],
+      "fix": {
+        "node": [{"file": "src/app.js", "old": "res.json(store.forGroup(g.id).sort((a, b) => a.id - b.id));", "new": "res.json(store.forGroup(g.id).sort((a, b) => b.id - a.id));"}],
+        "django": [{"file": "expenses/views.py", "old": "Expense.objects.filter(group=g[\"id\"]).order_by(\"id\")", "new": "Expense.objects.filter(group=g[\"id\"]).order_by(\"-id\")"}]
+      }
+    },
+    {
+      "id": "B2", "title": "12.5 is refused", "difficulty": "easy",
+      "cause": "The amount pattern demands exactly two decimals; the rule is at most two (none, one or two).",
+      "hints": ["What does the README say an amount may look like?", "Look at the code that reads an amount.", "The pattern the amount must match."],
+      "fix": {
+        "node": [{"file": "src/money.js", "old": "/^\\d+\\.\\d{2}$/", "new": "/^\\d+(\\.\\d{1,2})?$/"}],
+        "django": [{"file": "expenses/money.py", "old": "r\"\\d+\\.\\d{2}\"", "new": "r\"\\d+(\\.\\d{1,2})?\""}]
+      }
+    },
+    {
+      "id": "B3", "title": "Shares don't add up", "difficulty": "medium",
+      "cause": "Each share is the amount divided and rounded, so three shares of 10.00 add up to 9.99. Split the cents down and give the remainder, a cent each, to the first people in the list.",
+      "hints": ["Add up the shares of 10.00 split three ways. Where did the cent go?", "Look at the function that splits an amount.", "How each share is worked out in the split: the leftover cents need a home."],
+      "fix": {
+        "node": [{"file": "src/money.js", "old": "  for (const p of people) shares[p] = Math.round(cents / people.length);", "new": "  const base = Math.floor(cents / people.length);\n  people.forEach((p, i) => { shares[p] = base + (i < cents % people.length ? 1 : 0); });"}],
+        "django": [{"file": "expenses/money.py", "old": "    for p in people:\n        shares[p] = round(cents / len(people))", "new": "    base, extra = divmod(cents, len(people))\n    for i, p in enumerate(people):\n        shares[p] = base + (1 if i < extra else 0)"}]
+      }
+    },
+    {
+      "id": "B4", "title": "Cents go missing", "difficulty": "medium",
+      "cause": "The amount goes through a float and is cut down to whole cents: 19.99 * 100 is 1998.9999... in floating point, which truncates to 1998. Round instead (or read the digits without a float).",
+      "hints": ["Try 19.99 * 100 in a console.", "Look at how an amount becomes cents.", "The line that turns the parsed amount into cents."],
+      "fix": {
+        "node": [{"file": "src/money.js", "old": "Math.floor(parseFloat(text) * 100)", "new": "Math.round(parseFloat(text) * 100)"}],
+        "django": [{"file": "expenses/money.py", "old": "int(float(text) * 100)", "new": "round(float(text) * 100)"}]
+      }
+    },
+    {
+      "id": "B5", "title": "Outsiders see balances", "difficulty": "hard",
+      "cause": "The balances endpoint looks the group up without checking the user is a member; the other endpoints use the member-only lookup.",
+      "hints": ["Compare how each endpoint finds the group.", "Look at the balances endpoint.", "The group lookup at the top of the balances handler."],
+      "fix": {
+        "node": [{"file": "src/app.js", "old": "  const g = findGroup(req.params.id);\n  if (!g) return notFound(res);\n  const balances", "new": "  const g = myGroup(req);\n  if (!g) return notFound(res);\n  const balances"}],
+        "django": [{"file": "expenses/views.py", "old": "    g = find_group(group_id)\n    if g is None:\n        return _not_found()\n    totals", "new": "    g = _my_group(request, group_id)\n    if g is None:\n        return _not_found()\n    totals"}]
+      }
+    },
+    {
+      "id": "B6", "title": "Other currencies get added", "difficulty": "hard",
+      "cause": "The currency is checked for shape (three letters) but never against the group's currency.",
+      "hints": ["No test covers this one: write one that adds KES to the USD trip.", "Look at what is checked about the currency when an expense is added.", "After the currency's format check, compare it with the group's currency."],
+      "fix": {
+        "node": [{"file": "src/app.js", "old": "return res.status(400).json({ error: 'currency is a 3-letter code' });", "new": "return res.status(400).json({ error: 'currency is a 3-letter code' });\n  if (body.currency.toUpperCase() !== g.currency) return res.status(400).json({ error: `this group is in ${g.currency}` });"}],
+        "django": [{"file": "expenses/views.py", "old": "        return _bad(\"currency is a 3-letter code\")", "new": "        return _bad(\"currency is a 3-letter code\")\n    if currency.upper() != g[\"currency\"]:\n        return _bad(f\"this group is in {g['currency']}\")"}]
+      }
+    }
+  ],
+  "stacks": {
+    "node": {"label": "Node.js (Express)", "test_dirs": ["test"], "hidden_dir": "hidden"},
+    "django": {"label": "Python (Django)", "test_dirs": ["tests"], "hidden_dir": "tests/hidden"}
+  }
+}

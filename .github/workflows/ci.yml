@@ -122,3 +122,30 @@ jobs:
         run: docker build --build-arg VERSION=ci --build-arg COMMIT="${GITHUB_SHA::7}" -t wera:ci .
       - name: Smoke test
         run: docker run --rm wera:ci version
+
+  # The debugging practice's sandbox (#351): build it, start it locked down
+  # as docker-compose.yml does, and prove every project's bugs and the
+  # sandbox's limits against it.
+  runner:
+    name: Practice runner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build image
+        run: docker build -f deploy/runner.Dockerfile --build-arg VERSION=ci -t wera-runner:ci .
+      - name: Start runner
+        run: |
+          mkdir -p /tmp/wr && chmod 0777 /tmp/wr
+          docker run -d --init --name wr --network none --read-only \
+            --tmpfs /work:rw,exec,size=256m,mode=0711 --tmpfs /tmp:rw,size=16m -v /tmp/wr:/run/wera-runner \
+            --cap-drop ALL --cap-add SETUID --cap-add SETGID --cap-add CHOWN --cap-add KILL --cap-add DAC_OVERRIDE --cap-add FOWNER \
+            --security-opt no-new-privileges --memory 1g --cpus 2 --pids-limit 256 -e RUNNER_CLIENT_UID="$(id -u)" wera-runner:ci
+          for _ in $(seq 30); do [ -S /tmp/wr/runner.sock ] && break; sleep 1; done
+      - name: Projects and sandbox
+        run: WERA_RUNNER_SOCKET=/tmp/wr/runner.sock go test -count=1 -run 'AgainstTheRunner' -v ./internal/debugrun/
+      - name: Runner log
+        if: failure()
+        run: docker logs wr

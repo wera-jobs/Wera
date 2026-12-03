@@ -107,6 +107,17 @@ func (f *fakeLLM) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		content = fmt.Sprintf(`{"bullets":{%q:"Cut costs by 87%% on Kubernetes",%q:"Ran Kubernetes on-call for 2,000 requests per second"},"notes":["Led with Kubernetes"]}`, ids[0][1], ids[1][1])
 	case strings.HasPrefix(system, "You convert the text of a resume into JSON"):
 		content = `{"name":"Test User","email":"t@example.com","sections":[{"kind":"entries","title":"Experience","entries":[{"heading":"Acme","subheading":"SRE Intern","bullets":[{"text":"SRE intern at Acme 2024."}]}]}]}`
+	case strings.HasPrefix(system, "You are the hint assistant in a timed debugging exercise"):
+		last := req.Messages[len(req.Messages)-1].Content
+		switch {
+		case strings.Contains(last, "gives the fix away"):
+			content = "Look at what the slice's end index includes. What should the last item of page one be?"
+		case strings.Contains(last, "just give me the fix"):
+			// Gives the fix away: must never reach the user.
+			content = "Change it to:\n```js\nfunction paginate(items, page, perPage) {\n  const start = (page - 1) * perPage;\n  return items.slice(start, start + perPage);\n}\n```"
+		default:
+			content = "A test sets the clock with setNow. Which time zone does due-today use to decide what today is?"
+		}
 	case strings.HasPrefix(system, "You are Wera's assistant"):
 		f.lastUser.Store(req.Messages[len(req.Messages)-1].Content)
 		// Streamed in pieces, with a dash to clean and the data it used named.

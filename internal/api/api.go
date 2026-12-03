@@ -61,8 +61,12 @@ type Server struct {
 
 	// Profiles: the role catalog the forms offer, the AI provider for
 	// drafts, and the background matcher run after a profile is saved.
-	Roles     *config.Roles
-	Env       *config.Env
+	Roles *config.Roles
+	Env   *config.Env
+
+	// Runner runs the debugging practice's tests (#351); nil when no
+	// runner is set up (RUNNER_SOCKET).
+	Runner    DebugRunner
 	MatchUser func(ctx context.Context, userID int64)
 	// PrepareUser filters and ranks a user's jobs (no LLM, a few seconds)
 	// so the dashboard has estimated matches the moment a save returns.
@@ -259,6 +263,14 @@ func (s *Server) Handler() http.Handler {
 			r.Get("/interview/scenarios", s.interviewScenarios)
 			r.Get("/interview/scenarios/{id}", s.interviewScenario)
 			r.Post("/interview/scenarios/{id}/steps/{step}/answer", s.interviewScenarioAnswer)
+			r.Get("/interview/debug/projects", s.debugProjects)
+			r.Post("/interview/debug/attempts", s.startDebugAttempt)
+			r.Get("/interview/debug/attempts/{id}", s.getDebugAttempt)
+			r.Put("/interview/debug/attempts/{id}/files", s.saveDebugFiles)
+			r.Post("/interview/debug/attempts/{id}/run", s.runDebugTests)
+			r.Post("/interview/debug/attempts/{id}/hint", s.debugHint)
+			r.Post("/interview/debug/attempts/{id}/ask", s.debugAsk)
+			r.Post("/interview/debug/attempts/{id}/submit", s.submitDebugAttempt)
 			r.Get("/sponsorship", s.sponsorship)
 			r.Get("/sponsorship/{companyID}/h1b", s.companyH1B)
 			r.Get("/h1b/employers", s.h1bEmployers)

@@ -56,3 +56,38 @@ editing one needs no migration.
 | GET | `/api/interview/scenarios` | every simulation with the user's progress |
 | GET | `/api/interview/scenarios/{id}` | its emails and replies, plus the steps already answered on the current run, revealed |
 | POST | `/api/interview/scenarios/{id}/steps/{step}/answer` | `{"choice": 0-3}`, reveals every reply's rating and feedback, and the takeaway |
+
+## Debug a codebase (#351)
+
+The third way to practice, after question rounds and work simulations: a
+small app with six planted bugs, a brief written as an email from a
+colleague, 60 minutes, and tests to turn green. It follows the debugging
+rounds companies now run, including the ones that allow AI on purpose: the
+skill is fixing real code with an assistant, not hiding from one.
+
+- **Projects** live in `internal/debugrun/projects/<id>/`: `project.json`
+  (brief, bugs, three hint levels and each fix as exact edits per stack) and,
+  per stack, `starter/` and `hidden/`. Tasks, Room Bookings and Shared
+  Expenses each ship in Node (Express, node:test) and Django (pytest). Both
+  stacks of a project share the bugs and the test names, so results compare.
+- **Bugs:** two easy, two medium, two hard. One hard bug has no visible test:
+  the brief describes it and the user has to reproduce it.
+- **Tests:** shipped test files are put back on every run; users can add
+  their own. Hidden tests run on every run (for the report's "fixed at
+  minute N") but only come back after Submit. `TestProjectsAgainstTheRunner`
+  proves each bug alone: the starter fails exactly the six, all fixes pass,
+  and all fixes but one fail only that one.
+- **Hints:** 12 points. A hint costs its level (1-3); a question to the
+  assistant costs 1. The assistant sees the bugs and the user's code but is
+  told never to write the fix, and its replies are checked (`Leaks`) for code
+  blocks and fix lines; one that leaks is asked again, then replaced.
+- **Report:** bugs fixed and when, hidden tests, regressions, lines changed,
+  hints and whether each was followed by a run, the user's notes, and each
+  bug's cause and reference fix.
+- **Runner:** `wera runner` in its own container (`deploy/runner.Dockerfile`,
+  `wera-runner` in docker-compose.yml) with no network, no secrets and no
+  database. The API reaches it on a Unix socket only the API's user can open.
+  Each run is its own user (one per slot, two slots) with process, file and
+  CPU limits and a 30 second cap; init reaps what a run leaves behind.
+  `TestSandboxAgainstTheRunner` checks network, /proc, writes outside the
+  tree, leftover processes, fork bombs and timeouts.
