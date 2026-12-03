@@ -36,13 +36,19 @@ type streamChunk struct {
 // reply as it arrives, returning the whole reply and its usage at the end.
 // Unlike Chat it does not retry: a 429 or other failure before the first
 // piece comes back as an error, and a stream cut short returns what
-// arrived with the error.
-func (c *Client) ChatStream(ctx context.Context, messages []Message, onDelta func(string)) (*Completion, error) {
+// arrived with the error. cacheKey is sent as prompt_cache_key when the
+// provider routes by it, so calls that share a prompt's opening land where
+// it is cached.
+func (c *Client) ChatStream(ctx context.Context, cacheKey string, messages []Message, onDelta func(string)) (*Completion, error) {
+	if !c.cacheKeys {
+		cacheKey = ""
+	}
 	r := streamRequest{request: request{
-		Model:       c.model,
-		Temperature: 0.3,
-		MaxTokens:   c.maxTokens,
-		Messages:    messages,
+		Model:          c.model,
+		PromptCacheKey: cacheKey,
+		Temperature:    0.3,
+		MaxTokens:      c.maxTokens,
+		Messages:       messages,
 	}, Stream: true}
 	r.StreamOptions.IncludeUsage = true
 	b, err := json.Marshal(r)

@@ -98,13 +98,14 @@ type Server struct {
 	postLimit     *auth.Limiter
 	commentLimit  *auth.Limiter
 	// ExtRulesPath overrides config/ext-rules.json (tests).
-	ExtRulesPath string
-	extRules     extRules
-	extAILimit   *auth.Limiter
-	previewLimit *auth.Limiter
-	beaconLimit  *auth.Limiter
-	reportLimit  *auth.Limiter
-	addJobLimit  *auth.Limiter
+	ExtRulesPath  string
+	extRules      extRules
+	extAILimit    *auth.Limiter
+	assistantWarm *auth.Limiter
+	previewLimit  *auth.Limiter
+	beaconLimit   *auth.Limiter
+	reportLimit   *auth.Limiter
+	addJobLimit   *auth.Limiter
 	// publicH1BLimit: signed-out H-1B lookups per IP (see public.go).
 	publicH1BLimit *auth.Limiter
 	skillLimit     *auth.Limiter
@@ -153,6 +154,7 @@ func (s *Server) Handler() http.Handler {
 	s.postLimit = auth.NewLimiter(5, time.Hour)
 	s.commentLimit = auth.NewLimiter(30, time.Hour)
 	s.extAILimit = auth.NewLimiter(120, time.Hour)
+	s.assistantWarm = auth.NewLimiter(1, assistantWarmEvery)
 	s.previewLimit = auth.NewLimiter(900, time.Hour)
 	s.beaconLimit = auth.NewLimiter(600, time.Hour)
 	s.reportLimit = auth.NewLimiter(10, time.Hour)
@@ -247,6 +249,7 @@ func (s *Server) Handler() http.Handler {
 
 			r.Get("/interview/domains", s.interviewDomains)
 			r.Post("/assistant", s.askAssistant)
+			r.Post("/assistant/warm", s.warmAssistant)
 			r.Get("/assistant/threads", s.assistantThreads)
 			r.Delete("/assistant/threads", s.deleteAssistantThreads)
 			r.Get("/assistant/threads/{id}", s.assistantThread)
