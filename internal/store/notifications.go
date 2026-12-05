@@ -99,7 +99,7 @@ func MakeNotifications(ctx context.Context, pool *pgxpool.Pool, now time.Time) (
 		FROM strong
 		ON CONFLICT (user_id, key) DO UPDATE
 		SET title = EXCLUDED.title, body = EXCLUDED.body, job_id = EXCLUDED.job_id,
-		    created_at = EXCLUDED.created_at, read_at = NULL
+		    created_at = EXCLUDED.created_at, read_at = NULL, pushed_at = NULL
 		WHERE notifications.title <> EXCLUDED.title`, now)
 	if err != nil {
 		return 0, fmt.Errorf("strong match notices: %w", err)
@@ -137,7 +137,7 @@ func MakeNotifications(ctx context.Context, pool *pgxpool.Pool, now time.Time) (
 		       n || CASE WHEN n = 1 THEN ' new role at ' ELSE ' new roles at ' END || name, 'Newest: ' || top, $1
 		FROM fresh
 		ON CONFLICT (user_id, key) DO UPDATE
-		SET title = EXCLUDED.title, body = EXCLUDED.body, job_id = EXCLUDED.job_id, created_at = EXCLUDED.created_at, read_at = NULL
+		SET title = EXCLUDED.title, body = EXCLUDED.body, job_id = EXCLUDED.job_id, created_at = EXCLUDED.created_at, read_at = NULL, pushed_at = NULL
 		WHERE notifications.title <> EXCLUDED.title`, now)
 	if err != nil {
 		return total, fmt.Errorf("followed company notices: %w", err)

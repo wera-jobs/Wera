@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"wera/internal/alerts"
 	"wera/internal/config"
 	"wera/internal/filter"
 	"wera/internal/logos"
@@ -107,8 +108,14 @@ func runWorker(ctx context.Context, args []string) error {
 
 	// Company logos for the dashboard: filled now, then kept fresh daily.
 	go pipeline.KeepLogos(ctx, p.Pool, p.Log, logos.New(p.Env.UserAgent))
-	// In-app notices: hourly (reminders), and after every run (new matches).
-	go pipeline.KeepNotices(ctx, p.Pool, p.Log)
+	// In-app notices: hourly (reminders), and after every run (new matches),
+	// also pushed to the devices users turned notifications on for.
+	vapid, err := alerts.VAPIDFromEnv()
+	if err != nil {
+		return fmt.Errorf("push: %w", err)
+	}
+	push := pipeline.NewPusher(vapid)
+	go pipeline.KeepNotices(ctx, p.Pool, p.Log, push)
 
 	sched := p.Env.RunSchedule
 	if sched != nil {
@@ -138,7 +145,7 @@ func runWorker(ctx context.Context, args []string) error {
 		}
 		ran, err := p.RunOnce(ctx)
 		if ran {
-			pipeline.MakeNotices(ctx, p.Pool, p.Log)
+			pipeline.MakeNotices(ctx, p.Pool, p.Log, push)
 		}
 		if err != nil {
 			// Log and keep looping: a failed run (e.g. one flaky board)
