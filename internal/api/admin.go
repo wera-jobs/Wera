@@ -170,6 +170,7 @@ func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusBadRequest, "type the account's email to confirm")
 		return
 	}
+	s.stopUserWork(id)
 	if err := store.DeleteUser(r.Context(), s.Pool, id); err != nil {
 		s.Log.Error("admin delete user failed", "user_id", id, "err", err)
 		s.writeError(w, http.StatusInternalServerError, "delete failed")

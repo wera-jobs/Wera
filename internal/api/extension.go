@@ -505,6 +505,8 @@ const addJobsPerHour = 30
 func (s *Server) afterAdd(userID, jobID int64, jobURL string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
+	ctx, done := s.forUser(ctx, userID)
+	defer done()
 	if s.addSlots != nil {
 		select {
 		case s.addSlots <- struct{}{}:

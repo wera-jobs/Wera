@@ -588,16 +588,32 @@ func quickGrade(ctx context.Context, pool *pgxpool.Pool, env *config.Env, log *s
 	opts := env.AI.Options(env.AI.Model)
 	opts.MaxTokens, opts.Log, opts.JSON = 800, log, true
 	graded := 0
+	// A user deleted mid-run stops the run: no more calls are paid for (#362).
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	gone := func(err error) bool {
+		if !store.UserGone(err) {
+			return false
+		}
+		if ctx.Err() == nil {
+			log.Info("user deleted while grading; stopping", "user_id", prof.UserID)
+		}
+		stop()
+		return true
+	}
 	g := &scoring.QuickGrader{
 		Client: scoring.NewClient(opts), Profile: []byte(prof.Markdown), ProfileHash: prof.ProfileHash,
 		Model: env.AI.Model, MaxCostUSD: budget, Concurrency: env.ScoringConcurrency,
 		OnBatch: func(grades []scoring.QuickGrade, u scoring.UsageStats, cost float64) {
-			if err := store.RecordLLMUsage(ctx, pool, prof.UserID, "quick", env.AI.Model,
-				u.PromptTokens, u.CachedTokens, u.CompletionTokens, cost); err != nil {
+			// Recorded even after the run stopped: the call is paid for.
+			if err := store.RecordLLMUsage(context.WithoutCancel(ctx), pool, prof.UserID, "quick", env.AI.Model,
+				u.PromptTokens, u.CachedTokens, u.CompletionTokens, cost); err != nil && !gone(err) {
 				log.Warn("recording quick grade usage failed", "err", err)
 			}
 			if err := store.SaveQuickGrades(ctx, pool, prof.UserID, key, grades); err != nil {
-				log.Warn("saving quick grades failed", "user_id", prof.UserID, "err", err)
+				if !gone(err) && ctx.Err() == nil {
+					log.Warn("saving quick grades failed", "user_id", prof.UserID, "err", err)
+				}
 				return
 			}
 			mu.Lock()

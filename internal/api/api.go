@@ -33,6 +33,8 @@ const AdvisoryLockKey = 4242
 
 // Server bundles the API dependencies.
 type Server struct {
+	work userWork // background tasks per user, stopped when the account is deleted
+
 	Pool    *pgxpool.Pool
 	Log     *slog.Logger
 	Metrics *metrics.Registry

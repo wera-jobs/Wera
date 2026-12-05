@@ -87,3 +87,28 @@ func TestAddManualJobAgainAfterItClosed(t *testing.T) {
 		t.Errorf("concurrent adds: %d %d, errors %v %v", a, b, e1, e2)
 	}
 }
+
+// Usage for a user deleted while the call ran is kept without the user,
+// so the month's spend stays complete (#362).
+func TestRecordLLMUsageAfterUserDeleted(t *testing.T) {
+	ctx := context.Background()
+	pool := testutil.Pool(t)
+	user := testutil.User(t, pool, false)
+	model := testutil.Unique("model")
+	t.Cleanup(func() { pool.Exec(ctx, `DELETE FROM llm_usage WHERE model = $1`, model) })
+	if err := store.DeleteUser(ctx, pool, user.ID); err != nil {
+		t.Fatal(err)
+	}
+	err := store.RecordLLMUsage(ctx, pool, user.ID, "quick", model, 10, 0, 5, 0.25)
+	if !store.UserGone(err) {
+		t.Fatalf("err %v, want a user-gone error", err)
+	}
+	var n int
+	var cost float64
+	if err := pool.QueryRow(ctx, `SELECT count(*), coalesce(sum(cost_usd), 0) FROM llm_usage WHERE model = $1 AND user_id IS NULL`, model).Scan(&n, &cost); err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 || cost != 0.25 {
+		t.Errorf("kept %d rows costing %v, want 1 costing 0.25", n, cost)
+	}
+}

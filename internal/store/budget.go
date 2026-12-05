@@ -2,9 +2,12 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -55,10 +58,33 @@ func SetBudget(ctx context.Context, pool *pgxpool.Pool, userID int64, usd float6
 
 // RecordLLMUsage stores the cost of a non-scoring LLM call for a user.
 func RecordLLMUsage(ctx context.Context, pool *pgxpool.Pool, userID int64, kind, model string, prompt, cached, completion int64, costUSD float64) error {
-	_, err := pool.Exec(ctx, `
+	const q = `
 		INSERT INTO llm_usage (user_id, kind, model, prompt_tokens, cached_tokens, completion_tokens, cost_usd)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`, userID, kind, model, prompt, cached, completion, costUSD)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`
+	_, err := pool.Exec(ctx, q, userID, kind, model, prompt, cached, completion, costUSD)
+	if UserGone(err) {
+		// The account was deleted while the call ran: the money is still
+		// spent, so it is kept without a user, as deletion keeps past usage
+		// (#362).
+		_, err = pool.Exec(ctx, q, nil, kind, model, prompt, cached, completion, costUSD)
+		if err == nil {
+			err = ErrUserGone
+		}
+	}
 	return err
+}
+
+// ErrUserGone reports that the user a write was for no longer exists.
+var ErrUserGone = errors.New("the user no longer exists")
+
+// UserGone reports whether err says the user a row was for has been
+// deleted: a foreign key violation on a user_id column, or ErrUserGone.
+func UserGone(err error) bool {
+	if errors.Is(err, ErrUserGone) {
+		return true
+	}
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "23503" && strings.Contains(pg.ConstraintName, "user_id")
 }
 
 // UserSpend is one row of the admin usage report.
