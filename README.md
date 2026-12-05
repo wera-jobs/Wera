@@ -7,7 +7,7 @@
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
 [![License: proprietary](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
 
-**Wera** (Swahili slang for a job or gig) is the backend for [wera-jobs.com](https://www.wera-jobs.com). It pulls postings from public job-board APIs for 5,100+ companies across 30 industries, filters and ranks them per user, scores the best against each resume with an OpenAI-compatible LLM, and serves the REST API. Wera never applies on your behalf.
+**Wera** (Swahili slang for a job or gig) is the backend for [wera-jobs.com](https://www.wera-jobs.com). It pulls postings from public job-board APIs for 8,300+ companies across 30 industries, filters and ranks them per user, scores the best against each resume with an OpenAI-compatible LLM, and serves the REST API. Wera never applies on your behalf.
 
 Related repositories: [Wera-Frontend](https://github.com/wera-jobs/Wera-Frontend) (dashboard), [wera-extension](https://github.com/wera-jobs/wera-extension) (Chrome extension), [wera-admin](https://github.com/wera-jobs/wera-admin) (admin console).
 
