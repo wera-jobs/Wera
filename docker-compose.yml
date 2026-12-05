@@ -238,6 +238,9 @@ services:
       PUBLIC_ORIGINS: ${PUBLIC_ORIGINS:-}
       EMBED_BASE_URL: http://wera-embed/v1
       RUNNER_SOCKET: /run/wera-runner/runner.sock
+      # The internet-facing instance serves no admin routes (#365): the
+      # console uses the LAN instance, or the Access-guarded admin host.
+      ADMIN_ROUTES: "false"
     volumes:
       - ./config:/app/config:ro
       - wera-runner-sock:/run/wera-runner

@@ -117,6 +117,7 @@ func runServe(ctx context.Context, args []string) error {
 	// Jobs saved before pay was read get it now, without waiting for the next run.
 	go pipeline.FillPay(ctx, pool, log)
 	boards := pipeline.NewSourceRegistry(env)
+	adminCfg := config.LoadAdmin()
 	srv := &api.Server{
 		Pool:        pool,
 		Log:         log,
@@ -125,6 +126,7 @@ func runServe(ctx context.Context, args []string) error {
 		RunPipeline: runNow,
 		Roles:       roles,
 		Env:         env,
+		Admin:       &adminCfg,
 		MatchUser:   matchUser,
 		PrepareUser: func(ctx context.Context, userID int64) error {
 			prof, err := store.GetProfile(ctx, pool, userID)

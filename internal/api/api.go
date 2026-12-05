@@ -35,6 +35,10 @@ const AdvisoryLockKey = 4242
 type Server struct {
 	work userWork // background tasks per user, stopped when the account is deleted
 
+	// Admin is how the admin API is exposed (nil in tests: routes on, no second factor).
+	Admin  *config.Admin
+	access accessKeys // Cloudflare Access signing keys (see access.go)
+
 	Pool    *pgxpool.Pool
 	Log     *slog.Logger
 	Metrics *metrics.Registry
@@ -89,6 +93,7 @@ type Server struct {
 
 	signupLimit   *auth.Limiter
 	loginLimit    *auth.Limiter
+	mfaLimit      *auth.Limiter
 	tokenLimit    *auth.Limiter
 	accountLimit  *auth.Limiter
 	draftLimit    *auth.Limiter
@@ -132,6 +137,7 @@ func (s *Server) Handler() http.Handler {
 	r.Use(s.countRequests)
 	r.Use(securityHeaders)
 	r.Use(s.cors)
+	r.Use(s.requireAccess)
 
 	r.Get("/healthz", s.healthz)
 	if s.Metrics != nil {
@@ -144,6 +150,7 @@ func (s *Server) Handler() http.Handler {
 	}
 	s.signupLimit = auth.NewLimiter(signups, time.Hour)
 	s.loginLimit = auth.NewLimiter(10, 15*time.Minute)
+	s.mfaLimit = auth.NewLimiter(5, 15*time.Minute)
 	// Emailed links (confirm address, reset password), per IP.
 	s.tokenLimit = auth.NewLimiter(20, 15*time.Minute)
 	s.accountLimit = auth.NewLimiter(10, 15*time.Minute)
@@ -354,8 +361,15 @@ func (s *Server) Handler() http.Handler {
 			r.Get("/users/{id}/avatar", s.getUserAvatar)
 
 			// The admin app (wera-admin).
+			if !s.adminSettings().Routes {
+				return
+			}
 			r.Route("/admin", func(r chi.Router) {
 				r.Use(s.requireAdmin)
+				r.Get("/mfa", s.adminMFAStatus)
+				r.Post("/mfa/setup", s.adminMFASetup)
+				r.Post("/mfa/enable", s.adminMFAEnable)
+				r.Post("/mfa/verify", s.adminMFAVerify)
 				r.Get("/overview", s.adminOverview)
 				r.Get("/autofill-quality", s.adminAutofillQuality)
 				r.Get("/live-tests", s.adminLiveTests)
