@@ -38,3 +38,52 @@ func TestAddManualJobCleansLikeAFetch(t *testing.T) {
 		t.Errorf("content_hash %s, want the fetch's %s", hash, want)
 	}
 }
+
+// Adding again a posting the user added before, now closed and no longer
+// on their lists, reopens it instead of failing on the unique key (#363);
+// two saves at once both succeed with the same job.
+func TestAddManualJobAgainAfterItClosed(t *testing.T) {
+	ctx := context.Background()
+	pool := testutil.Pool(t)
+	user := testutil.User(t, pool, false)
+	company := testutil.Unique("Again Co")
+	t.Cleanup(func() { pool.Exec(ctx, `DELETE FROM companies WHERE name = $1`, company) })
+	in := store.ManualJob{URL: "https://careers.example.com/" + testutil.Unique("job"), Company: company, Title: "Engineer", Description: "Build."}
+
+	id, _, err := store.AddManualJob(ctx, pool, user.ID, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE jobs SET closed_at = now() WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{`DELETE FROM user_jobs WHERE user_id = $1`, `DELETE FROM applications WHERE user_id = $1`} {
+		if _, err := pool.Exec(ctx, q, user.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	again, created, err := store.AddManualJob(ctx, pool, user.ID, in)
+	if err != nil || again != id || !created {
+		t.Fatalf("re-add: id %d (want %d) created %v err %v", again, id, created, err)
+	}
+	var open bool
+	if err := pool.QueryRow(ctx, `SELECT closed_at IS NULL FROM jobs WHERE id = $1`, id).Scan(&open); err != nil || !open {
+		t.Errorf("job still closed (%v)", err)
+	}
+
+	// Two saves of a new posting at once.
+	in.URL = "https://careers.example.com/" + testutil.Unique("race")
+	errs := make(chan error, 2)
+	ids := make(chan int64, 2)
+	for range 2 {
+		go func() {
+			id, _, err := store.AddManualJob(ctx, pool, user.ID, in)
+			ids <- id
+			errs <- err
+		}()
+	}
+	a, b := <-ids, <-ids
+	if e1, e2 := <-errs, <-errs; e1 != nil || e2 != nil || a != b {
+		t.Errorf("concurrent adds: %d %d, errors %v %v", a, b, e1, e2)
+	}
+}
