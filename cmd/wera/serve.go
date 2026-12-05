@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"wera/internal/alerts"
 	"wera/internal/api"
 	"wera/internal/config"
 	"wera/internal/debugrun"
@@ -180,6 +181,33 @@ func runServe(ctx context.Context, args []string) error {
 	}
 	if srv.Notify.Enabled() {
 		log.Info("email enabled", "provider", env.Mail.Provider, "from", env.Mail.From)
+	}
+
+	// Admin alerts (wera-admin#82, #87): the instance that serves the
+	// console watches the service and sends problems to the admins' phones.
+	if srv.Alerts, err = alerts.SenderFromEnv(pool, log); err != nil {
+		return fmt.Errorf("alerts: %w", err)
+	}
+	if adminCfg.Routes {
+		publicHealth := os.Getenv("ALERT_PUBLIC_HEALTH_URL")
+		if publicHealth == "" && env.Mail.PublicURL != "" {
+			publicHealth = env.Mail.PublicURL + "/healthz"
+		}
+		checker := &alerts.Checker{Pool: pool, Log: log, HTTP: &http.Client{Timeout: 15 * time.Second}, Cfg: alerts.Config{
+			MonthlyCapUSD: env.MaxMonthlyCostUSD,
+			EmailOn:       srv.Notify.Enabled(),
+			EmbedURL:      env.EmbedBaseURL,
+			PublicHealth:  publicHealth,
+			TypstOK:       srv.Resumes.Available,
+			NextRun: func(after time.Time) time.Time {
+				if env.RunSchedule != nil {
+					return env.RunSchedule.Next(after)
+				}
+				return after.Add(env.RunInterval)
+			},
+		}}
+		go alerts.Watch(ctx, checker, srv.Alerts, env.RunZone)
+		log.Info("admin alerts on", "channels", srv.Alerts.Channels())
 	}
 
 	httpServer := &http.Server{

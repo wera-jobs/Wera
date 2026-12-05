@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"wera/internal/alerts"
 	"wera/internal/store"
 )
 
@@ -39,9 +40,14 @@ func (s *Server) adminOverview(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusInternalServerError, "query failed")
 		return
 	}
+	open, _, err := alerts.List(r.Context(), s.Pool)
+	if err != nil {
+		s.Log.Warn("admin alerts failed", "err", err)
+		open = []alerts.Open{}
+	}
 	s.writeJSON(w, http.StatusOK, map[string]any{
 		"overview": o, "monthly_cap_usd": s.monthlyCap(), "email_enabled": s.Notify.Enabled(),
-		"run_trigger": s.RunPipeline != nil,
+		"run_trigger": s.RunPipeline != nil, "alerts": open,
 	})
 }
 

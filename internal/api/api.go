@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"wera/internal/alerts"
 	"wera/internal/auth"
 	"wera/internal/buildinfo"
 	"wera/internal/config"
@@ -38,6 +39,8 @@ type Server struct {
 	// Admin is how the admin API is exposed (nil in tests: routes on, no second factor).
 	Admin  *config.Admin
 	access accessKeys // Cloudflare Access signing keys (see access.go)
+	// Alerts sends admin alerts (nil: none set up).
+	Alerts *alerts.Sender
 
 	Pool    *pgxpool.Pool
 	Log     *slog.Logger
@@ -370,6 +373,11 @@ func (s *Server) Handler() http.Handler {
 				r.Post("/mfa/setup", s.adminMFASetup)
 				r.Post("/mfa/enable", s.adminMFAEnable)
 				r.Post("/mfa/verify", s.adminMFAVerify)
+				r.Get("/alerts", s.adminAlerts)
+				r.Get("/push", s.adminPush)
+				r.Post("/push/subscribe", s.adminPushSubscribe)
+				r.Delete("/push/subscribe", s.adminPushUnsubscribe)
+				r.Post("/push/test", s.adminPushTest)
 				r.Get("/overview", s.adminOverview)
 				r.Get("/autofill-quality", s.adminAutofillQuality)
 				r.Get("/live-tests", s.adminLiveTests)
