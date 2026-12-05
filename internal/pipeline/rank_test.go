@@ -352,6 +352,51 @@ func TestLearnedFollowsTheUsersScores(t *testing.T) {
 	}
 }
 
+// With no full scores yet, the AI's quick grades teach the model on their
+// own (#371): a user with thousands of graded jobs and few scores is ranked
+// by what the grades say.
+func TestLearnedFromQuickGrades(t *testing.T) {
+	pool := testutil.Pool(t)
+	ctx := context.Background()
+	model := testutil.Unique("embed")
+	e := &Embedder{Model: model, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	companyID, _ := testutil.Company(t, pool, "hospitals")
+	jobs := make([]testutil.Job, minLearnedScores+2)
+	for i := range jobs {
+		jobs[i] = testutil.Job{Title: testutil.Unique("Nurse"), Location: "Seattle, WA", Description: "Care."}
+	}
+	ids := testutil.Jobs(t, pool, companyID, jobs...)
+	u := testutil.User(t, pool, false)
+	prof := testutil.Profile(t, pool, u.ID, sreProfile+"\n"+testutil.Unique("note"), srePrefs)
+	t.Cleanup(func() {
+		pool.Exec(context.Background(), `DELETE FROM quick_grades WHERE user_id = $1`, u.ID)
+		pool.Exec(context.Background(), `DELETE FROM job_embeddings WHERE model = $1`, model)
+	})
+	good, bad := []float32{1, 0}, []float32{0, 1}
+	vecs := map[int64][]float32{}
+	for i, id := range ids {
+		v, grade := good, 85
+		if i%2 == 1 {
+			v, grade = bad, 10
+		}
+		vecs[id] = v
+		if _, err := pool.Exec(ctx, `INSERT INTO quick_grades (user_id, job_id, score_key, score) VALUES ($1, $2, $3, $4)`,
+			u.ID, id, scoring.ScoreKey(prof.ProfileHash), grade); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := store.SaveJobEmbeddings(ctx, pool, e.jobKey(), vecs); err != nil {
+		t.Fatal(err)
+	}
+	got, n, err := e.Learned(ctx, pool, prof, map[int64][]float32{1: good, 2: bad})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != len(ids) || !(got[1] > got[2]+40) {
+		t.Errorf("learned %v from %d grades", got, n)
+	}
+}
+
 func mustScore(t *testing.T, pool *pgxpool.Pool, userID, jobID int64, key string, score int) {
 	t.Helper()
 	if _, err := pool.Exec(context.Background(), `
