@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.46.0](https://github.com/wera-jobs/Wera/compare/wera-v0.45.0...wera-v0.46.0) (2026-12-05)
+
+
+### Features
+
+* **companies:** track 1,164 more companies (round 2) ([a52ba44](https://github.com/wera-jobs/Wera/commit/a52ba44792e436ca60a1fc748fcac48ccec9d94f)), closes [#370](https://github.com/wera-jobs/Wera/issues/370)
+* **notify:** push users' notices to their phones and computers ([be777bb](https://github.com/wera-jobs/Wera/commit/be777bb7f0de0d28fd8e14cb94b6e303bea07297))
+* track 1,164 more companies (round 2) ([48f8992](https://github.com/wera-jobs/Wera/commit/48f8992c7de46b59d16b253803d542ba8f7f9309))
+* Web Push for users' notices ([c7dd5c2](https://github.com/wera-jobs/Wera/commit/c7dd5c295f1fa314efe24b0d0f7ed130241d2704))
+
+
+### Bug Fixes
+
+* **deps:** bump github.com/pressly/goose/v3 ([8d36d2c](https://github.com/wera-jobs/Wera/commit/8d36d2c81dedd07da271c4bf3c5343d9c5f46e34))
+* **deps:** bump github.com/pressly/goose/v3 from 3.30.1 to 3.30.2 in the go-modules group across 1 directory ([99bb7fe](https://github.com/wera-jobs/Wera/commit/99bb7fe29341a1bd43dc5be45c9e4ba2a803099d))
+* **fetch:** retry boards that failed for a passing reason before giving up ([6b8b298](https://github.com/wera-jobs/Wera/commit/6b8b298bea1b255e5a90b50134fe9c4304c41de2))
+* **fetch:** retry boards that failed for a passing reason before giving up ([89fa3a2](https://github.com/wera-jobs/Wera/commit/89fa3a20e3cb95ab966fe338be48f2e58a88df38))
+
 ## [0.45.0](https://github.com/wera-jobs/Wera/compare/wera-v0.44.0...wera-v0.45.0) (2026-12-05)
 
 
