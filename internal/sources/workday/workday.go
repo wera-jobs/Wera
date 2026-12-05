@@ -44,8 +44,26 @@ type Adapter struct {
 	baseURL string // tests only: replaces https://<tenant>.<wdN>.myworkdayjobs.com
 }
 
-// New returns a Workday adapter using the shared HTTP client.
-func New(h *sources.HTTP) *Adapter { return &Adapter{http: h} }
+// New returns a Workday adapter using the shared HTTP client, with more
+// patient retries: Workday's edge refuses (429) a large share of requests
+// from server clients whatever their rate (wd3 refused 88% of companies in
+// a December 2026 run, at one request every 2 s as at 6 a second), and
+// each refusal is independent, so more tries get through.
+func New(h *sources.HTTP) *Adapter {
+	patient := *h
+	patient.MaxRetries = max(h.MaxRetries, workdayRetries)
+	if patient.BaseDelay < workdayRetryDelay {
+		patient.BaseDelay = workdayRetryDelay
+	}
+	return &Adapter{http: &patient}
+}
+
+const (
+	// workdayRetries and workdayRetryDelay: 6 tries, waiting 1, 2, 4, 8
+	// and 16 s (plus jitter) between them.
+	workdayRetries    = 5
+	workdayRetryDelay = time.Second
+)
 
 // NewWithBaseURL is New with a fixed host (used by tests).
 func NewWithBaseURL(h *sources.HTTP, baseURL string) *Adapter {

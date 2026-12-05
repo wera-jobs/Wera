@@ -209,3 +209,23 @@ func TestRegistryGetAndFetchAll(t *testing.T) {
 		t.Error("truncate")
 	}
 }
+
+func TestRetryExhaustionIsTransient(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer srv.Close()
+	h := NewHTTP("test")
+	h.BaseDelay = time.Millisecond
+	var out map[string]any
+	err := h.GetJSON(context.Background(), srv.URL, &out)
+	if !errors.Is(err, ErrTransient) || !strings.Contains(err.Error(), "giving up after 4 attempts: HTTP 429") {
+		t.Fatalf("err = %v, want a transient 'giving up' error", err)
+	}
+
+	gone := httptest.NewServer(http.NotFoundHandler())
+	defer gone.Close()
+	if err := h.GetJSON(context.Background(), gone.URL, &out); errors.Is(err, ErrTransient) {
+		t.Errorf("a 404 is not transient: %v", err)
+	}
+}
