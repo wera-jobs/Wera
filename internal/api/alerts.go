@@ -100,7 +100,7 @@ func (s *Server) adminPushTest(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusConflict, "no alert channel is set up on the server (VAPID keys or NTFY_URL)")
 		return
 	}
-	n, err := s.Alerts.Send(r.Context(), alerts.Message{Level: alerts.Normal, Title: "Test alert from Wera", Body: "Alerts reach this device.", Link: "/settings/alerts", Tag: "test"}, currentUser(r).ID)
+	n, err := s.Alerts.Send(r.Context(), alerts.Message{Level: alerts.Normal, Title: "Test alert from Wera", Body: "Alerts reach this device.", Link: "/alerts", Tag: "test"}, currentUser(r).ID)
 	if err != nil {
 		s.Log.Warn("test alert failed", "err", err)
 	}
