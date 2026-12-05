@@ -89,7 +89,8 @@ func RankPending(ctx context.Context, pool *pgxpool.Pool, e *Embedder, prof *sto
 			bare = append(bare, d)
 		}
 	}
-	order := bareOrder(ctx, pool, e, prof, bare)
+	fit := &learnedFit{}
+	order := bareOrder(ctx, pool, e, prof, bare, fit)
 	est := relevance.Scale(order)
 	exact := relevance.ScaleExact(order)
 	if len(docs) > len(bare) {
@@ -112,7 +113,7 @@ func RankPending(ctx context.Context, pool *pgxpool.Pool, e *Embedder, prof *sto
 		}
 		blend := Blend(prof.Markdown, prof.Preferences, titles, facts, sims)
 		if e != nil && len(vecs) > 0 {
-			learned, n, err := e.Learned(ctx, pool, prof, vecs)
+			learned, n, err := e.learned(ctx, pool, prof, vecs, fit)
 			if err != nil {
 				e.Log.Warn("ranking without the user's scores", "user_id", prof.UserID, "err", err)
 			}
@@ -177,7 +178,7 @@ func ExcerptText(title, body string) string {
 // the posting, plus, with an embedder, the profile's similarity to the
 // posting's opening and the learned estimate from the user's scores. A job
 // not embedded yet counts as average on those.
-func bareOrder(ctx context.Context, pool *pgxpool.Pool, e *Embedder, prof *store.Profile, bare []relevance.Doc) map[int64]float64 {
+func bareOrder(ctx context.Context, pool *pgxpool.Pool, e *Embedder, prof *store.Profile, bare []relevance.Doc, fit *learnedFit) map[int64]float64 {
 	if len(bare) == 0 {
 		return map[int64]float64{}
 	}
@@ -203,7 +204,7 @@ func bareOrder(ctx context.Context, pool *pgxpool.Pool, e *Embedder, prof *store
 	for id, v := range relevance.Standardize(sims) {
 		out[id] += bareWeightExcerpt * v
 	}
-	learned, n, err := e.Learned(ctx, pool, prof, vecs)
+	learned, n, err := e.learned(ctx, pool, prof, vecs, fit)
 	if err != nil {
 		e.Log.Warn("ranking postings without facts without the user's scores", "user_id", prof.UserID, "err", err)
 	}
@@ -432,6 +433,7 @@ func (e *Embedder) profileVector(ctx context.Context, pool *pgxpool.Pool, prof *
 const (
 	minLearnedScores = 10   // fewer say nothing yet
 	maxLearnedScores = 3000 // more add nothing and take longer to fit
+	maxLearnedQuick  = 3000 // quick grades learned from besides (10,000 measured no better)
 	learnedLambda    = 1.0  // results barely change from 0.3 to 3
 )
 
@@ -442,10 +444,55 @@ const (
 // what the ranking is trying to foretell. It returns the estimates and how
 // many scores they rest on: nil and 0 while there are too few.
 func (e *Embedder) Learned(ctx context.Context, pool *pgxpool.Pool, prof *store.Profile, vecs map[int64][]float32) (map[int64]float64, int, error) {
+	return e.learned(ctx, pool, prof, vecs, nil)
+}
+
+// learnedFit keeps one ranking's fitted model, so ranking the jobs with
+// facts and those without fits it once (a fit on 6,000 scores takes about a
+// second).
+type learnedFit struct {
+	done  bool
+	model *embed.Ridge
+	n     int
+	err   error
+}
+
+func (e *Embedder) learned(ctx context.Context, pool *pgxpool.Pool, prof *store.Profile, vecs map[int64][]float32, fit *learnedFit) (map[int64]float64, int, error) {
+	if fit == nil {
+		fit = &learnedFit{}
+	}
+	if !fit.done {
+		fit.model, fit.n, fit.err = e.fitLearned(ctx, pool, prof)
+		fit.done = true
+	}
+	if fit.err != nil || fit.model == nil {
+		return nil, 0, fit.err
+	}
+	out := make(map[int64]float64, len(vecs))
+	for id, v := range vecs {
+		out[id] = fit.model.Predict(v)
+	}
+	return out, fit.n, nil
+}
+
+// fitLearned fits the user's model on the AI's scores and quick grades: nil
+// while there are too few.
+func (e *Embedder) fitLearned(ctx context.Context, pool *pgxpool.Pool, prof *store.Profile) (*embed.Ridge, int, error) {
 	scored, err := store.ScoredVectors(ctx, pool, prof.UserID, scoring.ScoreKeys(prof.ProfileHash), e.jobKey(), maxLearnedScores)
 	if err != nil {
 		return nil, 0, err
 	}
+	// The AI's quick grades teach it too (#371). There are many more of them,
+	// spread over the whole queue where full scores sit at its top: measured
+	// on a scratch copy against random samples of full scores, rank agreement
+	// rose from 0.23 to 0.67 for a nursing profile (top 40: 30% good to 85%)
+	// and from 0.45 to 0.63, 0.83 to 0.85 and 0.79 to 0.80 for three
+	// technology profiles.
+	quick, err := store.QuickGradedVectors(ctx, pool, prof.UserID, scoring.ScoreKey(prof.ProfileHash), e.jobKey(), maxLearnedQuick)
+	if err != nil {
+		return nil, 0, err
+	}
+	scored = append(scored, quick...)
 	if len(scored) < minLearnedScores {
 		return nil, 0, nil
 	}
@@ -457,11 +504,7 @@ func (e *Embedder) Learned(ctx context.Context, pool *pgxpool.Pool, prof *store.
 	if model == nil {
 		return nil, 0, nil
 	}
-	out := make(map[int64]float64, len(vecs))
-	for id, v := range vecs {
-		out[id] = model.Predict(v)
-	}
-	return out, len(scored), nil
+	return model, len(scored), nil
 }
 
 // learnedWeight is how much estimates resting on n scores count against the

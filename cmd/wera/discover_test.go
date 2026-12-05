@@ -1,6 +1,8 @@
 package main
 
 import (
+	"wera/internal/sources"
+
 	"reflect"
 	"testing"
 )
@@ -28,9 +30,9 @@ func TestCandidateSlugs(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := candidateSlugs(tc.in, tc.provided...)
+			got := sources.CandidateSlugs(tc.in, tc.provided...)
 			if !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("candidateSlugs(%q, %v)\n got: %v\nwant: %v", tc.in, tc.provided, got, tc.want)
+				t.Errorf("sources.CandidateSlugs(%q, %v)\n got: %v\nwant: %v", tc.in, tc.provided, got, tc.want)
 			}
 		})
 	}

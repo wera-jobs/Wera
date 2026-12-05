@@ -361,6 +361,9 @@ func (p *Pipeline) closeUnreadBoards(ctx context.Context, f *FetchStats) {
 // store.Prune). Failures are
 // logged; they never stop a run.
 func (p *Pipeline) housekeeping(ctx context.Context) {
+	if looked, found := SearchWantedBoards(ctx, p.Pool, NewSourceRegistry(p.Env), p.Log); looked > 0 {
+		p.Log.Info("looked for wanted companies' boards", "looked", looked, "found", found)
+	}
 	if n, err := store.CloseStaleManualJobs(ctx, p.Pool); err != nil {
 		p.Log.Error("closing stale added jobs failed", "err", err)
 	} else if n > 0 {
