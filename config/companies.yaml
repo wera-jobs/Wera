@@ -7668,6 +7668,1237 @@ companies:
   - { name: Trackonomy, ats: greenhouse, token: trackonomysystems, industry: other, enabled: true }
   - { name: TRC Solutions, ats: smartrecruiters, token: trcsolutions, industry: other, enabled: true }
 
+  # ======== Added 2026-12-05, round 2 (Wera #370) ========
+  # Boards Common Crawl saw on Rippling, Workable, SmartRecruiters and (older
+  # crawls) Greenhouse and Lever. Names come from the board or, where it has none, AI.
+  # Each has open jobs, at least one in the US or remote; staffing agencies, job
+  # platforms and internal boards were left out. Industries
+  # were assigned by AI from each board's name, blurb, teams and job titles.
+
+  # ---------- AI & Machine Learning, added (25) ----------
+  - { name: Adapter, ats: greenhouse, token: adapter, industry: ai_ml, enabled: true }
+  - { name: AI Acquisition, ats: workable, token: ai-acquisition, industry: ai_ml, enabled: true }
+  - { name: AI Foundry, ats: greenhouse, token: aifoundry, industry: ai_ml, enabled: true }
+  - { name: Aitp, ats: rippling, token: aitp, industry: ai_ml, enabled: true }
+  - { name: AJAIA, ats: workable, token: ajaia, industry: ai_ml, enabled: true }
+  - { name: Argyle, ats: rippling, token: argyle, industry: ai_ml, enabled: true }
+  - { name: AutogenAI, ats: greenhouse, token: autogenai, industry: ai_ml, enabled: true }
+  - { name: Bolo AI, ats: greenhouse, token: boloai, industry: ai_ml, enabled: true }
+  - { name: "Careers | Comp AI", ats: rippling, token: comp-ai, industry: ai_ml, enabled: true }
+  - { name: Cartesian Systems, ats: greenhouse, token: cartesiansystems, industry: ai_ml, enabled: true }
+  - { name: Dynamo AI, ats: rippling, token: dynamo-ai, industry: ai_ml, enabled: true }
+  - { name: ELITEBRAIN, ats: smartrecruiters, token: ELITEBRAIN, industry: ai_ml, enabled: true }
+  - { name: Enlightenailabs, ats: rippling, token: enlightenailabs, industry: ai_ml, enabled: true }
+  - { name: EVB, ats: smartrecruiters, token: EVB, industry: ai_ml, enabled: true }
+  - { name: Hugging Face, ats: workable, token: huggingface, industry: ai_ml, enabled: true }
+  - { name: Keebo, ats: greenhouse, token: keebo, industry: ai_ml, enabled: true }
+  - { name: LettrLabs, ats: greenhouse, token: lettrlabs, industry: ai_ml, enabled: true }
+  - { name: Manifold AI, ats: greenhouse, token: manifoldai, industry: ai_ml, enabled: true }
+  - { name: "Piramidal, Inc.", ats: greenhouse, token: piramidalinc, industry: ai_ml, enabled: true }
+  - { name: Quantifind, ats: greenhouse, token: quantifind, industry: ai_ml, enabled: true }
+  - { name: Safety Radar, ats: rippling, token: safety-radar-careers, industry: ai_ml, enabled: true }
+  - { name: Sanas, ats: rippling, token: sanas, industry: ai_ml, enabled: true }
+  - { name: Slang.ai, ats: rippling, token: slangai, industry: ai_ml, enabled: true }
+  - { name: Spangle AI, ats: rippling, token: spangleai, industry: ai_ml, enabled: true }
+  - { name: Vurvey Labs, ats: rippling, token: vurvey-labs-inc, industry: ai_ml, enabled: true }
+
+  # ---------- Cloud & Developer Tools, added (12) ----------
+  - { name: Agora, ats: rippling, token: agora, industry: cloud, enabled: true }
+  - { name: "AI & Python Careers | Anaconda", ats: rippling, token: anaconda, industry: cloud, enabled: true }
+  - { name: AION, ats: workable, token: aion, industry: cloud, enabled: true }
+  - { name: Bedrock Data, ats: rippling, token: bedrock-data, industry: cloud, enabled: true }
+  - { name: Expo, ats: rippling, token: expo, industry: cloud, enabled: true }
+  - { name: GitLab Prospects, ats: greenhouse, token: gitlabcrm, industry: cloud, enabled: true }
+  - { name: Hammerspace, ats: rippling, token: hammerspace, industry: cloud, enabled: true }
+  - { name: Luminary Cloud, ats: rippling, token: luminarycloud, industry: cloud, enabled: true }
+  - { name: Nexcess, ats: rippling, token: nexcess, industry: cloud, enabled: true }
+  - { name: Pythian, ats: rippling, token: pythian, industry: cloud, enabled: true }
+  - { name: Reailize, ats: rippling, token: reailizecareers, industry: cloud, enabled: true }
+  - { name: RudderStack, ats: rippling, token: rudderstack-careers, industry: cloud, enabled: true }
+
+  # ---------- Trading & HFT, added (5) ----------
+  - { name: BetMakers, ats: rippling, token: betmakers, industry: trading, enabled: true }
+  - { name: Caxton Associates, ats: workable, token: caxton, industry: trading, enabled: true }
+  - { name: hermeneutic research, ats: workable, token: hermeneutic, industry: trading, enabled: true }
+  - { name: Quadrature Capital, ats: greenhouse, token: quadraturecapital, industry: trading, enabled: true }
+  - { name: "RQD * Clearing LLC", ats: greenhouse, token: rqdclearingllc, industry: trading, enabled: true }
+
+  # ---------- Fintech & Payments, added (24) ----------
+  - { name: Advisor360, ats: rippling, token: advisor360-llc, industry: fintech, enabled: true }
+  - { name: Bluefin Payment Systems, ats: rippling, token: bluefin-payment-systems, industry: fintech, enabled: true }
+  - { name: Cascade Financial Services, ats: greenhouse, token: cascadeloans, industry: fintech, enabled: true }
+  - { name: ClassWallet, ats: workable, token: classwallet, industry: fintech, enabled: true }
+  - { name: Daloopa, ats: rippling, token: daloopa, industry: fintech, enabled: true }
+  - { name: Foxen, ats: greenhouse, token: foxen, industry: fintech, enabled: true }
+  - { name: Franki, ats: rippling, token: franki, industry: fintech, enabled: true }
+  - { name: High Rise Capital, ats: workable, token: high-rise-capital, industry: fintech, enabled: true }
+  - { name: Kick, ats: rippling, token: kick, industry: fintech, enabled: true }
+  - { name: Mississippi Title Loans, ats: greenhouse, token: mississippititleloansinc, industry: fintech, enabled: true }
+  - { name: National Business Capital, ats: greenhouse, token: nationalbusinesscapital, industry: fintech, enabled: true }
+  - { name: PatientFi, ats: rippling, token: patientfi, industry: fintech, enabled: true }
+  - { name: Potomac, ats: rippling, token: potomac, industry: fintech, enabled: true }
+  - { name: Qu, ats: rippling, token: qu-careers, industry: fintech, enabled: true }
+  - { name: Rewards Network, ats: greenhouse, token: rewardsnetwork, industry: fintech, enabled: true }
+  - { name: Scratch Financial, ats: rippling, token: scratch-financial, industry: fintech, enabled: true }
+  - { name: Signal Advisors, ats: rippling, token: signaladvisors, industry: fintech, enabled: true }
+  - { name: Straddle, ats: rippling, token: straddle-inc, industry: fintech, enabled: true }
+  - { name: SumUp, ats: greenhouse, token: sumup, industry: fintech, enabled: true }
+  - { name: Uplinq, ats: rippling, token: uplinq, industry: fintech, enabled: true }
+  - { name: Vcheck, ats: rippling, token: vcheck, industry: fintech, enabled: true }
+  - { name: Visio Lending, ats: rippling, token: visio-lending-careers, industry: fintech, enabled: true }
+  - { name: Webull, ats: rippling, token: webull, industry: fintech, enabled: true }
+  - { name: Yieldstreet, ats: rippling, token: yieldstreet, industry: fintech, enabled: true }
+
+  # ---------- Banking & Financial Services, added (24) ----------
+  - { name: Advancial Federal Credit Union, ats: workable, token: advancial, industry: banking, enabled: true }
+  - { name: Atlantic Coast Mortgage, ats: rippling, token: atlantic-coast-mortgage, industry: banking, enabled: true }
+  - { name: Ballentine Partners, ats: rippling, token: ballentine-partners, industry: banking, enabled: true }
+  - { name: Bartlett Wealth Management, ats: workable, token: bartlett-and-co-dot-llc, industry: banking, enabled: true }
+  - { name: Brentwood Associates, ats: workable, token: brentwood-associates, industry: banking, enabled: true }
+  - { name: CCaventus Asset Management, ats: workable, token: arena-investors-lp, industry: banking, enabled: true }
+  - { name: Davidson Kempner for LinkedIn, ats: greenhouse, token: 5364856uhdfnvbkldfnbhrpkdfgbdvtyhro, industry: banking, enabled: true }
+  - { name: DBHW Wealth Partners, ats: rippling, token: dbhw-wealth-partners, industry: banking, enabled: true }
+  - { name: Epic Mortgage Group, ats: smartrecruiters, token: EpicMortgageGroup, industry: banking, enabled: true }
+  - { name: Firstfed, ats: rippling, token: firstfedcareers, industry: banking, enabled: true }
+  - { name: Firstservicebank, ats: rippling, token: firstservicebank, industry: banking, enabled: true }
+  - { name: Metropolitan Commercial Bank, ats: greenhouse, token: metropolitancommercialbank, industry: banking, enabled: true }
+  - { name: Moneco Advisors, ats: greenhouse, token: monecoadvisors, industry: banking, enabled: true }
+  - { name: Ocorian, ats: smartrecruiters, token: Ocorian, industry: banking, enabled: true }
+  - { name: Piermont Bank, ats: greenhouse, token: piermontbank, industry: banking, enabled: true }
+  - { name: Pzena Investment Management, ats: rippling, token: pzena-investment-management, industry: banking, enabled: true }
+  - { name: "Rembrandt Venture Partners, LLC", ats: smartrecruiters, token: RembrandtVenturePartnersLLC, industry: banking, enabled: true }
+  - { name: Revolution Mortgage, ats: rippling, token: revolution-mortgage, industry: banking, enabled: true }
+  - { name: Silvercrest Asset Management Group, ats: rippling, token: silvercrest-asset-management-group, industry: banking, enabled: true }
+  - { name: Soltis Advisors, ats: rippling, token: soltis-advisors, industry: banking, enabled: true }
+  - { name: Texana Bank, ats: rippling, token: texanabank, industry: banking, enabled: true }
+  - { name: Tolleson Wealth Management, ats: greenhouse, token: tollesonwealthmanagement, industry: banking, enabled: true }
+  - { name: Wilshire Advisors LLC, ats: smartrecruiters, token: WilshireAdvisorsLLC, industry: banking, enabled: true }
+  - { name: Zuckerman Investment Group, ats: rippling, token: zuckerman-investment-group, industry: banking, enabled: true }
+
+  # ---------- Crypto & Web3, added (7) ----------
+  - { name: Anza, ats: workable, token: anza-xyz, industry: crypto, enabled: true }
+  - { name: Bitwise Asset Management, ats: rippling, token: bitwise-asset-management-inc, industry: crypto, enabled: true }
+  - { name: Blitzed, ats: workable, token: blitzed, industry: crypto, enabled: true }
+  - { name: Ethereum Address Service, ats: smartrecruiters, token: EthereumAddressServiceEAS, industry: crypto, enabled: true }
+  - { name: "Inca Digital, Inc.", ats: greenhouse, token: incadigitalinc, industry: crypto, enabled: true }
+  - { name: Plume Network, ats: rippling, token: plume-network, industry: crypto, enabled: true }
+  - { name: primexbt, ats: greenhouse, token: primexbt, industry: crypto, enabled: true }
+
+  # ---------- Insurance, added (18) ----------
+  - { name: Accelerant, ats: rippling, token: accelerant, industry: insurance, enabled: true }
+  - { name: Advocate Technologies, ats: rippling, token: advocate-technologies-inc, industry: insurance, enabled: true }
+  - { name: Anza Mortgage Insurance Company, ats: rippling, token: anza-mortgage-insurance-company, industry: insurance, enabled: true }
+  - { name: Anza Re, ats: rippling, token: anza-re-llc, industry: insurance, enabled: true }
+  - { name: Bennie, ats: greenhouse, token: bennie, industry: insurance, enabled: true }
+  - { name: Coterie, ats: rippling, token: coterie-careers, industry: insurance, enabled: true }
+  - { name: Get Covered Insurance, ats: rippling, token: get-covered-insurance, industry: insurance, enabled: true }
+  - { name: GradGuard, ats: rippling, token: gradguard, industry: insurance, enabled: true }
+  - { name: "Incline P&C Group", ats: rippling, token: incline-pc-group, industry: insurance, enabled: true }
+  - { name: Mission Underwriting Services, ats: rippling, token: mission-underwriting-services, industry: insurance, enabled: true }
+  - { name: Novella, ats: rippling, token: novella, industry: insurance, enabled: true }
+  - { name: Obie, ats: rippling, token: obie, industry: insurance, enabled: true }
+  - { name: Page Insurance, ats: rippling, token: page-insurance-careers, industry: insurance, enabled: true }
+  - { name: Reserv, ats: rippling, token: reserv, industry: insurance, enabled: true }
+  - { name: Spring Venture Group, ats: smartrecruiters, token: SpringVentureGroup1, industry: insurance, enabled: true }
+  - { name: Triad Partners, ats: rippling, token: triad-partners, industry: insurance, enabled: true }
+  - { name: Trucordia, ats: smartrecruiters, token: Trucordia1, industry: insurance, enabled: true }
+  - { name: Vouch, ats: rippling, token: vouch-inc, industry: insurance, enabled: true }
+
+  # ---------- Hospitals & Health Systems, added (21) ----------
+  - { name: Affinity Hospice Care Inc., ats: workable, token: affinity-hospice-care, industry: hospitals, enabled: true }
+  - { name: Aurora Behavioral Charter Oak, ats: workable, token: aurora-behavioral-charter-oak, industry: hospitals, enabled: true }
+  - { name: "Avamere Skilled Advisors, LLC", ats: workable, token: avamere-skilled-advisors-llc, industry: hospitals, enabled: true }
+  - { name: Bassett Healthcare Network, ats: workable, token: bassett-healthcare-network, industry: hospitals, enabled: true }
+  - { name: "Brunswick Cove Living Center, LLC", ats: workable, token: brunswick-cove-living-center-llc, industry: hospitals, enabled: true }
+  - { name: By the Bay Health, ats: greenhouse, token: bythebayhealth, industry: hospitals, enabled: true }
+  - { name: Calvary Hospital, ats: workable, token: calvary-hospital, industry: hospitals, enabled: true }
+  - { name: Chaparral Medical Group, ats: greenhouse, token: chaparralmedicalgroup, industry: hospitals, enabled: true }
+  - { name: Chessie Lane Animal Hospital, ats: greenhouse, token: chessielanevet, industry: hospitals, enabled: true }
+  - { name: Croí Health, ats: greenhouse, token: croihealth, industry: hospitals, enabled: true }
+  - { name: Good Samaritan Hospice, ats: rippling, token: good-samaritan-hospice, industry: hospitals, enabled: true }
+  - { name: Henry Ford Health, ats: smartrecruiters, token: HenryFordHealth1, industry: hospitals, enabled: true }
+  - { name: Kittitas Valley Healthcare, ats: smartrecruiters, token: KittitasValleyHealthcare, industry: hospitals, enabled: true }
+  - { name: Munson Healthcare, ats: smartrecruiters, token: MunsonHealthcare1, industry: hospitals, enabled: true }
+  - { name: Northern Montana Hospital, ats: rippling, token: northern-montana-hospital, industry: hospitals, enabled: true }
+  - { name: OrthoAtlanta, ats: rippling, token: orthoatlanta, industry: hospitals, enabled: true }
+  - { name: Pathways Healthcare, ats: rippling, token: pathways-healthcare-careers, industry: hospitals, enabled: true }
+  - { name: Pediatrica Health Group, ats: rippling, token: pediatrica-health-group-inc, industry: hospitals, enabled: true }
+  - { name: PRC, ats: rippling, token: prc, industry: hospitals, enabled: true }
+  - { name: Regent Surgical, ats: rippling, token: regent-surgical-careers, industry: hospitals, enabled: true }
+  - { name: Sarasota Arthritis Center, ats: rippling, token: sarasota-arthritis-center, industry: hospitals, enabled: true }
+
+  # ---------- Healthcare & Health Tech, added (160) ----------
+  - { name: AB Spectrum, ats: rippling, token: ab-spectrum, industry: healthcare, enabled: true }
+  - { name: Abax Health, ats: rippling, token: abax-health, industry: healthcare, enabled: true }
+  - { name: ABH New Hampshire, ats: rippling, token: abh-newhampshire-careers, industry: healthcare, enabled: true }
+  - { name: ABH Ohio, ats: rippling, token: abh-ohio-careers, industry: healthcare, enabled: true }
+  - { name: Accanto Health, ats: greenhouse, token: accantohealth858accanto858, industry: healthcare, enabled: true }
+  - { name: Activate Care, ats: workable, token: activatecare, industry: healthcare, enabled: true }
+  - { name: AdMed Inc., ats: workable, token: admed-inc, industry: healthcare, enabled: true }
+  - { name: Adoreal, ats: workable, token: adoreal, industry: healthcare, enabled: true }
+  - { name: Advanced Medaesthetic Partners, ats: rippling, token: advanced-medaesthetic-partners-inc, industry: healthcare, enabled: true }
+  - { name: AdvisaCare, ats: workable, token: advisacare-2, industry: healthcare, enabled: true }
+  - { name: AE Perkins, ats: workable, token: ae-perkins, industry: healthcare, enabled: true }
+  - { name: AgelessRx, ats: rippling, token: agelessrx, industry: healthcare, enabled: true }
+  - { name: AIRS Medical, ats: workable, token: airs-medical-inc, industry: healthcare, enabled: true }
+  - { name: Alexander Valley Healthcare, ats: workable, token: alexander-valley-healthcare, industry: healthcare, enabled: true }
+  - { name: "All About ABA, LLC", ats: workable, token: all-about-aba-llc, industry: healthcare, enabled: true }
+  - { name: All About Therapy, ats: workable, token: all-about-therapy, industry: healthcare, enabled: true }
+  - { name: Alphatec Spine, ats: workable, token: atec-spine, industry: healthcare, enabled: true }
+  - { name: Altro Health, ats: workable, token: altro, industry: healthcare, enabled: true }
+  - { name: Amaze Health, ats: workable, token: amazehealth, industry: healthcare, enabled: true }
+  - { name: Amazing Care Home Health Services, ats: workable, token: amazingcarecareers, industry: healthcare, enabled: true }
+  - { name: AMOpportunities, ats: rippling, token: amopportunities, industry: healthcare, enabled: true }
+  - { name: Analyte Health, ats: rippling, token: analyte-health-careers, industry: healthcare, enabled: true }
+  - { name: "Anatomage, Inc.", ats: workable, token: anatomage, industry: healthcare, enabled: true }
+  - { name: Aradigm, ats: workable, token: aradigm, industry: healthcare, enabled: true }
+  - { name: Arete Health, ats: rippling, token: arete-health, industry: healthcare, enabled: true }
+  - { name: Arine, ats: rippling, token: arine, industry: healthcare, enabled: true }
+  - { name: Arion Care, ats: rippling, token: arion-care-careers, industry: healthcare, enabled: true }
+  - { name: Arion Care Referrals, ats: rippling, token: arion-care-referrals, industry: healthcare, enabled: true }
+  - { name: AscellaHealth, ats: greenhouse, token: ascellahealth, industry: healthcare, enabled: true }
+  - { name: AssistIQ, ats: workable, token: assistiq, industry: healthcare, enabled: true }
+  - { name: Associated Veterinary Partners, ats: workable, token: associated-veterinary-partners, industry: healthcare, enabled: true }
+  - { name: Auris Practice Solutions, ats: rippling, token: auris-practice-solutions, industry: healthcare, enabled: true }
+  - { name: Axil Health, ats: rippling, token: axil-health, industry: healthcare, enabled: true }
+  - { name: Bamboo Health, ats: rippling, token: bamboo-health-careers, industry: healthcare, enabled: true }
+  - { name: Bask Health, ats: workable, token: bask-health-1, industry: healthcare, enabled: true }
+  - { name: "Belle, LLC", ats: workable, token: belle-2, industry: healthcare, enabled: true }
+  - { name: Belong Health, ats: greenhouse, token: belonghealth, industry: healthcare, enabled: true }
+  - { name: Benevolent Family Services, ats: rippling, token: benevolent-family-services, industry: healthcare, enabled: true }
+  - { name: Berry Street, ats: workable, token: berry-street, industry: healthcare, enabled: true }
+  - { name: "Best Home Health Providers, Inc.", ats: workable, token: best-home-health-providers, industry: healthcare, enabled: true }
+  - { name: BlueDot Cares, ats: workable, token: bluedot-cares, industry: healthcare, enabled: true }
+  - { name: Bluetree, ats: rippling, token: bluetree, industry: healthcare, enabled: true }
+  - { name: Boca Recovery Center, ats: workable, token: boca-recovery, industry: healthcare, enabled: true }
+  - { name: Brainlab, ats: smartrecruiters, token: Brainlab, industry: healthcare, enabled: true }
+  - { name: Brewer Veterinary Clinic, ats: greenhouse, token: brewer-veterinary-clinic, industry: healthcare, enabled: true }
+  - { name: Bright Harbor Healthcare, ats: workable, token: brightharbor, industry: healthcare, enabled: true }
+  - { name: Brightside Health, ats: rippling, token: brightside-health-jobs, industry: healthcare, enabled: true }
+  - { name: Bump Health, ats: workable, token: bump-health, industry: healthcare, enabled: true }
+  - { name: Cambridge Healthcare Research, ats: workable, token: cambridge-healthcare-research, industry: healthcare, enabled: true }
+  - { name: Carbon Health, ats: rippling, token: carbon-health, industry: healthcare, enabled: true }
+  - { name: Carecollab, ats: rippling, token: carecollab, industry: healthcare, enabled: true }
+  - { name: "Careers & Culture | Origin", ats: rippling, token: the-origin-way, industry: healthcare, enabled: true }
+  - { name: "Careers | Join the B Above Services Team", ats: rippling, token: baboveservices, industry: healthcare, enabled: true }
+  - { name: "Caregiver Jobs in East Idaho | Happy to Help Caregiving", ats: rippling, token: happy-to-help-caregiving-east-idaho, industry: healthcare, enabled: true }
+  - { name: CareHarmony, ats: workable, token: care-harmony, industry: healthcare, enabled: true }
+  - { name: Caring Pathways, ats: workable, token: caring-pathways-1, industry: healthcare, enabled: true }
+  - { name: "Caringhand Home Health Solutions, Inc.", ats: workable, token: caringhand-home-health-solutions, industry: healthcare, enabled: true }
+  - { name: Casa Esperanza, ats: rippling, token: casa-esperanza, industry: healthcare, enabled: true }
+  - { name: Casechek, ats: greenhouse, token: casechek, industry: healthcare, enabled: true }
+  - { name: Centricity Research, ats: rippling, token: centricity-research, industry: healthcare, enabled: true }
+  - { name: Cheer Home Care, ats: workable, token: cheer-home-care, industry: healthcare, enabled: true }
+  - { name: Claritas Rx, ats: workable, token: claritasrx, industry: healthcare, enabled: true }
+  - { name: Collective Health, ats: greenhouse, token: collectivehealth, industry: healthcare, enabled: true }
+  - { name: Crossroads, ats: rippling, token: crossroads, industry: healthcare, enabled: true }
+  - { name: Crosswalk Health, ats: rippling, token: crosswalk-health-inc, industry: healthcare, enabled: true }
+  - { name: Current Clinic, ats: rippling, token: current-clinic, industry: healthcare, enabled: true }
+  - { name: Curve Dental, ats: rippling, token: curve-dental, industry: healthcare, enabled: true }
+  - { name: DirectMeds, ats: rippling, token: directmeds, industry: healthcare, enabled: true }
+  - { name: DMSI, ats: greenhouse, token: dmsi, industry: healthcare, enabled: true }
+  - { name: Early Medical, ats: greenhouse, token: earlymedical, industry: healthcare, enabled: true }
+  - { name: Eldersburg Veterinary Hospital, ats: greenhouse, token: eldersburgveterinaryhospital, industry: healthcare, enabled: true }
+  - { name: Eleanor Health, ats: rippling, token: eleanor-health-careers, industry: healthcare, enabled: true }
+  - { name: EMS Unlimited, ats: smartrecruiters, token: EMSUnlimited, industry: healthcare, enabled: true }
+  - { name: Enzo Health, ats: rippling, token: enzo-health, industry: healthcare, enabled: true }
+  - { name: Exacare, ats: rippling, token: exacare-inc, industry: healthcare, enabled: true }
+  - { name: "FirstSteps for Kids, Inc.", ats: greenhouse, token: firststepsforkids, industry: healthcare, enabled: true }
+  - { name: Frontier Direct, ats: rippling, token: frontier-direct, industry: healthcare, enabled: true }
+  - { name: Fusionsleep, ats: rippling, token: fusionsleep, industry: healthcare, enabled: true }
+  - { name: Generation Next Fertility, ats: greenhouse, token: generationnextfertilitypllc, industry: healthcare, enabled: true }
+  - { name: Georgia Dermatology Partners, ats: greenhouse, token: georgiadermatology, industry: healthcare, enabled: true }
+  - { name: Gotu, ats: rippling, token: gotu-careers, industry: healthcare, enabled: true }
+  - { name: Grandview Animal Hospital, ats: greenhouse, token: grandviewvet, industry: healthcare, enabled: true }
+  - { name: Greenpoint Psychotherapy, ats: rippling, token: greenpoint-psychotherapy-careers, industry: healthcare, enabled: true }
+  - { name: Guidehealth, ats: smartrecruiters, token: Guidehealth, industry: healthcare, enabled: true }
+  - { name: HealingUS Centers, ats: workable, token: healingus-centers, industry: healthcare, enabled: true }
+  - { name: Health Care Alliance NA, ats: rippling, token: health-care-alliance-na, industry: healthcare, enabled: true }
+  - { name: Health Link, ats: greenhouse, token: healthlink, industry: healthcare, enabled: true }
+  - { name: Healthbar, ats: rippling, token: healthbar-careers, industry: healthcare, enabled: true }
+  - { name: Healthlink Dimensions, ats: rippling, token: healthlink-dimensions, industry: healthcare, enabled: true }
+  - { name: HealthSnap, ats: rippling, token: healthsnapcareers, industry: healthcare, enabled: true }
+  - { name: Heartstrings Pet Hospice, ats: workable, token: heartstrings-pet-hospice-in-home-euthanasiaand-aftercare, industry: healthcare, enabled: true }
+  - { name: Heed Health, ats: rippling, token: heed-health, industry: healthcare, enabled: true }
+  - { name: Heritage Healthcare Services, ats: workable, token: heritage-healthcare-services, industry: healthcare, enabled: true }
+  - { name: Home Sweet Home Health Agency, ats: greenhouse, token: homesweethomehealth, industry: healthcare, enabled: true }
+  - { name: HSMC, ats: smartrecruiters, token: HSMC1, industry: healthcare, enabled: true }
+  - { name: INDEGENE LIMITED, ats: smartrecruiters, token: INDEGENELIMITED, industry: healthcare, enabled: true }
+  - { name: International SOS Government Medical Services, ats: smartrecruiters, token: InternationalSOSGovernmentMedicalServices, industry: healthcare, enabled: true }
+  - { name: Invita Healthcare Technologies, ats: rippling, token: invita-healthcare-technologies, industry: healthcare, enabled: true }
+  - { name: Jobsitecare, ats: rippling, token: jobsitecare-inc, industry: healthcare, enabled: true }
+  - { name: JumpstartMD, ats: rippling, token: jumpstartmd-careers, industry: healthcare, enabled: true }
+  - { name: Kaizo Health, ats: rippling, token: kaizo-health, industry: healthcare, enabled: true }
+  - { name: Karoo Health, ats: rippling, token: karoo-health, industry: healthcare, enabled: true }
+  - { name: Lake Country Veterinary Care, ats: greenhouse, token: lakecountry, industry: healthcare, enabled: true }
+  - { name: Lansing Animal Hospital, ats: greenhouse, token: lansingpetvet, industry: healthcare, enabled: true }
+  - { name: Lighthouse Senior Living, ats: rippling, token: lighthouse-senior-living, industry: healthcare, enabled: true }
+  - { name: LighthouseAI, ats: rippling, token: lighthouseai-careers, industry: healthcare, enabled: true }
+  - { name: Linus Health, ats: rippling, token: linus-health, industry: healthcare, enabled: true }
+  - { name: Little Rock Family Dental Care, ats: rippling, token: littlerockfamilydentalcare, industry: healthcare, enabled: true }
+  - { name: Live Parallel, ats: greenhouse, token: liveparalleljobs, industry: healthcare, enabled: true }
+  - { name: Mainspring Recovery, ats: rippling, token: mainspringrecovery, industry: healthcare, enabled: true }
+  - { name: MaxHealth, ats: rippling, token: maxhealth-mso, industry: healthcare, enabled: true }
+  - { name: MCG Health, ats: greenhouse, token: mcghealth, industry: healthcare, enabled: true }
+  - { name: Medfar, ats: smartrecruiters, token: Medfar, industry: healthcare, enabled: true }
+  - { name: Medical Informatics Engineering/Enterprise Health, ats: greenhouse, token: medicalinformaticsengineering, industry: healthcare, enabled: true }
+  - { name: Meridian Counseling, ats: rippling, token: meridian-counseling-careers, industry: healthcare, enabled: true }
+  - { name: Midcoast Animal Emergency Clinic, ats: greenhouse, token: midcoast-animal-emergency-clinic, industry: healthcare, enabled: true }
+  - { name: Mindful Health Solutions, ats: rippling, token: mindfulhealthsolutions, industry: healthcare, enabled: true }
+  - { name: Mosca Plastic Surgery, ats: greenhouse, token: drbocaraton, industry: healthcare, enabled: true }
+  - { name: National Vision, ats: smartrecruiters, token: NationalVision1, industry: healthcare, enabled: true }
+  - { name: NeuroFlow, ats: rippling, token: neuroflow, industry: healthcare, enabled: true }
+  - { name: Neuronetics, ats: rippling, token: careers-neuronetics, industry: healthcare, enabled: true }
+  - { name: NikoHealth, ats: rippling, token: nikohealth, industry: healthcare, enabled: true }
+  - { name: NOCD, ats: rippling, token: nocd, industry: healthcare, enabled: true }
+  - { name: Nursing on Demand, ats: smartrecruiters, token: NursingOnDemand, industry: healthcare, enabled: true }
+  - { name: "O'Brien Veterinary Group", ats: greenhouse, token: obrienveterinarygroup, industry: healthcare, enabled: true }
+  - { name: Onward, ats: rippling, token: onward, industry: healthcare, enabled: true }
+  - { name: Open Fertility, ats: greenhouse, token: openfertility, industry: healthcare, enabled: true }
+  - { name: OpenUp, ats: greenhouse, token: openup, industry: healthcare, enabled: true }
+  - { name: Oxbridge Health, ats: rippling, token: oxbridge-health, industry: healthcare, enabled: true }
+  - { name: Partum Health, ats: greenhouse, token: partumhealth, industry: healthcare, enabled: true }
+  - { name: Pear Suites, ats: rippling, token: pear-suites-career-page, industry: healthcare, enabled: true }
+  - { name: Petfolk, ats: rippling, token: petfolk, industry: healthcare, enabled: true }
+  - { name: Praia Health, ats: rippling, token: praia-health, industry: healthcare, enabled: true }
+  - { name: Pro Sport, ats: rippling, token: pro-sport-job-board, industry: healthcare, enabled: true }
+  - { name: Redirect Health, ats: rippling, token: redirect-health-careers, industry: healthcare, enabled: true }
+  - { name: Rely Health, ats: rippling, token: rely-health, industry: healthcare, enabled: true }
+  - { name: Rocky Mountain Spine and Sport, ats: greenhouse, token: rockymountain, industry: healthcare, enabled: true }
+  - { name: Rugiet, ats: rippling, token: rugiet, industry: healthcare, enabled: true }
+  - { name: Scene Health, ats: rippling, token: scene-health, industry: healthcare, enabled: true }
+  - { name: Simplex Health, ats: rippling, token: simplex-health, industry: healthcare, enabled: true }
+  - { name: "Spectrum Retirement Communities, LLC", ats: smartrecruiters, token: SpectrumRetirementCommunities, industry: healthcare, enabled: true }
+  - { name: Stella Mental Health, ats: rippling, token: stella-mental-health, industry: healthcare, enabled: true }
+  - { name: Strata Critical, ats: greenhouse, token: stratacritical_logistics, industry: healthcare, enabled: true }
+  - { name: Suvida, ats: rippling, token: suvida-careers, industry: healthcare, enabled: true }
+  - { name: Teach Me Personnel LLC, ats: smartrecruiters, token: TeachMePersonnelLLC, industry: healthcare, enabled: true }
+  - { name: The Artemis Center for Guidance, ats: smartrecruiters, token: TheArtemisCenterForGuidance, industry: healthcare, enabled: true }
+  - { name: The Dermatology Group, ats: greenhouse, token: tdg, industry: healthcare, enabled: true }
+  - { name: The Periscope Group, ats: greenhouse, token: theperiscopegroup, industry: healthcare, enabled: true }
+  - { name: The Skin Clique, ats: greenhouse, token: skinclique, industry: healthcare, enabled: true }
+  - { name: Thrive Global, ats: rippling, token: thriveglobal, industry: healthcare, enabled: true }
+  - { name: Tribunus Health, ats: rippling, token: tribunus-health-careers, industry: healthcare, enabled: true }
+  - { name: Triplemoon, ats: rippling, token: triplemoon, industry: healthcare, enabled: true }
+  - { name: Trulove Orthodontics, ats: greenhouse, token: truloveorthodontics, industry: healthcare, enabled: true }
+  - { name: "TVG-Medulla, LLC", ats: smartrecruiters, token: TVG-MedullaLLC, industry: healthcare, enabled: true }
+  - { name: Valle del Sol, ats: rippling, token: valle-del-sol, industry: healthcare, enabled: true }
+  - { name: VetEvolve, ats: greenhouse, token: vetevolve, industry: healthcare, enabled: true }
+  - { name: Voxelcloud, ats: smartrecruiters, token: voxelcloud, industry: healthcare, enabled: true }
+  - { name: Vyne Dental, ats: rippling, token: vynedental, industry: healthcare, enabled: true }
+  - { name: Within Health, ats: rippling, token: within-health-provider-services, industry: healthcare, enabled: true }
+  - { name: Xenter, ats: rippling, token: xenter, industry: healthcare, enabled: true }
+
+  # ---------- Biotech & Life Sciences, added (33) ----------
+  - { name: Aftons, ats: rippling, token: aftons-job-board, industry: biotech, enabled: true }
+  - { name: Allucent, ats: workable, token: allucent, industry: biotech, enabled: true }
+  - { name: Alto Neuroscience, ats: rippling, token: alto-neuroscience-inc, industry: biotech, enabled: true }
+  - { name: Apnimed, ats: workable, token: apnimed, industry: biotech, enabled: true }
+  - { name: Bicycle Therapeutics, ats: smartrecruiters, token: BicycleTherapeutics, industry: biotech, enabled: true }
+  - { name: Biocytogen, ats: workable, token: biocytogen, industry: biotech, enabled: true }
+  - { name: Biosphere, ats: greenhouse, token: biosphere, industry: biotech, enabled: true }
+  - { name: BMSC, ats: rippling, token: bmsc-careers, industry: biotech, enabled: true }
+  - { name: "cAMPfield Therapeutics, Inc.", ats: greenhouse, token: campfieldtherapeuticsinc, industry: biotech, enabled: true }
+  - { name: Character Biosciences, ats: rippling, token: character-biosciences, industry: biotech, enabled: true }
+  - { name: Galvanize Therapeutics, ats: rippling, token: galvanizetherapeutics, industry: biotech, enabled: true }
+  - { name: General Proximity, ats: greenhouse, token: generalproximity, industry: biotech, enabled: true }
+  - { name: Gordian Biotechnology, ats: rippling, token: gordian-biotechnology, industry: biotech, enabled: true }
+  - { name: "Lakefront Biotherapeutics, Inc.", ats: greenhouse, token: lakefrontbiotherapeuticsinc, industry: biotech, enabled: true }
+  - { name: Mammoth Biosciences, ats: lever, token: mammothbiosci, industry: biotech, enabled: true }
+  - { name: MyDNA, ats: rippling, token: mydnainc, industry: biotech, enabled: true }
+  - { name: Pendulum™, ats: lever, token: pendulum, industry: biotech, enabled: true }
+  - { name: Plantible Foods, ats: rippling, token: plantiblefoods, industry: biotech, enabled: true }
+  - { name: Preventive Medicine, ats: rippling, token: preventive-medicine, industry: biotech, enabled: true }
+  - { name: PSI CRO, ats: smartrecruiters, token: PSICRO, industry: biotech, enabled: true }
+  - { name: Psomagen, ats: rippling, token: psomagen, industry: biotech, enabled: true }
+  - { name: Rancho Biosciences, ats: rippling, token: rancho-biosciences, industry: biotech, enabled: true }
+  - { name: Sanguine Biosciences, ats: rippling, token: sanguine-biosciences-inc, industry: biotech, enabled: true }
+  - { name: Secretome Therapeutics, ats: rippling, token: secretome-therapeutics, industry: biotech, enabled: true }
+  - { name: Secura Bio, ats: rippling, token: securabio, industry: biotech, enabled: true }
+  - { name: "Serif Biomedicines, Inc.", ats: greenhouse, token: serif, industry: biotech, enabled: true }
+  - { name: Stellaromics, ats: rippling, token: stellaromics-inc, industry: biotech, enabled: true }
+  - { name: Stylus Medicine, ats: greenhouse, token: stylusmedicine, industry: biotech, enabled: true }
+  - { name: Syenex, ats: rippling, token: syenex, industry: biotech, enabled: true }
+  - { name: Tenpoint Therapeutics, ats: rippling, token: tenpointtx, industry: biotech, enabled: true }
+  - { name: Terray Therapeutics, ats: rippling, token: terraytx, industry: biotech, enabled: true }
+  - { name: Unchained Labs, ats: greenhouse, token: unchainedlabs, industry: biotech, enabled: true }
+  - { name: Zymeworks, ats: rippling, token: zymeworks-careers, industry: biotech, enabled: true }
+
+  # ---------- Aviation & Aerospace, added (13) ----------
+  - { name: Aery Aviation, ats: rippling, token: aery-aviation-llc, industry: aerospace, enabled: true }
+  - { name: Albers Aerospace, ats: rippling, token: albers-aersopace, industry: aerospace, enabled: true }
+  - { name: Billings Flying Service, ats: workable, token: billings-flying-service, industry: aerospace, enabled: true }
+  - { name: Capella Space, ats: greenhouse, token: capellaspace, industry: aerospace, enabled: true }
+  - { name: Ephemeris Net, ats: rippling, token: ephemeris-net, industry: aerospace, enabled: true }
+  - { name: Etc, ats: rippling, token: etc, industry: aerospace, enabled: true }
+  - { name: Inflection Space, ats: rippling, token: inflection-space, industry: aerospace, enabled: true }
+  - { name: Longshot, ats: rippling, token: longshot, industry: aerospace, enabled: true }
+  - { name: Neon Aerospace, ats: greenhouse, token: neonaerospace, industry: aerospace, enabled: true }
+  - { name: OrbitFab, ats: rippling, token: orbitfab, industry: aerospace, enabled: true }
+  - { name: PDW, ats: rippling, token: pdwcareers, industry: aerospace, enabled: true }
+  - { name: Samara Aerospace, ats: greenhouse, token: samaraaerospace, industry: aerospace, enabled: true }
+  - { name: SEAKR Engineering, ats: smartrecruiters, token: SEAKREngineering, industry: aerospace, enabled: true }
+
+  # ---------- Defense & Public Sector, added (18) ----------
+  - { name: Analytic Services, ats: greenhouse, token: analyticservicesinc, industry: defense, enabled: true }
+  - { name: Aretum, ats: workable, token: aretum, industry: defense, enabled: true }
+  - { name: Arkeus, ats: rippling, token: arkeuscareer, industry: defense, enabled: true }
+  - { name: Askaridefense, ats: rippling, token: askaridefense, industry: defense, enabled: true }
+  - { name: BryceTech, ats: smartrecruiters, token: BryceTech, industry: defense, enabled: true }
+  - { name: CATHEXIS, ats: workable, token: cathexis, industry: defense, enabled: true }
+  - { name: City of New York, ats: smartrecruiters, token: CityOfNewYork, industry: defense, enabled: true }
+  - { name: County of Blair, ats: workable, token: blairco, industry: defense, enabled: true }
+  - { name: Decision Technologies, ats: rippling, token: decision-technologies-inc, industry: defense, enabled: true }
+  - { name: Innovative Signal Analysis, ats: greenhouse, token: isa, industry: defense, enabled: true }
+  - { name: Mobius, ats: greenhouse, token: mobius, industry: defense, enabled: true }
+  - { name: NetSage, ats: greenhouse, token: netsage, industry: defense, enabled: true }
+  - { name: Overland AI, ats: rippling, token: overland-ai, industry: defense, enabled: true }
+  - { name: Parallax, ats: rippling, token: parallax, industry: defense, enabled: true }
+  - { name: SCT, ats: greenhouse, token: sct, industry: defense, enabled: true }
+  - { name: Singularity Defense, ats: rippling, token: singularity-defense, industry: defense, enabled: true }
+  - { name: Strategic Analytix, ats: rippling, token: strategic-analytix-careers, industry: defense, enabled: true }
+  - { name: UG Solutions, ats: rippling, token: ugsolutions, industry: defense, enabled: true }
+
+  # ---------- Automotive & Autonomy, added (15) ----------
+  - { name: AEye, ats: greenhouse, token: aeyeinc, industry: automotive, enabled: true }
+  - { name: AutoVitals, ats: workable, token: autovitals, industry: automotive, enabled: true }
+  - { name: Burnout Brands, ats: workable, token: burnoutbrands, industry: automotive, enabled: true }
+  - { name: Byrider, ats: workable, token: byrider, industry: automotive, enabled: true }
+  - { name: "Chabill's Tire & Auto Service", ats: workable, token: chabills-tire-and-auto-service, industry: automotive, enabled: true }
+  - { name: Christian Brothers Automotive, ats: smartrecruiters, token: ChristianBrothersAutomotive, industry: automotive, enabled: true }
+  - { name: Cooper Auto Group, ats: smartrecruiters, token: cooperautogroup, industry: automotive, enabled: true }
+  - { name: DealerOn, ats: rippling, token: dealeron, industry: automotive, enabled: true }
+  - { name: "Express Oil Change & Tire Engineers", ats: smartrecruiters, token: EOCTEBP, industry: automotive, enabled: true }
+  - { name: Infomedia, ats: greenhouse, token: infomedia, industry: automotive, enabled: true }
+  - { name: Mister P Express, ats: rippling, token: misterpexpress, industry: automotive, enabled: true }
+  - { name: Speedy Glass, ats: rippling, token: speedyglass, industry: automotive, enabled: true }
+  - { name: Titan Secure, ats: rippling, token: titan-secure-inc-usa, industry: automotive, enabled: true }
+  - { name: UTAC, ats: smartrecruiters, token: UTAC, industry: automotive, enabled: true }
+  - { name: Vay, ats: greenhouse, token: vay, industry: automotive, enabled: true }
+
+  # ---------- Robotics & Hardware, added (13) ----------
+  - { name: Advanced Navigation, ats: rippling, token: advanced-navigation, industry: robotics, enabled: true }
+  - { name: Andromeda Robotics, ats: workable, token: andromeda-robotics, industry: robotics, enabled: true }
+  - { name: "AOSense, Inc.", ats: workable, token: aosense, industry: robotics, enabled: true }
+  - { name: Aspen Custom Electronics, ats: rippling, token: aspen-custom-electronics-inc, industry: robotics, enabled: true }
+  - { name: BOS Innovations, ats: workable, token: bos-innovations, industry: robotics, enabled: true }
+  - { name: Careers – Devyantram, ats: rippling, token: devyantram, industry: robotics, enabled: true }
+  - { name: Cleo Robotics, ats: rippling, token: cleo-robotics, industry: robotics, enabled: true }
+  - { name: Forterra, ats: rippling, token: forterra, industry: robotics, enabled: true }
+  - { name: Foundation Robotics, ats: rippling, token: foundation-robotics, industry: robotics, enabled: true }
+  - { name: Fulfil Solutions, ats: greenhouse, token: fulfil, industry: robotics, enabled: true }
+  - { name: Moon, ats: rippling, token: moon, industry: robotics, enabled: true }
+  - { name: RheoSense, ats: rippling, token: rheosense-inc, industry: robotics, enabled: true }
+  - { name: Walden Robotics, ats: rippling, token: walden-robotics, industry: robotics, enabled: true }
+
+  # ---------- Manufacturing & Industrials, added (101) ----------
+  - { name: Abel Construction, ats: rippling, token: abel-construction-jobs, industry: manufacturing, enabled: true }
+  - { name: Action Garage Doors, ats: greenhouse, token: action, industry: manufacturing, enabled: true }
+  - { name: Airo Mechanical, ats: rippling, token: airo-mechanical-job-board, industry: manufacturing, enabled: true }
+  - { name: Algo Communication Products, ats: rippling, token: algo-communication-products, industry: manufacturing, enabled: true }
+  - { name: AmeriTech Contracting LLC, ats: workable, token: ameritech-contracting-llc, industry: manufacturing, enabled: true }
+  - { name: Anglo American / De Beers Group, ats: smartrecruiters, token: AngloAmericanDeBeersGroup, industry: manufacturing, enabled: true }
+  - { name: APM Manufacturing, ats: workable, token: apm-manufacturing, industry: manufacturing, enabled: true }
+  - { name: Arrow Electric, ats: rippling, token: arrow-electric, industry: manufacturing, enabled: true }
+  - { name: ASCO Equipment, ats: workable, token: asco-equipment, industry: manufacturing, enabled: true }
+  - { name: Axisair, ats: rippling, token: axisair-careers, industry: manufacturing, enabled: true }
+  - { name: Ayr, ats: rippling, token: ayr-careers, industry: manufacturing, enabled: true }
+  - { name: Bachmann Chemical and Engineering, ats: workable, token: bce, industry: manufacturing, enabled: true }
+  - { name: "Baesman Group, Inc.", ats: workable, token: baesman-group-inc, industry: manufacturing, enabled: true }
+  - { name: Barntools, ats: rippling, token: barntools, industry: manufacturing, enabled: true }
+  - { name: Bartlett Roofing, ats: workable, token: bartlett-roofs, industry: manufacturing, enabled: true }
+  - { name: "Bath & Cabinet Experts", ats: workable, token: bathand-cabinet-experts, industry: manufacturing, enabled: true }
+  - { name: BathWorks of Michigan, ats: greenhouse, token: bathworksmichigan, industry: manufacturing, enabled: true }
+  - { name: Bedford Industries, ats: workable, token: bedford, industry: manufacturing, enabled: true }
+  - { name: Beehive Industries, ats: rippling, token: beehive-industries, industry: manufacturing, enabled: true }
+  - { name: Bish Enterprises, ats: smartrecruiters, token: bishenterprises, industry: manufacturing, enabled: true }
+  - { name: BOCCARD, ats: smartrecruiters, token: BOCCARD, industry: manufacturing, enabled: true }
+  - { name: Buckeye Power Sales, ats: rippling, token: buckeye-power-sales, industry: manufacturing, enabled: true }
+  - { name: "C&M Dredging Inc.", ats: workable, token: cand-m-dredging-inc, industry: manufacturing, enabled: true }
+  - { name: C2MG Builders, ats: rippling, token: c2mg-builders, industry: manufacturing, enabled: true }
+  - { name: Cabot Hosiery Mills, ats: rippling, token: cabothosierymills, industry: manufacturing, enabled: true }
+  - { name: CADDi, ats: workable, token: caddi, industry: manufacturing, enabled: true }
+  - { name: Canadian Bank Note Company, ats: smartrecruiters, token: CanadianBankNoteCompany, industry: manufacturing, enabled: true }
+  - { name: "Cancos Tile & Stone", ats: greenhouse, token: cancostileandstone, industry: manufacturing, enabled: true }
+  - { name: Carfair, ats: workable, token: carfair, industry: manufacturing, enabled: true }
+  - { name: CEL, ats: workable, token: cel-critical-power, industry: manufacturing, enabled: true }
+  - { name: Charger Water Treatment Products, ats: workable, token: charger-water, industry: manufacturing, enabled: true }
+  - { name: Chesapeake Plywood, ats: workable, token: chesapeake-plywood, industry: manufacturing, enabled: true }
+  - { name: Cintal, ats: rippling, token: cintal, industry: manufacturing, enabled: true }
+  - { name: Circle U Foods, ats: rippling, token: circle-u-foods-inc, industry: manufacturing, enabled: true }
+  - { name: ConRes, ats: rippling, token: conresllc, industry: manufacturing, enabled: true }
+  - { name: ContiTech, ats: smartrecruiters, token: ContinentalGroupSectorContiTech, industry: manufacturing, enabled: true }
+  - { name: Crawford Mechanical Services, ats: rippling, token: crawford-mechanical-services, industry: manufacturing, enabled: true }
+  - { name: CS Erickson, ats: rippling, token: cs-erickson-careers, industry: manufacturing, enabled: true }
+  - { name: Custer, ats: rippling, token: custer-inc, industry: manufacturing, enabled: true }
+  - { name: Dedicated Computing, ats: rippling, token: dedicated-computing-llc, industry: manufacturing, enabled: true }
+  - { name: Divcon Controls, ats: rippling, token: divcon-controls, industry: manufacturing, enabled: true }
+  - { name: Dvorak LLC, ats: greenhouse, token: dvorakllc, industry: manufacturing, enabled: true }
+  - { name: ECC, ats: rippling, token: ecc-job-board, industry: manufacturing, enabled: true }
+  - { name: EOS, ats: greenhouse, token: eositsolutions, industry: manufacturing, enabled: true }
+  - { name: Ewing Outdoor Supply, ats: workable, token: careers-ewingirrigation, industry: manufacturing, enabled: true }
+  - { name: "Fairchild Imaging, Inc.", ats: greenhouse, token: fairchildimagingcom, industry: manufacturing, enabled: true }
+  - { name: Foundation Alloy, ats: rippling, token: foundation-alloy, industry: manufacturing, enabled: true }
+  - { name: Fox Marble, ats: rippling, token: fox-marble, industry: manufacturing, enabled: true }
+  - { name: Gerresheimer, ats: smartrecruiters, token: Gerresheimer, industry: manufacturing, enabled: true }
+  - { name: Grimco, ats: smartrecruiters, token: Grimco, industry: manufacturing, enabled: true }
+  - { name: GSM, ats: rippling, token: gsm-jobs, industry: manufacturing, enabled: true }
+  - { name: HITEC Power Protection, ats: workable, token: hitec-ups, industry: manufacturing, enabled: true }
+  - { name: Hoffmann Brothers, ats: workable, token: hoffmann-brothers, industry: manufacturing, enabled: true }
+  - { name: Home Market Foods, ats: greenhouse, token: homemarketfoods, industry: manufacturing, enabled: true }
+  - { name: ICEE, ats: greenhouse, token: icee, industry: manufacturing, enabled: true }
+  - { name: Image Associates Inc., ats: smartrecruiters, token: ImageAssociatesInc, industry: manufacturing, enabled: true }
+  - { name: INFICON, ats: smartrecruiters, token: INFICON2, industry: manufacturing, enabled: true }
+  - { name: Infinitum, ats: greenhouse, token: infinitumelectric, industry: manufacturing, enabled: true }
+  - { name: Jandoplastics, ats: rippling, token: jandoplastics, industry: manufacturing, enabled: true }
+  - { name: LEONI, ats: smartrecruiters, token: LEONI1, industry: manufacturing, enabled: true }
+  - { name: Matsuura Machinery, ats: rippling, token: matsuura-machinery-usa-careers, industry: manufacturing, enabled: true }
+  - { name: Maxcess International, ats: greenhouse, token: maxcessinternational, industry: manufacturing, enabled: true }
+  - { name: Mills Roofing, ats: rippling, token: millsroofinginc, industry: manufacturing, enabled: true }
+  - { name: Mission Critical Group, ats: smartrecruiters, token: MissionCriticalGroup, industry: manufacturing, enabled: true }
+  - { name: Monteith, ats: rippling, token: monteith, industry: manufacturing, enabled: true }
+  - { name: Moore Home Services, ats: greenhouse, token: moorehomeservices, industry: manufacturing, enabled: true }
+  - { name: Moov Pool Products, ats: rippling, token: moov-pool-products, industry: manufacturing, enabled: true }
+  - { name: Muth Electric, ats: rippling, token: muth-electric-inc, industry: manufacturing, enabled: true }
+  - { name: NETZSCH Group, ats: smartrecruiters, token: NETZSCHGroup, industry: manufacturing, enabled: true }
+  - { name: Niron, ats: rippling, token: niron, industry: manufacturing, enabled: true }
+  - { name: Nomaco, ats: rippling, token: nomacoinc, industry: manufacturing, enabled: true }
+  - { name: OBR, ats: rippling, token: obr, industry: manufacturing, enabled: true }
+  - { name: Oetiker, ats: smartrecruiters, token: Oetiker, industry: manufacturing, enabled: true }
+  - { name: On Point Holdings, ats: rippling, token: on-point-holdings-llc, industry: manufacturing, enabled: true }
+  - { name: Oow, ats: rippling, token: oow-careers, industry: manufacturing, enabled: true }
+  - { name: Oterra, ats: smartrecruiters, token: Oterra1, industry: manufacturing, enabled: true }
+  - { name: Pacific Exteriors, ats: rippling, token: pacific-exteriors-llc, industry: manufacturing, enabled: true }
+  - { name: Paperless Parts, ats: greenhouse, token: paperlessparts, industry: manufacturing, enabled: true }
+  - { name: Peerless, ats: rippling, token: peerlesscareers, industry: manufacturing, enabled: true }
+  - { name: Proformance Builder Solutions, ats: rippling, token: proformance-builder-solutions, industry: manufacturing, enabled: true }
+  - { name: Protecs, ats: rippling, token: protecs-inc, industry: manufacturing, enabled: true }
+  - { name: Quantum Industrial Services, ats: rippling, token: quantum-industrial-services, industry: manufacturing, enabled: true }
+  - { name: Rangeview Inc., ats: greenhouse, token: rangeviewinc, industry: manufacturing, enabled: true }
+  - { name: Rotork, ats: smartrecruiters, token: Rotork1, industry: manufacturing, enabled: true }
+  - { name: Rust Automation Controls, ats: rippling, token: rust-automation-controls, industry: manufacturing, enabled: true }
+  - { name: SEAH Superalloy Technologies, ats: rippling, token: seah-superalloy-technologies, industry: manufacturing, enabled: true }
+  - { name: Sight Machine, ats: rippling, token: sightmachine, industry: manufacturing, enabled: true }
+  - { name: Solidus Resources, ats: rippling, token: solidus-resources, industry: manufacturing, enabled: true }
+  - { name: Spyder, ats: rippling, token: spyder, industry: manufacturing, enabled: true }
+  - { name: Stansell Electric, ats: rippling, token: stansell-electric-company, industry: manufacturing, enabled: true }
+  - { name: "Steel Fabricators, LLC", ats: smartrecruiters, token: SteelFabricatorsLLC, industry: manufacturing, enabled: true }
+  - { name: Strong Technical Services, ats: rippling, token: strong-technical-services-inc, industry: manufacturing, enabled: true }
+  - { name: Summerset, ats: rippling, token: summerset, industry: manufacturing, enabled: true }
+  - { name: Tersus Solutions, ats: rippling, token: tersus-solutions, industry: manufacturing, enabled: true }
+  - { name: The AmeriLux Family of Companies, ats: workable, token: amerilux-international, industry: manufacturing, enabled: true }
+  - { name: Thermal Works, ats: greenhouse, token: li-thermal-works, industry: manufacturing, enabled: true }
+  - { name: Ulrich, ats: rippling, token: ulrich, industry: manufacturing, enabled: true }
+  - { name: Veridian Service Partners, ats: rippling, token: veridian-service-partners, industry: manufacturing, enabled: true }
+  - { name: Vo Brothers Mechanical, ats: rippling, token: vo-brothers-mechanical, industry: manufacturing, enabled: true }
+  - { name: VSE, ats: rippling, token: vse-careers, industry: manufacturing, enabled: true }
+  - { name: VulcanForms, ats: rippling, token: vulcanforms, industry: manufacturing, enabled: true }
+
+  # ---------- Energy & Climate, added (45) ----------
+  - { name: Aalo Atomics, ats: rippling, token: aalo-atomics, industry: energy, enabled: true }
+  - { name: Accurant International, ats: workable, token: accurant, industry: energy, enabled: true }
+  - { name: Aigent Energy, ats: rippling, token: aigent-energy, industry: energy, enabled: true }
+  - { name: Albireo Energy, ats: workable, token: albireo-energy, industry: energy, enabled: true }
+  - { name: Ambyint, ats: rippling, token: ambyint-careers, industry: energy, enabled: true }
+  - { name: "Amprius Technologies, Inc.", ats: workable, token: amprius, industry: energy, enabled: true }
+  - { name: Anthro, ats: workable, token: anthro, industry: energy, enabled: true }
+  - { name: Atmoszero, ats: rippling, token: atmoszero-careers, industry: energy, enabled: true }
+  - { name: Babcock Power Services, ats: workable, token: babcockpowerservices, industry: energy, enabled: true }
+  - { name: Bluewave, ats: rippling, token: bluewave, industry: energy, enabled: true }
+  - { name: Calibrant Energy, ats: workable, token: calibrant-energy, industry: energy, enabled: true }
+  - { name: Cat5 Resources, ats: rippling, token: cat5-resources-llc, industry: energy, enabled: true }
+  - { name: Class 3 Technologies, ats: rippling, token: class-3-technologies-inc, industry: energy, enabled: true }
+  - { name: Clean Energy Services, ats: rippling, token: clean-energy-services-careers, industry: energy, enabled: true }
+  - { name: ComboCurve, ats: rippling, token: combocurve, industry: energy, enabled: true }
+  - { name: COR, ats: rippling, token: cor, industry: energy, enabled: true }
+  - { name: Cornerstone Energy Services, ats: rippling, token: cornerstone-energy-services, industry: energy, enabled: true }
+  - { name: Current Energy Group, ats: rippling, token: current-energy-group, industry: energy, enabled: true }
+  - { name: Daylight, ats: greenhouse, token: daylight, industry: energy, enabled: true }
+  - { name: DESRI, ats: rippling, token: desri-careers, industry: energy, enabled: true }
+  - { name: Elevate Infrastructure, ats: rippling, token: elevate-infrastructure, industry: energy, enabled: true }
+  - { name: "Energy Software Careers | Corva", ats: rippling, token: corva, industry: energy, enabled: true }
+  - { name: Forbes Bros. Group of Companies, ats: greenhouse, token: forbesbrosgroupofcompanies, industry: energy, enabled: true }
+  - { name: Gevo, ats: rippling, token: gevo-careers, industry: energy, enabled: true }
+  - { name: Gigawatt AI, ats: rippling, token: gigawatt-ai, industry: energy, enabled: true }
+  - { name: Greentown Labs, ats: rippling, token: greentown-labs, industry: energy, enabled: true }
+  - { name: Inlyte Energy, ats: rippling, token: inlyte-energy, industry: energy, enabled: true }
+  - { name: Kanadevia Inova, ats: smartrecruiters, token: KanadeviaInova, industry: energy, enabled: true }
+  - { name: Knobelsdorff Enterprises, ats: smartrecruiters, token: KnobelsdorffEnterprises, industry: energy, enabled: true }
+  - { name: OceanaGold, ats: smartrecruiters, token: OceanaGold, industry: energy, enabled: true }
+  - { name: Onevalor, ats: rippling, token: onevalor, industry: energy, enabled: true }
+  - { name: Photon Brothers, ats: rippling, token: photon-brothers, industry: energy, enabled: true }
+  - { name: PRT, ats: smartrecruiters, token: PRT, industry: energy, enabled: true }
+  - { name: R3 Lithium, ats: rippling, token: r3-lithium-inc, industry: energy, enabled: true }
+  - { name: Radian Generation, ats: rippling, token: radian-generation, industry: energy, enabled: true }
+  - { name: Raptor Maps, ats: rippling, token: raptor-maps-inc, industry: energy, enabled: true }
+  - { name: Statkraft, ats: smartrecruiters, token: Statkraft1, industry: energy, enabled: true }
+  - { name: Stormwater Pros, ats: rippling, token: stormwater-pros-llc-careers, industry: energy, enabled: true }
+  - { name: Swift Solar, ats: greenhouse, token: swiftsolar, industry: energy, enabled: true }
+  - { name: Terra Energy, ats: rippling, token: terra-energy, industry: energy, enabled: true }
+  - { name: Terradot, ats: rippling, token: terradot-careers, industry: energy, enabled: true }
+  - { name: Type One Energy, ats: rippling, token: type-one-energy-group, industry: energy, enabled: true }
+  - { name: Voltaiq, ats: rippling, token: voltaiq-careers, industry: energy, enabled: true }
+  - { name: WTG Energy, ats: rippling, token: wtg-energy, industry: energy, enabled: true }
+  - { name: Zap Energy, ats: rippling, token: zap-energy-careers, industry: energy, enabled: true }
+
+  # ---------- Logistics & Supply Chain, added (24) ----------
+  - { name: 4Leaf Services, ats: workable, token: 4leaf-services, industry: logistics, enabled: true }
+  - { name: America West Medical Transport, ats: rippling, token: america-west-medical-transport-careers, industry: logistics, enabled: true }
+  - { name: Bristol Wave Seafoods, ats: workable, token: bristol-wave-seafoods, industry: logistics, enabled: true }
+  - { name: "Burq, Inc.", ats: workable, token: burq, industry: logistics, enabled: true }
+  - { name: BusRight, ats: workable, token: busright, industry: logistics, enabled: true }
+  - { name: "Cornerstone Wireless, LLC.", ats: greenhouse, token: csw, industry: logistics, enabled: true }
+  - { name: DMD Systems Recovery, ats: rippling, token: dmd-systems-recovery-llc, industry: logistics, enabled: true }
+  - { name: "Gohfr, Inc.", ats: smartrecruiters, token: GohfrInc, industry: logistics, enabled: true }
+  - { name: GTS Transportation, ats: rippling, token: gts-transportation, industry: logistics, enabled: true }
+  - { name: Ingram Content Group, ats: smartrecruiters, token: IngramContentGroup1, industry: logistics, enabled: true }
+  - { name: Linxup, ats: rippling, token: linxup, industry: logistics, enabled: true }
+  - { name: Mastery Logistics Systems, ats: rippling, token: mastery-logistics-systems, industry: logistics, enabled: true }
+  - { name: Mountfitchet Group, ats: smartrecruiters, token: MountfitchetGroup, industry: logistics, enabled: true }
+  - { name: Origin, ats: rippling, token: useorigin, industry: logistics, enabled: true }
+  - { name: PRG, ats: rippling, token: prg, industry: logistics, enabled: true }
+  - { name: Rexel, ats: smartrecruiters, token: REXEL1, industry: logistics, enabled: true }
+  - { name: RMA Worldwide Chauffeured Transportation, ats: rippling, token: rma-worldwide-chauffeured-transportation-careers-page, industry: logistics, enabled: true }
+  - { name: Route, ats: greenhouse, token: route, industry: logistics, enabled: true }
+  - { name: Sabine Marine Group, ats: rippling, token: sabinemarinegroup, industry: logistics, enabled: true }
+  - { name: Sciens Logistics, ats: rippling, token: sciens-logistics, industry: logistics, enabled: true }
+  - { name: STOW Group, ats: smartrecruiters, token: StowGroup, industry: logistics, enabled: true }
+  - { name: Trinity Logistics, ats: greenhouse, token: trinitylogistics, industry: logistics, enabled: true }
+  - { name: Truckstop, ats: greenhouse, token: truckstop, industry: logistics, enabled: true }
+  - { name: Woongjin, ats: smartrecruiters, token: WJCompany, industry: logistics, enabled: true }
+
+  # ---------- Retail & E-commerce, added (38) ----------
+  - { name: 1915 South / Ashley, ats: workable, token: 1915-south-ashley, industry: ecommerce, enabled: true }
+  - { name: Ampersand Brands, ats: rippling, token: ampersandbrands, industry: ecommerce, enabled: true }
+  - { name: APM Monaco, ats: workable, token: apm-monaco, industry: ecommerce, enabled: true }
+  - { name: Athos Commerce, ats: rippling, token: athos-commerce-careers, industry: ecommerce, enabled: true }
+  - { name: Balsam Brands, ats: greenhouse, token: balsambrands, industry: ecommerce, enabled: true }
+  - { name: Blackstone Shooting Sports, ats: workable, token: blackstone, industry: ecommerce, enabled: true }
+  - { name: CALPAK, ats: workable, token: calpak-1, industry: ecommerce, enabled: true }
+  - { name: "Cannabis & Glass", ats: greenhouse, token: cannabisandglass, industry: ecommerce, enabled: true }
+  - { name: "Careers | DÔEN", ats: rippling, token: shopdoen, industry: ecommerce, enabled: true }
+  - { name: Carewell, ats: workable, token: carewell, industry: ecommerce, enabled: true }
+  - { name: "Catch Creation, LLC", ats: greenhouse, token: catchcreationllc, industry: ecommerce, enabled: true }
+  - { name: CD Peacock, ats: rippling, token: cdpeacock, industry: ecommerce, enabled: true }
+  - { name: Clickstop, ats: greenhouse, token: clickstop, industry: ecommerce, enabled: true }
+  - { name: "Cullen | Cullen", ats: rippling, token: cullen-jewellery, industry: ecommerce, enabled: true }
+  - { name: Domaine, ats: rippling, token: domaine-careers, industry: ecommerce, enabled: true }
+  - { name: FAM Brands, ats: greenhouse, token: fambrands, industry: ecommerce, enabled: true }
+  - { name: Frank And Eileen, ats: rippling, token: frank-and-eileen, industry: ecommerce, enabled: true }
+  - { name: Giftogram, ats: greenhouse, token: giftogram, industry: ecommerce, enabled: true }
+  - { name: GrandBrands, ats: workable, token: allgrandbrands, industry: ecommerce, enabled: true }
+  - { name: Havenly Brands, ats: rippling, token: havenlybrands, industry: ecommerce, enabled: true }
+  - { name: Krewe, ats: rippling, token: krewe, industry: ecommerce, enabled: true }
+  - { name: Lagos, ats: rippling, token: lagos, industry: ecommerce, enabled: true }
+  - { name: Magnolia, ats: greenhouse, token: magnolia, industry: ecommerce, enabled: true }
+  - { name: MeUndies, ats: rippling, token: meundies-recruiting, industry: ecommerce, enabled: true }
+  - { name: North40 Outfitters, ats: smartrecruiters, token: North40Outfitters, industry: ecommerce, enabled: true }
+  - { name: Olfactory NYC, ats: rippling, token: olfactory-nyc, industry: ecommerce, enabled: true }
+  - { name: PartnerCo, ats: rippling, token: partnerco, industry: ecommerce, enabled: true }
+  - { name: Princess Polly, ats: rippling, token: princesspolly, industry: ecommerce, enabled: true }
+  - { name: Retail Reinvented — Retail Reinvented, ats: rippling, token: retail-reinvented, industry: ecommerce, enabled: true }
+  - { name: RUE GILT GROUPE, ats: greenhouse, token: ruelala, industry: ecommerce, enabled: true }
+  - { name: Sarah O Jewelry, ats: rippling, token: sarah-o-jewelry, industry: ecommerce, enabled: true }
+  - { name: Scentbird, ats: rippling, token: scentbird, industry: ecommerce, enabled: true }
+  - { name: Stylitics, ats: rippling, token: styliticscareers, industry: ecommerce, enabled: true }
+  - { name: The Art Source, ats: rippling, token: the-art-source-inc, industry: ecommerce, enabled: true }
+  - { name: The Tile Shop, ats: smartrecruiters, token: TheTileShop1, industry: ecommerce, enabled: true }
+  - { name: Utility, ats: rippling, token: utility, industry: ecommerce, enabled: true }
+  - { name: Verilife, ats: greenhouse, token: verilife, industry: ecommerce, enabled: true }
+  - { name: Wine Enthusiast, ats: rippling, token: wineenthusiast, industry: ecommerce, enabled: true }
+
+  # ---------- Hospitality & Food, added (33) ----------
+  - { name: Accommodations Plus International, ats: rippling, token: accommodations-plus-international, industry: hospitality, enabled: true }
+  - { name: Accor Hotels, ats: smartrecruiters, token: AccorHotel, industry: hospitality, enabled: true }
+  - { name: Alfred, ats: rippling, token: alfred, industry: hospitality, enabled: true }
+  - { name: "American Hotel & Lodging Association", ats: workable, token: american-hoteland-lodging-association, industry: hospitality, enabled: true }
+  - { name: Ascension Coffee, ats: rippling, token: ascension-coffee-careers, industry: hospitality, enabled: true }
+  - { name: Ash People, ats: rippling, token: ash-people, industry: hospitality, enabled: true }
+  - { name: Au Cheval, ats: greenhouse, token: auchevalnashville, industry: hospitality, enabled: true }
+  - { name: Azzip Pizza, ats: rippling, token: azzip-pizza, industry: hospitality, enabled: true }
+  - { name: baddpizza, ats: smartrecruiters, token: baddpizzaBuffalo, industry: hospitality, enabled: true }
+  - { name: Botrista, ats: workable, token: botrista, industry: hospitality, enabled: true }
+  - { name: Brewing Coach, ats: rippling, token: brewing-coach-opportunities, industry: hospitality, enabled: true }
+  - { name: Crafty, ats: rippling, token: crafty, industry: hospitality, enabled: true }
+  - { name: Del Mar Vacations, ats: rippling, token: del-mar-vacations, industry: hospitality, enabled: true }
+  - { name: Due Cucina, ats: rippling, token: duecucina, industry: hospitality, enabled: true }
+  - { name: East West Hospitality, ats: rippling, token: east-west-hospitality, industry: hospitality, enabled: true }
+  - { name: Grand Central Bakery, ats: rippling, token: grandcentralbakery, industry: hospitality, enabled: true }
+  - { name: Harrison Group, ats: rippling, token: harrison-group, industry: hospitality, enabled: true }
+  - { name: Ladybird, ats: rippling, token: ladybird, industry: hospitality, enabled: true }
+  - { name: Land Sea, ats: rippling, token: land-sea-career, industry: hospitality, enabled: true }
+  - { name: M3, ats: greenhouse, token: m3, industry: hospitality, enabled: true }
+  - { name: Mews, ats: greenhouse, token: mewssystems, industry: hospitality, enabled: true }
+  - { name: Muchacho, ats: rippling, token: muchacho, industry: hospitality, enabled: true }
+  - { name: North Point Hospitality, ats: rippling, token: north-point-hospitality, industry: hospitality, enabled: true }
+  - { name: Phillips Farms, ats: rippling, token: phillips-farms-employment, industry: hospitality, enabled: true }
+  - { name: ResortPass, ats: greenhouse, token: resortpass, industry: hospitality, enabled: true }
+  - { name: Schwartz Brothers Restaurants, ats: rippling, token: schwartz-brothers-restaurants, industry: hospitality, enabled: true }
+  - { name: "Senior Resource Group, LLC", ats: smartrecruiters, token: SeniorResourceGroupLLC, industry: hospitality, enabled: true }
+  - { name: Sofive, ats: rippling, token: sofive, industry: hospitality, enabled: true }
+  - { name: SpotHopper, ats: greenhouse, token: spothopper, industry: hospitality, enabled: true }
+  - { name: TMC Hospitality, ats: rippling, token: tmc-hospitality, industry: hospitality, enabled: true }
+  - { name: UCFS, ats: rippling, token: careers-ucfs, industry: hospitality, enabled: true }
+  - { name: Union Kitchen, ats: rippling, token: union-kitchen, industry: hospitality, enabled: true }
+  - { name: Weekender Hotels, ats: rippling, token: weekenderhotels, industry: hospitality, enabled: true }
+
+  # ---------- Consumer Tech & Social, added (35) ----------
+  - { name: AlgaeCal, ats: workable, token: algaecal, industry: consumer, enabled: true }
+  - { name: Animal Farm Family, ats: rippling, token: animal-farm-family-llc, industry: consumer, enabled: true }
+  - { name: AURORA, ats: workable, token: aurora-3, industry: consumer, enabled: true }
+  - { name: Bandit Running, ats: workable, token: bandit-running, industry: consumer, enabled: true }
+  - { name: Banza, ats: greenhouse, token: banza, industry: consumer, enabled: true }
+  - { name: "Barry's", ats: rippling, token: barrys-careers, industry: consumer, enabled: true }
+  - { name: Bommarito Performance Systems, ats: smartrecruiters, token: BommaritoPerformanceSystems, industry: consumer, enabled: true }
+  - { name: Booksy, ats: workable, token: booksy-1, industry: consumer, enabled: true }
+  - { name: Cannondale, ats: greenhouse, token: cannondale, industry: consumer, enabled: true }
+  - { name: Celsius, ats: workable, token: celsius, industry: consumer, enabled: true }
+  - { name: Chess, ats: rippling, token: chess, industry: consumer, enabled: true }
+  - { name: Digs Dog Care, ats: rippling, token: digsdogcare, industry: consumer, enabled: true }
+  - { name: Dockwa, ats: rippling, token: dockwa, industry: consumer, enabled: true }
+  - { name: ExperiGreen, ats: greenhouse, token: experigreen, industry: consumer, enabled: true }
+  - { name: FOODMatch, ats: smartrecruiters, token: foodmatch, industry: consumer, enabled: true }
+  - { name: Framework, ats: rippling, token: framework, industry: consumer, enabled: true }
+  - { name: Hi-Altitude Brands, ats: workable, token: hialtitudebrands, industry: consumer, enabled: true }
+  - { name: Hourglass Cosmetics, ats: greenhouse, token: hourglasscosmetics, industry: consumer, enabled: true }
+  - { name: Huda Beauty, ats: workable, token: hudabeauty, industry: consumer, enabled: true }
+  - { name: Humanz, ats: workable, token: humanz, industry: consumer, enabled: true }
+  - { name: Lively, ats: greenhouse, token: lively43, industry: consumer, enabled: true }
+  - { name: Maesa, ats: greenhouse, token: maesa, industry: consumer, enabled: true }
+  - { name: Nanit, ats: greenhouse, token: nanit, industry: consumer, enabled: true }
+  - { name: "Ojas Massage & Skin Care", ats: rippling, token: ojas-massage-skin-care, industry: consumer, enabled: true }
+  - { name: Pronghorn, ats: rippling, token: pronghorn-careers, industry: consumer, enabled: true }
+  - { name: Savant, ats: smartrecruiters, token: Savant1, industry: consumer, enabled: true }
+  - { name: Story Cannabis, ats: greenhouse, token: storycannabis, industry: consumer, enabled: true }
+  - { name: Sugared and Bronzed, ats: rippling, token: sugaredandbronzed, industry: consumer, enabled: true }
+  - { name: Sunco Lighting, ats: rippling, token: sunco-lighting, industry: consumer, enabled: true }
+  - { name: "Supergoop!", ats: greenhouse, token: supergoop, industry: consumer, enabled: true }
+  - { name: Travoom, ats: smartrecruiters, token: travoom, industry: consumer, enabled: true }
+  - { name: Treehouse, ats: rippling, token: treehouse-job-board, industry: consumer, enabled: true }
+  - { name: Twitter, ats: smartrecruiters, token: Twitter2, industry: consumer, enabled: true }
+  - { name: VeeFriends, ats: rippling, token: veefriends-llc, industry: consumer, enabled: true }
+  - { name: When We First, ats: rippling, token: when-we-first, industry: consumer, enabled: true }
+
+  # ---------- Media & Entertainment, added (47) ----------
+  - { name: 1000heads, ats: workable, token: 1000heads, industry: media, enabled: true }
+  - { name: A.N. Publishing, ats: smartrecruiters, token: anpublishing1, industry: media, enabled: true }
+  - { name: Aardvark Studios, ats: workable, token: aardvark-studios, industry: media, enabled: true }
+  - { name: AMS, ats: rippling, token: ams, industry: media, enabled: true }
+  - { name: Athletes Unlimited, ats: workable, token: auprosports, industry: media, enabled: true }
+  - { name: Bay FC, ats: rippling, token: bay-fc-jobs, industry: media, enabled: true }
+  - { name: BGBx, ats: greenhouse, token: bgbx, industry: media, enabled: true }
+  - { name: Bravos Research, ats: workable, token: bravos-research, industry: media, enabled: true }
+  - { name: "Careers | Allied Global Marketing", ats: rippling, token: allied-global-marketing, industry: media, enabled: true }
+  - { name: "Careers | Allied Sports", ats: rippling, token: allied-sports, industry: media, enabled: true }
+  - { name: Channel Factory, ats: workable, token: channel-factory, industry: media, enabled: true }
+  - { name: Chicory, ats: greenhouse, token: chicory, industry: media, enabled: true }
+  - { name: Collectively, ats: greenhouse, token: collectively, industry: media, enabled: true }
+  - { name: Curiosity, ats: rippling, token: curiosity-current-openings, industry: media, enabled: true }
+  - { name: "dmg::media", ats: greenhouse, token: dmgmedia, industry: media, enabled: true }
+  - { name: EDO, ats: greenhouse, token: edo, industry: media, enabled: true }
+  - { name: Etix, ats: rippling, token: etix, industry: media, enabled: true }
+  - { name: Family Resource Group, ats: rippling, token: family-resource-group-inc, industry: media, enabled: true }
+  - { name: Fastmarkets, ats: smartrecruiters, token: Fastmarkets, industry: media, enabled: true }
+  - { name: Filmless, ats: smartrecruiters, token: Filmless, industry: media, enabled: true }
+  - { name: Flighthouse, ats: rippling, token: flighthouse, industry: media, enabled: true }
+  - { name: Forbes Advisor, ats: rippling, token: forbes-advisor, industry: media, enabled: true }
+  - { name: Get Engaged, ats: rippling, token: get-engaged, industry: media, enabled: true }
+  - { name: GREY, ats: greenhouse, token: grey, industry: media, enabled: true }
+  - { name: Heritage Exposition Services, ats: workable, token: heritage-exposition-services, industry: media, enabled: true }
+  - { name: Hook, ats: greenhouse, token: hook, industry: media, enabled: true }
+  - { name: Long Center, ats: rippling, token: long-center, industry: media, enabled: true }
+  - { name: MBJ Network, ats: smartrecruiters, token: MBJNetwork, industry: media, enabled: true }
+  - { name: MLB Network, ats: greenhouse, token: mlbnetwork, industry: media, enabled: true }
+  - { name: More Perfect Union Action, ats: rippling, token: more-perfect-union-action, industry: media, enabled: true }
+  - { name: Moxxi Digital, ats: greenhouse, token: moxxidigital, industry: media, enabled: true }
+  - { name: NWSL, ats: rippling, token: nwsl, industry: media, enabled: true }
+  - { name: NWSL Boston, ats: rippling, token: nwsl-boston-open-positions, industry: media, enabled: true }
+  - { name: Petersen Automotive Museum, ats: rippling, token: petersen-automotive-museum, industry: media, enabled: true }
+  - { name: Playﬂy Sports, ats: greenhouse, token: playsports, industry: media, enabled: true }
+  - { name: RBmedia, ats: rippling, token: rbmediacareers, industry: media, enabled: true }
+  - { name: RTS, ats: rippling, token: rts, industry: media, enabled: true }
+  - { name: SelfPublishing.com, ats: rippling, token: selfpublishingcom-careers, industry: media, enabled: true }
+  - { name: Smooth — The knowledge creator company, ats: rippling, token: smooth-media, industry: media, enabled: true }
+  - { name: Stampede Studios, ats: rippling, token: stampede-studios, industry: media, enabled: true }
+  - { name: Straight Arrow, ats: greenhouse, token: straightarrownews, industry: media, enabled: true }
+  - { name: The Channel Company, ats: rippling, token: the-channel-company-careers, industry: media, enabled: true }
+  - { name: The Shed, ats: greenhouse, token: shednycinc, industry: media, enabled: true }
+  - { name: The Weather Channel, ats: smartrecruiters, token: TheWeatherChannel, industry: media, enabled: true }
+  - { name: Tixr, ats: rippling, token: tixr, industry: media, enabled: true }
+  - { name: Tombras, ats: rippling, token: tombrascareers, industry: media, enabled: true }
+  - { name: Townsquare Interactive, ats: greenhouse, token: townsquareinteractive, industry: media, enabled: true }
+
+  # ---------- Gaming, added (2) ----------
+  - { name: Epoch Games, ats: smartrecruiters, token: EpochGames, industry: gaming, enabled: true }
+  - { name: Panic Button, ats: greenhouse, token: panicbutton, industry: gaming, enabled: true }
+
+  # ---------- Education, added (48) ----------
+  - { name: Acceleration Academies, ats: rippling, token: acceleration-academies, industry: education, enabled: true }
+  - { name: Ace, ats: rippling, token: ace, industry: education, enabled: true }
+  - { name: Amazing Athletes, ats: workable, token: amazing-athletes-2, industry: education, enabled: true }
+  - { name: "Associated Students, Inc.", ats: workable, token: associated-students-inc, industry: education, enabled: true }
+  - { name: "ATS Institute of Technology, Nursing School", ats: workable, token: ats-institute, industry: education, enabled: true }
+  - { name: Aurora Collegiate Academy, ats: smartrecruiters, token: AuroraCollegiateAcademy, industry: education, enabled: true }
+  - { name: Avela, ats: greenhouse, token: avela, industry: education, enabled: true }
+  - { name: Bethel University, ats: rippling, token: bethel-university-students, industry: education, enabled: true }
+  - { name: BookNook, ats: workable, token: booknook-inc, industry: education, enabled: true }
+  - { name: Braintrust Tutors, ats: greenhouse, token: braintrusttutors, industry: education, enabled: true }
+  - { name: Cincinnati School of Music, ats: rippling, token: cincinnati-school-of-music, industry: education, enabled: true }
+  - { name: Circle Cat, ats: workable, token: circlecat-canada, industry: education, enabled: true }
+  - { name: ClickView, ats: workable, token: clickview, industry: education, enabled: true }
+  - { name: CodeHS, ats: rippling, token: codehs, industry: education, enabled: true }
+  - { name: Columbia University, ats: smartrecruiters, token: ColumbiaUniversity1, industry: education, enabled: true }
+  - { name: Covista, ats: smartrecruiters, token: Covista, industry: education, enabled: true }
+  - { name: CP Preparatory School, ats: greenhouse, token: cppreparatoryschool, industry: education, enabled: true }
+  - { name: Crowd Pleasers Dance Camps, ats: rippling, token: crowd-pleasers-dance-camps-inc, industry: education, enabled: true }
+  - { name: Donum Dei Classical Academy, ats: rippling, token: donum-dei-classical-academy, industry: education, enabled: true }
+  - { name: Empowerly, ats: rippling, token: empowerly, industry: education, enabled: true }
+  - { name: Farmandforgeclub, ats: rippling, token: farmandforgeclub, industry: education, enabled: true }
+  - { name: Galileo Learning, ats: smartrecruiters, token: GalileoLearning, industry: education, enabled: true }
+  - { name: Georgetown Hill, ats: rippling, token: georgetownhill, industry: education, enabled: true }
+  - { name: Gersh Autism, ats: rippling, token: gershautism, industry: education, enabled: true }
+  - { name: GO Tutor Corps, ats: greenhouse, token: gotutorcorps, industry: education, enabled: true }
+  - { name: Interplay Learning, ats: rippling, token: interplaylearning, industry: education, enabled: true }
+  - { name: "Kid's Country", ats: greenhouse, token: kidscountry, industry: education, enabled: true }
+  - { name: Kids Discovery, ats: greenhouse, token: kidsdiscovery, industry: education, enabled: true }
+  - { name: Little Giants Learning Academy, ats: greenhouse, token: littlegiants, industry: education, enabled: true }
+  - { name: Luther Seminary, ats: rippling, token: luther-seminary-job-board, industry: education, enabled: true }
+  - { name: Modern Campus, ats: rippling, token: moderncampus, industry: education, enabled: true }
+  - { name: "Morgan's Early Learning Centers", ats: greenhouse, token: morgans, industry: education, enabled: true }
+  - { name: Newark Academy, ats: greenhouse, token: newarkacademy, industry: education, enabled: true }
+  - { name: Nihao, ats: rippling, token: nihao, industry: education, enabled: true }
+  - { name: Pacifica Christian, ats: rippling, token: pacifica-christian, industry: education, enabled: true }
+  - { name: ParentSquare, ats: rippling, token: parentsquare, industry: education, enabled: true }
+  - { name: Qalam, ats: rippling, token: qalamcareers, industry: education, enabled: true }
+  - { name: Revolution Prep, ats: rippling, token: revolution-prep-careers, industry: education, enabled: true }
+  - { name: Robbins Research International, ats: rippling, token: robbins-research-international, industry: education, enabled: true }
+  - { name: Springboard Collaborative, ats: rippling, token: springboard-collaborative, industry: education, enabled: true }
+  - { name: "St. Anne's-Belfield School", ats: greenhouse, token: stannesbelfieldschool, industry: education, enabled: true }
+  - { name: Swimkids Utah, ats: rippling, token: swimkids-utah, industry: education, enabled: true }
+  - { name: Teaching Lab, ats: greenhouse, token: teachinglab, industry: education, enabled: true }
+  - { name: The Princeton Review, ats: greenhouse, token: theprincetonreview, industry: education, enabled: true }
+  - { name: Thrive Scholars, ats: rippling, token: thrive-scholars-jobs, industry: education, enabled: true }
+  - { name: TLL Ignite, ats: rippling, token: tllignitejobs, industry: education, enabled: true }
+  - { name: Tutor.com, ats: greenhouse, token: tutor_com, industry: education, enabled: true }
+  - { name: University of Notre Dame, ats: smartrecruiters, token: UniversityOfNotreDame, industry: education, enabled: true }
+
+  # ---------- Enterprise Software, added (83) ----------
+  - { name: 1Huddle, ats: smartrecruiters, token: 1HUDDLE, industry: enterprise, enabled: true }
+  - { name: Actionstep, ats: workable, token: actionstep, industry: enterprise, enabled: true }
+  - { name: Adapt, ats: rippling, token: adapt, industry: enterprise, enabled: true }
+  - { name: AgentSync, ats: rippling, token: agentsync-careers, industry: enterprise, enabled: true }
+  - { name: Ai2io, ats: rippling, token: ai2io, industry: enterprise, enabled: true }
+  - { name: Albert Invent, ats: rippling, token: albert-invent-corp, industry: enterprise, enabled: true }
+  - { name: Albi, ats: workable, token: albi, industry: enterprise, enabled: true }
+  - { name: Amplemarket, ats: greenhouse, token: amplemarket, industry: enterprise, enabled: true }
+  - { name: Appwork, ats: rippling, token: appwork, industry: enterprise, enabled: true }
+  - { name: Audyence, ats: rippling, token: audyence, industry: enterprise, enabled: true }
+  - { name: Augment CXM, ats: smartrecruiters, token: AugmentCXM, industry: enterprise, enabled: true }
+  - { name: Autura, ats: greenhouse, token: autura, industry: enterprise, enabled: true }
+  - { name: Awesome Motive, ats: workable, token: awesomemotive, industry: enterprise, enabled: true }
+  - { name: Azira, ats: rippling, token: azira-careers-page, industry: enterprise, enabled: true }
+  - { name: Bolder Apps, ats: workable, token: bolderapps, industry: enterprise, enabled: true }
+  - { name: Bonusly, ats: rippling, token: bonusly, industry: enterprise, enabled: true }
+  - { name: Boostlingo, ats: greenhouse, token: boostlingo, industry: enterprise, enabled: true }
+  - { name: BrightOrder Inc., ats: workable, token: brightorder, industry: enterprise, enabled: true }
+  - { name: Button, ats: rippling, token: button, industry: enterprise, enabled: true }
+  - { name: Campspot, ats: rippling, token: campspot, industry: enterprise, enabled: true }
+  - { name: Capitalize Data Analytics, ats: rippling, token: capitalize-data-analytics-llc, industry: enterprise, enabled: true }
+  - { name: Careers, ats: rippling, token: absencesoft, industry: enterprise, enabled: true }
+  - { name: Cayuse, ats: greenhouse, token: cayuse, industry: enterprise, enabled: true }
+  - { name: CData Software, ats: rippling, token: cdata-software, industry: enterprise, enabled: true }
+  - { name: Ceros, ats: greenhouse, token: ceros, industry: enterprise, enabled: true }
+  - { name: Clearstory, ats: workable, token: clearstory, industry: enterprise, enabled: true }
+  - { name: Clubessential Holdings, ats: rippling, token: clubessential-holdings-cjb, industry: enterprise, enabled: true }
+  - { name: Consensus, ats: rippling, token: consensus, industry: enterprise, enabled: true }
+  - { name: Copado, ats: rippling, token: copado, industry: enterprise, enabled: true }
+  - { name: Delightree, ats: rippling, token: delightree, industry: enterprise, enabled: true }
+  - { name: DISCO, ats: greenhouse, token: disco, industry: enterprise, enabled: true }
+  - { name: Door, ats: rippling, token: door, industry: enterprise, enabled: true }
+  - { name: Ecotrak, ats: rippling, token: ecotrak-careers, industry: enterprise, enabled: true }
+  - { name: Emplifi, ats: greenhouse, token: emplifi, industry: enterprise, enabled: true }
+  - { name: Foundant, ats: rippling, token: foundant-careers, industry: enterprise, enabled: true }
+  - { name: Freshahead, ats: rippling, token: freshahead, industry: enterprise, enabled: true }
+  - { name: GoTab, ats: rippling, token: gotab, industry: enterprise, enabled: true }
+  - { name: Growth Signals, ats: rippling, token: growth-signals, industry: enterprise, enabled: true }
+  - { name: GTP Software, ats: rippling, token: gtp-software-inc, industry: enterprise, enabled: true }
+  - { name: Guru, ats: rippling, token: guru-careers, industry: enterprise, enabled: true }
+  - { name: Harbor Compliance, ats: rippling, token: harborcompliance, industry: enterprise, enabled: true }
+  - { name: Hiper, ats: greenhouse, token: hiper, industry: enterprise, enabled: true }
+  - { name: INNERGY, ats: smartrecruiters, token: INNERGY1, industry: enterprise, enabled: true }
+  - { name: Inspectorio, ats: rippling, token: inspectoriocareers, industry: enterprise, enabled: true }
+  - { name: Intradiem, ats: greenhouse, token: intradiem, industry: enterprise, enabled: true }
+  - { name: InVision, ats: rippling, token: invision, industry: enterprise, enabled: true }
+  - { name: Jitterbit, ats: smartrecruiters, token: jitterbit, industry: enterprise, enabled: true }
+  - { name: JournalTech, ats: rippling, token: journaltech, industry: enterprise, enabled: true }
+  - { name: Knotch, ats: rippling, token: knotch-inc, industry: enterprise, enabled: true }
+  - { name: Legalontech, ats: rippling, token: legalontech, industry: enterprise, enabled: true }
+  - { name: Lifted, ats: greenhouse, token: lifted, industry: enterprise, enabled: true }
+  - { name: Liveops, ats: rippling, token: liveops, industry: enterprise, enabled: true }
+  - { name: MCCI, ats: rippling, token: mccicareers, industry: enterprise, enabled: true }
+  - { name: MCM, ats: rippling, token: mcmjobs, industry: enterprise, enabled: true }
+  - { name: myKaarma, ats: rippling, token: mykaarma, industry: enterprise, enabled: true }
+  - { name: MyTime, ats: smartrecruiters, token: MyTime, industry: enterprise, enabled: true }
+  - { name: Nagarro, ats: smartrecruiters, token: nagarro1, industry: enterprise, enabled: true }
+  - { name: Ombud, ats: greenhouse, token: ombud, industry: enterprise, enabled: true }
+  - { name: OvationCXM, ats: rippling, token: ovationcxm, industry: enterprise, enabled: true }
+  - { name: PDQ, ats: rippling, token: pdq, industry: enterprise, enabled: true }
+  - { name: Populate, ats: greenhouse, token: applytopopulate, industry: enterprise, enabled: true }
+  - { name: Portside, ats: rippling, token: portside, industry: enterprise, enabled: true }
+  - { name: Prendio, ats: greenhouse, token: prendiodbaprendiobioprocure, industry: enterprise, enabled: true }
+  - { name: ProcessUnity, ats: rippling, token: processunity, industry: enterprise, enabled: true }
+  - { name: Quavo, ats: rippling, token: quavo-inc, industry: enterprise, enabled: true }
+  - { name: Realwork, ats: rippling, token: realwork, industry: enterprise, enabled: true }
+  - { name: Revalize, ats: smartrecruiters, token: Revalize, industry: enterprise, enabled: true }
+  - { name: SDL, ats: rippling, token: sdl, industry: enterprise, enabled: true }
+  - { name: Seamless, ats: rippling, token: seamless, industry: enterprise, enabled: true }
+  - { name: SheerID, ats: rippling, token: sheerid, industry: enterprise, enabled: true }
+  - { name: Skillable, ats: rippling, token: skillable-careers, industry: enterprise, enabled: true }
+  - { name: Spinnaker Support, ats: greenhouse, token: spinnakersupport, industry: enterprise, enabled: true }
+  - { name: Stayntouch, ats: rippling, token: stayntouch, industry: enterprise, enabled: true }
+  - { name: Steno, ats: rippling, token: steno-careers-page, industry: enterprise, enabled: true }
+  - { name: Subbase, ats: rippling, token: subbase, industry: enterprise, enabled: true }
+  - { name: Supplier.io, ats: rippling, token: supplierio, industry: enterprise, enabled: true }
+  - { name: TMA Systems, ats: rippling, token: tmasystems, industry: enterprise, enabled: true }
+  - { name: Truecomp, ats: rippling, token: truecomp, industry: enterprise, enabled: true }
+  - { name: Trustible, ats: rippling, token: trustible, industry: enterprise, enabled: true }
+  - { name: TrustLayer, ats: rippling, token: trustlayer-inc, industry: enterprise, enabled: true }
+  - { name: Vimachem, ats: rippling, token: vimachem, industry: enterprise, enabled: true }
+  - { name: Vodori, ats: rippling, token: vodori-careers, industry: enterprise, enabled: true }
+  - { name: Youlify, ats: rippling, token: youlify-inc, industry: enterprise, enabled: true }
+
+  # ---------- Consulting & Professional Services, added (146) ----------
+  - { name: AC Disaster Consulting, ats: workable, token: acdisaster, industry: consulting, enabled: true }
+  - { name: Acclaro, ats: workable, token: acclaro, industry: consulting, enabled: true }
+  - { name: Actionist Consulting, ats: rippling, token: actionist-consulting, industry: consulting, enabled: true }
+  - { name: "AG Consulting Partners, Inc.", ats: workable, token: agcp, industry: consulting, enabled: true }
+  - { name: AG Technologies, ats: smartrecruiters, token: AGTechnologies1, industry: consulting, enabled: true }
+  - { name: Aimtal, ats: rippling, token: aimtal, industry: consulting, enabled: true }
+  - { name: AKS Internships, ats: greenhouse, token: aks-internships, industry: consulting, enabled: true }
+  - { name: Align Communications, ats: greenhouse, token: align46, industry: consulting, enabled: true }
+  - { name: Allen + Shariff Corporation, ats: workable, token: allen-shariff-corporation, industry: consulting, enabled: true }
+  - { name: Alliance Solutions Group, ats: rippling, token: alliance-solutions-group, industry: consulting, enabled: true }
+  - { name: Allsup, ats: rippling, token: allsup, industry: consulting, enabled: true }
+  - { name: Alma Advisory Group, ats: workable, token: almaadvisorygroup, industry: consulting, enabled: true }
+  - { name: AND Digital, ats: workable, token: and-digital, industry: consulting, enabled: true }
+  - { name: apiphani, ats: greenhouse, token: apiphani, industry: consulting, enabled: true }
+  - { name: Apogee Global RMS, ats: workable, token: apogee-global-rms, industry: consulting, enabled: true }
+  - { name: AREA 17, ats: workable, token: a17, industry: consulting, enabled: true }
+  - { name: ASI Government, ats: greenhouse, token: asigovernment, industry: consulting, enabled: true }
+  - { name: Assistant Launch, ats: workable, token: assistant-launch, industry: consulting, enabled: true }
+  - { name: Ata, ats: rippling, token: ata, industry: consulting, enabled: true }
+  - { name: Ayming, ats: smartrecruiters, token: Ayming, industry: consulting, enabled: true }
+  - { name: Bao Consulting, ats: rippling, token: bao-consulting, industry: consulting, enabled: true }
+  - { name: Barrena, ats: rippling, token: barrena, industry: consulting, enabled: true }
+  - { name: Bayrock Labs, ats: rippling, token: bayrock-labs, industry: consulting, enabled: true }
+  - { name: "BB&E", ats: workable, token: bband-e-1, industry: consulting, enabled: true }
+  - { name: BBGC, ats: workable, token: bbgc, industry: consulting, enabled: true }
+  - { name: BDA Disaster Restoration, ats: workable, token: bda-inc, industry: other, enabled: true }
+  - { name: BETSOL, ats: smartrecruiters, token: Betsol, industry: consulting, enabled: true }
+  - { name: Bitful Consulting, ats: workable, token: bitful-consulting, industry: consulting, enabled: true }
+  - { name: BKF Engineers, ats: workable, token: bkfengineers, industry: consulting, enabled: true }
+  - { name: BLANKSLATE Partners, ats: workable, token: blankslate-partners, industry: consulting, enabled: true }
+  - { name: "Blew & Associates, P.A.", ats: workable, token: blew, industry: consulting, enabled: true }
+  - { name: BME Strategies, ats: workable, token: bme-strategies, industry: consulting, enabled: true }
+  - { name: Bodwé Professional Services Group, ats: rippling, token: bodwe-professional-services-group-companies, industry: consulting, enabled: true }
+  - { name: Boston Technology, ats: smartrecruiters, token: BostonTechnology1, industry: consulting, enabled: true }
+  - { name: Brainlabs, ats: greenhouse, token: brainlabs, industry: consulting, enabled: true }
+  - { name: Brightscout, ats: rippling, token: brightscout, industry: consulting, enabled: true }
+  - { name: Briljent, ats: workable, token: briljent, industry: consulting, enabled: true }
+  - { name: Brillian, ats: rippling, token: brillian, industry: consulting, enabled: true }
+  - { name: Broadway Ventures, ats: greenhouse, token: broadwayventures, industry: consulting, enabled: true }
+  - { name: "Bush & Bush Law Group", ats: workable, token: bushand-bush-law-group, industry: consulting, enabled: true }
+  - { name: C-Serv, ats: workable, token: c-serv, industry: consulting, enabled: true }
+  - { name: Cache Ventures, ats: workable, token: cache, industry: consulting, enabled: true }
+  - { name: Cambridge Design Partnership, ats: workable, token: cdp, industry: consulting, enabled: true }
+  - { name: Capgemini, ats: workable, token: capgemini-insurance, industry: consulting, enabled: true }
+  - { name: Capital Development Services, ats: smartrecruiters, token: CapitalDevelopmentServices, industry: consulting, enabled: true }
+  - { name: Capitex, ats: workable, token: capitex, industry: consulting, enabled: true }
+  - { name: Careers and Vacancies, ats: rippling, token: icp-globalcareers, industry: consulting, enabled: true }
+  - { name: "Carey & Co., LLC", ats: workable, token: careyand-co-dot-llc, industry: consulting, enabled: true }
+  - { name: "Castro & Company", ats: smartrecruiters, token: CastroCompany, industry: consulting, enabled: true }
+  - { name: Charles IT, ats: workable, token: charles-it, industry: consulting, enabled: true }
+  - { name: Chase Design Group, ats: workable, token: chase-design-group, industry: consulting, enabled: true }
+  - { name: Cielo, ats: smartrecruiters, token: Cielo2, industry: consulting, enabled: true }
+  - { name: Cielo Projects, ats: smartrecruiters, token: cieloprojects, industry: consulting, enabled: true }
+  - { name: CIeNET International, ats: workable, token: cienet, industry: consulting, enabled: true }
+  - { name: Clearwaters.IT, ats: workable, token: clearwaters-dot-i-t, industry: consulting, enabled: true }
+  - { name: Client Accelerators, ats: workable, token: client-accelerators, industry: consulting, enabled: true }
+  - { name: Collective Insights, ats: greenhouse, token: collective-insights, industry: consulting, enabled: true }
+  - { name: Consulting, ats: rippling, token: consulting-careers, industry: consulting, enabled: true }
+  - { name: CRB, ats: smartrecruiters, token: CRB, industry: consulting, enabled: true }
+  - { name: Data Intellect, ats: smartrecruiters, token: dataintellect, industry: consulting, enabled: true }
+  - { name: DataCatalyst LLC, ats: smartrecruiters, token: DataCatalystLLC, industry: consulting, enabled: true }
+  - { name: Dataspring, ats: rippling, token: dataspring, industry: consulting, enabled: true }
+  - { name: Definian, ats: greenhouse, token: definian, industry: consulting, enabled: true }
+  - { name: Delve Underground, ats: rippling, token: delve-underground-careers, industry: consulting, enabled: true }
+  - { name: Demand Chain, ats: rippling, token: demand-chain, industry: consulting, enabled: true }
+  - { name: DemandPDX, ats: rippling, token: demandpdx, industry: consulting, enabled: true }
+  - { name: Digital Experience Holdings, ats: rippling, token: digital-experience-holdings-llc, industry: consulting, enabled: true }
+  - { name: Enero, ats: smartrecruiters, token: Enero, industry: consulting, enabled: true }
+  - { name: Equus, ats: smartrecruiters, token: Equus, industry: consulting, enabled: true }
+  - { name: Erepublic, ats: rippling, token: erepublic, industry: consulting, enabled: true }
+  - { name: Eurasia Group, ats: rippling, token: eurasia-group, industry: consulting, enabled: true }
+  - { name: Evolution Cloud Services, ats: greenhouse, token: evolutioncloudservicesevocs, industry: consulting, enabled: true }
+  - { name: Expert Institute, ats: smartrecruiters, token: ExpertInstitute, industry: consulting, enabled: true }
+  - { name: Forrest Johnson, ats: smartrecruiters, token: ForrestJohnson, industry: consulting, enabled: true }
+  - { name: Fusion Consulting, ats: smartrecruiters, token: FusionConsulting, industry: consulting, enabled: true }
+  - { name: Gap International, ats: greenhouse, token: gapinternational, industry: consulting, enabled: true }
+  - { name: GeoTek Operations Limited, ats: greenhouse, token: geotekoperationslimited, industry: consulting, enabled: true }
+  - { name: Gottlieb and Greenspan, ats: greenhouse, token: gottliebgreenspan, industry: consulting, enabled: true }
+  - { name: Grit Marketing, ats: rippling, token: grit-marketing, industry: consulting, enabled: true }
+  - { name: HealthX Partners, ats: smartrecruiters, token: HealthXPartners, industry: consulting, enabled: true }
+  - { name: Hitachi Solutions, ats: smartrecruiters, token: HitachiSolutions, industry: consulting, enabled: true }
+  - { name: Husted Communications, ats: rippling, token: husted-communications-inc-hci, industry: consulting, enabled: true }
+  - { name: Inkhouse, ats: greenhouse, token: inkhousehq, industry: consulting, enabled: true }
+  - { name: IOI, ats: rippling, token: ioi, industry: consulting, enabled: true }
+  - { name: Jacobson Lawrence Company, ats: rippling, token: jacobson-lawrence-company, industry: consulting, enabled: true }
+  - { name: Jmark, ats: rippling, token: jmark-careers, industry: consulting, enabled: true }
+  - { name: Johnson Lambert, ats: rippling, token: johnson-lambert-careers, industry: consulting, enabled: true }
+  - { name: Klick, ats: smartrecruiters, token: Klick1, industry: consulting, enabled: true }
+  - { name: Kohr Consulting, ats: smartrecruiters, token: KohrConsulting, industry: consulting, enabled: true }
+  - { name: Kymber Consulting Group, ats: greenhouse, token: kymberconsultinggroup, industry: consulting, enabled: true }
+  - { name: Leoberwick, ats: rippling, token: leoberwick, industry: consulting, enabled: true }
+  - { name: LINK, ats: greenhouse, token: link, industry: consulting, enabled: true }
+  - { name: "Link Solutions, Inc.", ats: smartrecruiters, token: LinkSolutionsInc, industry: consulting, enabled: true }
+  - { name: Léger, ats: smartrecruiters, token: Leger2, industry: consulting, enabled: true }
+  - { name: Magic Hat Consulting, ats: greenhouse, token: magichatconsulting, industry: consulting, enabled: true }
+  - { name: "Mars & Co", ats: greenhouse, token: marscousg, industry: consulting, enabled: true }
+  - { name: "McNees Wallace & Nurick LLC", ats: greenhouse, token: mcneeswallacenurickllc, industry: consulting, enabled: true }
+  - { name: memoryBlue, ats: greenhouse, token: memoryblue, industry: consulting, enabled: true }
+  - { name: "Method, a GlobalLogic company", ats: greenhouse, token: method, industry: consulting, enabled: true }
+  - { name: Miebach, ats: rippling, token: miebach-northamerica-career-page, industry: consulting, enabled: true }
+  - { name: Miller-Remick, ats: greenhouse, token: millerremick, industry: consulting, enabled: true }
+  - { name: Mindset, ats: rippling, token: career-opportunities-at-mindset, industry: consulting, enabled: true }
+  - { name: Miratech, ats: smartrecruiters, token: Miratech1, industry: consulting, enabled: true }
+  - { name: Morrison-Maierle, ats: greenhouse, token: morrisonmaierle, industry: consulting, enabled: true }
+  - { name: Multiplayer Studio, ats: rippling, token: multiplayer-studio, industry: consulting, enabled: true }
+  - { name: Myers-Holum, ats: greenhouse, token: mhi, industry: consulting, enabled: true }
+  - { name: NB Advisors, ats: smartrecruiters, token: NBAdvisors, industry: consulting, enabled: true }
+  - { name: Nearform, ats: greenhouse, token: nearform, industry: consulting, enabled: true }
+  - { name: Net at Work, ats: rippling, token: netatwork, industry: consulting, enabled: true }
+  - { name: Noctua Technology, ats: greenhouse, token: noctuatechnology, industry: consulting, enabled: true }
+  - { name: Oasis Solutions, ats: rippling, token: oasissolutions, industry: consulting, enabled: true }
+  - { name: Oguz Law, ats: rippling, token: oguz-law, industry: consulting, enabled: true }
+  - { name: "PR & Marketing Careers at Jackson Spalding", ats: rippling, token: jackson-spalding, industry: consulting, enabled: true }
+  - { name: Princeton10, ats: lever, token: princeton10, industry: consulting, enabled: true }
+  - { name: Process Pro Consulting, ats: smartrecruiters, token: ProcessProConsulting, industry: consulting, enabled: true }
+  - { name: Procom Services, ats: smartrecruiters, token: ProcomServices, industry: consulting, enabled: true }
+  - { name: Qpwb Law, ats: rippling, token: qpwblaw, industry: consulting, enabled: true }
+  - { name: Quartile, ats: rippling, token: careers-quartile, industry: consulting, enabled: true }
+  - { name: RAS Legal Group, ats: rippling, token: raslegalgroup, industry: consulting, enabled: true }
+  - { name: RES Consultant Group, ats: smartrecruiters, token: resconsultantgroup, industry: consulting, enabled: true }
+  - { name: RevHealth, ats: rippling, token: revhealth, industry: consulting, enabled: true }
+  - { name: Rhythm, ats: greenhouse, token: rhythmagency, industry: consulting, enabled: true }
+  - { name: SBI Growth, ats: greenhouse, token: sbigrowth, industry: consulting, enabled: true }
+  - { name: Sharp Performance, ats: rippling, token: sharp-performance, industry: consulting, enabled: true }
+  - { name: Shockingly Different Leadership, ats: smartrecruiters, token: ShockinglyDifferentLeadership, industry: consulting, enabled: true }
+  - { name: Simeon Global Consulting, ats: rippling, token: simeon-global-consulting, industry: consulting, enabled: true }
+  - { name: SmartBug Media, ats: rippling, token: smartbug-media, industry: consulting, enabled: true }
+  - { name: Sparq, ats: rippling, token: sparq, industry: consulting, enabled: true }
+  - { name: Sprintlaw, ats: rippling, token: sprintlaw-uk-careers, industry: consulting, enabled: true }
+  - { name: Stambaugh Ness, ats: rippling, token: stambaughness, industry: consulting, enabled: true }
+  - { name: Syncreon Consulting, ats: smartrecruiters, token: syncreonconsulting, industry: consulting, enabled: true }
+  - { name: T2 Flex Force, ats: rippling, token: t2-flex-force, industry: consulting, enabled: true }
+  - { name: Talent Navigation Experts, ats: smartrecruiters, token: talentnavigationexperts, industry: consulting, enabled: true }
+  - { name: Teamwork Corporate, ats: smartrecruiters, token: TeamworkCorporate, industry: consulting, enabled: true }
+  - { name: Technology Navigators, ats: smartrecruiters, token: TechnologyNavigators, industry: consulting, enabled: true }
+  - { name: The Shelf, ats: rippling, token: the-shelf-careers, industry: consulting, enabled: true }
+  - { name: The United Solutions Group Inc. USG1, ats: smartrecruiters, token: TheUnitedSolutionsGroupIncUSG1, industry: consulting, enabled: true }
+  - { name: "The Ward Law Group, PL", ats: smartrecruiters, token: TheWardLawGroupPL, industry: consulting, enabled: true }
+  - { name: Timmons Group, ats: smartrecruiters, token: TimmonsGroup1, industry: consulting, enabled: true }
+  - { name: Tort Experts, ats: rippling, token: tort-experts, industry: consulting, enabled: true }
+  - { name: UPSTACK, ats: greenhouse, token: upstack, industry: consulting, enabled: true }
+  - { name: ViedTech, ats: smartrecruiters, token: ViedTech, industry: consulting, enabled: true }
+  - { name: Wanta Thome, ats: rippling, token: wanta-thome, industry: consulting, enabled: true }
+  - { name: We Are Rosie, ats: smartrecruiters, token: WeAreRosie, industry: consulting, enabled: true }
+  - { name: Workshop Digital, ats: rippling, token: workshopdigital, industry: consulting, enabled: true }
+  - { name: XWP, ats: rippling, token: xwp, industry: consulting, enabled: true }
+
+  # ---------- Telecom & Networking, added (14) ----------
+  - { name: Aeris Communications, ats: rippling, token: aeris-communications-inc, industry: telecom, enabled: true }
+  - { name: Aerwave, ats: rippling, token: aerwavecareers, industry: telecom, enabled: true }
+  - { name: AireSpring, ats: smartrecruiters, token: airespring1, industry: telecom, enabled: true }
+  - { name: Applied Business Communications, ats: workable, token: abcom, industry: telecom, enabled: true }
+  - { name: Blufox Mobile, ats: workable, token: blufox-mobile, industry: telecom, enabled: true }
+  - { name: CommandLink, ats: rippling, token: commandlink, industry: telecom, enabled: true }
+  - { name: Community Phone, ats: rippling, token: community-phone-careers, industry: telecom, enabled: true }
+  - { name: DigitalPath, ats: rippling, token: digitalpathopenpositions, industry: telecom, enabled: true }
+  - { name: goTenna, ats: rippling, token: gotenna-inc, industry: telecom, enabled: true }
+  - { name: IT Voice, ats: rippling, token: it-voice-careers, industry: telecom, enabled: true }
+  - { name: Mainline, ats: rippling, token: mainline, industry: telecom, enabled: true }
+  - { name: Netcracker, ats: greenhouse, token: netcracker, industry: telecom, enabled: true }
+  - { name: Ting Internet, ats: greenhouse, token: tinginternet, industry: telecom, enabled: true }
+  - { name: TrellisWare Technologies, ats: greenhouse, token: trelliswaretechnologies, industry: telecom, enabled: true }
+
+  # ---------- Cybersecurity, added (32) ----------
+  - { name: 1Kosmos, ats: workable, token: 1kosmos, industry: security, enabled: true }
+  - { name: Action1, ats: workable, token: action1, industry: security, enabled: true }
+  - { name: Analyst1, ats: greenhouse, token: analyst1, industry: security, enabled: true }
+  - { name: Anvilogic, ats: workable, token: anvilogic-inc, industry: security, enabled: true }
+  - { name: "AppGate Cybersecurity, Inc.", ats: workable, token: appgate, industry: security, enabled: true }
+  - { name: AppOmni, ats: greenhouse, token: appomni, industry: security, enabled: true }
+  - { name: Apptega, ats: rippling, token: apptega, industry: security, enabled: true }
+  - { name: Avint, ats: workable, token: avint, industry: security, enabled: true }
+  - { name: Black Kite, ats: rippling, token: black-kite, industry: security, enabled: true }
+  - { name: BreachLock, ats: workable, token: breachlock, industry: security, enabled: true }
+  - { name: Check Point Software Technologies, ats: smartrecruiters, token: CheckPointSoftwareTechnologies2, industry: security, enabled: true }
+  - { name: Concentric, ats: greenhouse, token: concentric, industry: security, enabled: true }
+  - { name: CoreView, ats: greenhouse, token: coreview, industry: security, enabled: true }
+  - { name: Easy Dynamics, ats: rippling, token: easy-dynamics-corporation, industry: security, enabled: true }
+  - { name: Fivesky, ats: greenhouse, token: fivesky, industry: security, enabled: true }
+  - { name: "Fortis Fire & Safety", ats: greenhouse, token: fortisfiresafety, industry: security, enabled: true }
+  - { name: Halborn, ats: rippling, token: halborn-inc, industry: security, enabled: true }
+  - { name: Huntridge Labs, ats: rippling, token: huntridge-labs-careers, industry: security, enabled: true }
+  - { name: Longeye, ats: rippling, token: longeye, industry: security, enabled: true }
+  - { name: Malwarebytes, ats: rippling, token: malwarebytes, industry: security, enabled: true }
+  - { name: Marksman Security LLC, ats: greenhouse, token: marksman, industry: security, enabled: true }
+  - { name: Neo Security, ats: greenhouse, token: neosecurityinc, industry: security, enabled: true }
+  - { name: NXTKEY CORPORATION, ats: smartrecruiters, token: NXTKEYCORPORATION, industry: security, enabled: true }
+  - { name: Opaque Systems, ats: greenhouse, token: opaquesystems, industry: security, enabled: true }
+  - { name: Packetlabs, ats: rippling, token: packetlabs, industry: security, enabled: true }
+  - { name: Prime Security, ats: rippling, token: primesecurity, industry: security, enabled: true }
+  - { name: RealDefense, ats: smartrecruiters, token: RealDefense, industry: security, enabled: true }
+  - { name: RSA Security, ats: rippling, token: rsa-security, industry: security, enabled: true }
+  - { name: Sibylline Ltd, ats: smartrecruiters, token: SibyllineLtd, industry: security, enabled: true }
+  - { name: Swimlane, ats: rippling, token: swimlane, industry: security, enabled: true }
+  - { name: Volexity, ats: greenhouse, token: volexity, industry: security, enabled: true }
+  - { name: Workstreet, ats: rippling, token: workstreet, industry: security, enabled: true }
+
+  # ---------- Real Estate & PropTech, added (47) ----------
+  - { name: Acres, ats: rippling, token: acres, industry: real_estate, enabled: true }
+  - { name: AIR Communities, ats: smartrecruiters, token: AIRCommunities, industry: real_estate, enabled: true }
+  - { name: Altisource, ats: smartrecruiters, token: altisource, industry: real_estate, enabled: true }
+  - { name: Amplio, ats: workable, token: amplio, industry: real_estate, enabled: true }
+  - { name: Artisan Management Group, ats: rippling, token: artisan-management-group, industry: real_estate, enabled: true }
+  - { name: Asseti, ats: workable, token: asseti, industry: real_estate, enabled: true }
+  - { name: Aurora Housing Authority, ats: smartrecruiters, token: AuroraHousingAuthority, industry: real_estate, enabled: true }
+  - { name: Banks Valuation, ats: workable, token: banksvaluation, industry: real_estate, enabled: true }
+  - { name: Beale Infrastructure, ats: greenhouse, token: bealeinfrastructure, industry: real_estate, enabled: true }
+  - { name: Billingsley, ats: rippling, token: billingsleycareers, industry: real_estate, enabled: true }
+  - { name: Blue View Builder, ats: workable, token: blue-view-builder, industry: real_estate, enabled: true }
+  - { name: Blueground, ats: workable, token: blueground, industry: real_estate, enabled: true }
+  - { name: Boulder Housing Partners, ats: workable, token: boulder-housing-partners, industry: real_estate, enabled: true }
+  - { name: Bowery Valuation, ats: rippling, token: bowery-valuation, industry: real_estate, enabled: true }
+  - { name: Catalyst HRE, ats: smartrecruiters, token: CatalystHRE, industry: real_estate, enabled: true }
+  - { name: CBH Homes, ats: workable, token: cbh-homes, industry: real_estate, enabled: true }
+  - { name: Chapman Management Group, ats: rippling, token: chapman-management-group, industry: real_estate, enabled: true }
+  - { name: Cirrus Asset Management, ats: smartrecruiters, token: CirrusAssetManagement, industry: real_estate, enabled: true }
+  - { name: City Wide Facility Solutions, ats: workable, token: citywide, industry: real_estate, enabled: true }
+  - { name: Cressy, ats: rippling, token: cressy, industry: real_estate, enabled: true }
+  - { name: Dwatts Construction, ats: rippling, token: dwatts-construction, industry: real_estate, enabled: true }
+  - { name: Dwelly, ats: greenhouse, token: dwelly, industry: real_estate, enabled: true }
+  - { name: Entera, ats: greenhouse, token: entera, industry: real_estate, enabled: true }
+  - { name: Hanwha Data Centers, ats: greenhouse, token: hanwhadatacenters, industry: real_estate, enabled: true }
+  - { name: Hospitable, ats: workable, token: hospitable, industry: real_estate, enabled: true }
+  - { name: Join the Auctus Team, ats: rippling, token: jointheauctusteam, industry: real_estate, enabled: true }
+  - { name: Mark Spain Real Estate, ats: greenhouse, token: markspainrealestate, industry: real_estate, enabled: true }
+  - { name: Michael Anthony Contracting Corp, ats: greenhouse, token: michaelanthonycontractingcorp, industry: real_estate, enabled: true }
+  - { name: Mills, ats: rippling, token: mills-current-openings, industry: real_estate, enabled: true }
+  - { name: Morguard, ats: smartrecruiters, token: Morguard, industry: real_estate, enabled: true }
+  - { name: Nearmap, ats: smartrecruiters, token: Nearmap, industry: real_estate, enabled: true }
+  - { name: Netrality, ats: rippling, token: netrality-careers, industry: real_estate, enabled: true }
+  - { name: Northrop Realty, ats: smartrecruiters, token: NorthropRealty, industry: real_estate, enabled: true }
+  - { name: Opendoor, ats: rippling, token: opendoor, industry: real_estate, enabled: true }
+  - { name: OWC, ats: rippling, token: owc, industry: real_estate, enabled: true }
+  - { name: Pet Screening, ats: rippling, token: pet-screening-job-board, industry: real_estate, enabled: true }
+  - { name: Prime Data Centers, ats: rippling, token: prime-data-centers, industry: real_estate, enabled: true }
+  - { name: RCLCO, ats: greenhouse, token: rclco, industry: real_estate, enabled: true }
+  - { name: RentSpree, ats: rippling, token: rentspree, industry: real_estate, enabled: true }
+  - { name: Storesight, ats: rippling, token: storesight, industry: real_estate, enabled: true }
+  - { name: TA Realty, ats: rippling, token: ta-realty-llc, industry: real_estate, enabled: true }
+  - { name: TCM, ats: rippling, token: tcm, industry: real_estate, enabled: true }
+  - { name: Tract, ats: greenhouse, token: tract, industry: real_estate, enabled: true }
+  - { name: Transition Management Corporation, ats: greenhouse, token: transitionmanagementcorporation, industry: real_estate, enabled: true }
+  - { name: Trigild, ats: greenhouse, token: trigild, industry: real_estate, enabled: true }
+  - { name: Uprite Construction, ats: greenhouse, token: upriteconstruction, industry: real_estate, enabled: true }
+  - { name: Urban SDK, ats: rippling, token: urban-sdk, industry: real_estate, enabled: true }
+
+  # ---------- Nonprofit & Civic Tech, added (55) ----------
+  - { name: 3MS Services, ats: rippling, token: 3msservicesllc, industry: nonprofit, enabled: true }
+  - { name: Abuse Refuge Org, ats: smartrecruiters, token: AbuseRefugeOrg, industry: nonprofit, enabled: true }
+  - { name: Acadia Center, ats: workable, token: acadia-center, industry: nonprofit, enabled: true }
+  - { name: Aceli Africa, ats: smartrecruiters, token: AceliAfrica, industry: nonprofit, enabled: true }
+  - { name: Advanced Energy United, ats: rippling, token: advanced-energy-united-career-opportunities, industry: nonprofit, enabled: true }
+  - { name: American Consumer Credit Counseling, ats: workable, token: american-consumer-credit-counseling, industry: nonprofit, enabled: true }
+  - { name: Anchor Home, ats: rippling, token: anchorhome, industry: nonprofit, enabled: true }
+  - { name: Arcgno, ats: rippling, token: arcgno-jobs, industry: nonprofit, enabled: true }
+  - { name: Aristotle, ats: workable, token: aristotle, industry: nonprofit, enabled: true }
+  - { name: Asc, ats: rippling, token: asc-careers, industry: nonprofit, enabled: true }
+  - { name: BFL/B2F, ats: workable, token: black-futures-lab, industry: nonprofit, enabled: true }
+  - { name: Bid Employment Opportunities, ats: rippling, token: bid-employment-opportunities, industry: nonprofit, enabled: true }
+  - { name: Braven, ats: workable, token: braven, industry: nonprofit, enabled: true }
+  - { name: "Cal Farley's Boys Ranch", ats: workable, token: cal-farleys-boys-ranch, industry: nonprofit, enabled: true }
+  - { name: Cancer Research Institute, ats: rippling, token: cancer-research-institute-inc, industry: nonprofit, enabled: true }
+  - { name: "CCRES, Educational & Behavioral Health Services", ats: workable, token: ccres, industry: nonprofit, enabled: true }
+  - { name: "Child Start, Inc.", ats: workable, token: childstart, industry: nonprofit, enabled: true }
+  - { name: "Children's Council of San Francisco", ats: rippling, token: childrenscouncilsf, industry: nonprofit, enabled: true }
+  - { name: "Christ's Church of the Valley", ats: smartrecruiters, token: ChristsChurchOfTheValley, industry: nonprofit, enabled: true }
+  - { name: ClearPath, ats: rippling, token: clearpath, industry: nonprofit, enabled: true }
+  - { name: CRJ, ats: rippling, token: crjcareers, industry: nonprofit, enabled: true }
+  - { name: Daybreak Independent Services, ats: rippling, token: daybreak-independent-services-inc, industry: nonprofit, enabled: true }
+  - { name: Distinction, ats: rippling, token: distinctionllc, industry: nonprofit, enabled: true }
+  - { name: Entrust Community Services, ats: rippling, token: entrust-community-services-job-board, industry: nonprofit, enabled: true }
+  - { name: Farm Sanctuary, ats: greenhouse, token: farmsanctuary, industry: nonprofit, enabled: true }
+  - { name: Findhelp, ats: rippling, token: findhelp, industry: nonprofit, enabled: true }
+  - { name: Girl Scouts of Hawaii, ats: rippling, token: gshawaii, industry: nonprofit, enabled: true }
+  - { name: Indivisible Project, ats: rippling, token: indivisible-project-careers, industry: nonprofit, enabled: true }
+  - { name: "Insurance Institute for Business & Home Safety", ats: workable, token: ibhs, industry: nonprofit, enabled: true }
+  - { name: Jubilee Housing, ats: rippling, token: jubilee-housing, industry: nonprofit, enabled: true }
+  - { name: Kalamazoo Gospel Ministries, ats: rippling, token: kalamazoo-gospel-ministries, industry: nonprofit, enabled: true }
+  - { name: LPFCH, ats: rippling, token: lpfch, industry: nonprofit, enabled: true }
+  - { name: Mark Morris Dance Group, ats: greenhouse, token: markmorrisdancegroup, industry: nonprofit, enabled: true }
+  - { name: Menlo Church, ats: rippling, token: menlochurch, industry: nonprofit, enabled: true }
+  - { name: Nashville Zoo, ats: greenhouse, token: nashvillezoo, industry: nonprofit, enabled: true }
+  - { name: New Life Ranch, ats: rippling, token: new-life-ranch, industry: nonprofit, enabled: true }
+  - { name: NVE, ats: rippling, token: nve, industry: nonprofit, enabled: true }
+  - { name: NYC Criminal Justice Agency, ats: greenhouse, token: criminaljusticeagency, industry: nonprofit, enabled: true }
+  - { name: Panthera, ats: rippling, token: panthera-careers, industry: nonprofit, enabled: true }
+  - { name: Pets In Need, ats: rippling, token: pets-in-need, industry: nonprofit, enabled: true }
+  - { name: Protect Life, ats: rippling, token: protect-life-careers, industry: nonprofit, enabled: true }
+  - { name: PublicInput, ats: greenhouse, token: publicinput, industry: nonprofit, enabled: true }
+  - { name: Reporters Committee for Freedom of the Press, ats: smartrecruiters, token: reporterscommitteeforfreedomofthepress, industry: nonprofit, enabled: true }
+  - { name: Rewiring America, ats: rippling, token: rewiring-america-careers, industry: nonprofit, enabled: true }
+  - { name: RPC East Side, ats: rippling, token: rpc_east_side, industry: nonprofit, enabled: true }
+  - { name: RPC West Side, ats: rippling, token: rpc_west_side, industry: nonprofit, enabled: true }
+  - { name: SCC, ats: rippling, token: scc, industry: nonprofit, enabled: true }
+  - { name: Studio Museum, ats: rippling, token: studiomuseumcareers, industry: nonprofit, enabled: true }
+  - { name: Texas Democratic Party, ats: rippling, token: texas-democratic-party, industry: nonprofit, enabled: true }
+  - { name: VQ, ats: rippling, token: vq-career-page, industry: nonprofit, enabled: true }
+  - { name: Wellspring Community, ats: rippling, token: wellspring-community, industry: nonprofit, enabled: true }
+  - { name: "Women's Coaching Alliance", ats: rippling, token: womens-coaching-alliance, industry: nonprofit, enabled: true }
+  - { name: YCA, ats: rippling, token: yca, industry: nonprofit, enabled: true }
+  - { name: Youth Haven, ats: rippling, token: youth-haven-inc, industry: nonprofit, enabled: true }
+  - { name: YouthWorks, ats: smartrecruiters, token: YouthWorks, industry: nonprofit, enabled: true }
+
+  # ---------- Other, added (26) ----------
+  - { name: Adelaide, ats: rippling, token: adelaide, industry: other, enabled: true }
+  - { name: Allora, ats: workable, token: allora, industry: other, enabled: true }
+  - { name: Almstead Tree and Shrub Care, ats: workable, token: almstead-tree-and-shrub-care, industry: other, enabled: true }
+  - { name: Alveole Field Operations, ats: greenhouse, token: alveole-partnerships, industry: other, enabled: true }
+  - { name: AnswerHero, ats: workable, token: answerhero, industry: other, enabled: true }
+  - { name: Answering Service Care, ats: rippling, token: answering-service-care, industry: other, enabled: true }
+  - { name: Applied Physics, ats: workable, token: applied-physics-1, industry: other, enabled: true }
+  - { name: Aquaria, ats: workable, token: aquaria, industry: other, enabled: true }
+  - { name: "Blue Sky Plumbing & Heating", ats: workable, token: blue-sky-plumbingand-heating, industry: other, enabled: true }
+  - { name: BTC, ats: rippling, token: btc-inc, industry: other, enabled: true }
+  - { name: Cleantec, ats: workable, token: cleantec, industry: other, enabled: true }
+  - { name: Clearsite Industrial Services, ats: workable, token: clearsite-industrial, industry: other, enabled: true }
+  - { name: Clearstar, ats: rippling, token: clearstar, industry: other, enabled: true }
+  - { name: Cloudpoint Geospatial, ats: rippling, token: cloudpoint-geospatial, industry: other, enabled: true }
+  - { name: Consumer Edge, ats: greenhouse, token: consumeredge, industry: other, enabled: true }
+  - { name: "Cook's Pest Control, Inc.", ats: smartrecruiters, token: CooksPestControlInc1, industry: other, enabled: true }
+  - { name: Ecowize, ats: rippling, token: ecowize-careers, industry: other, enabled: true }
+  - { name: FIRY, ats: greenhouse, token: firy, industry: other, enabled: true }
+  - { name: Fragile, ats: rippling, token: fragile, industry: other, enabled: true }
+  - { name: G2VP, ats: greenhouse, token: g2vp, industry: other, enabled: true }
+  - { name: Garage Door Medics, ats: greenhouse, token: garagedoormedics, industry: other, enabled: true }
+  - { name: Goody Garage Doors, ats: greenhouse, token: goody, industry: other, enabled: true }
+  - { name: Infra, ats: rippling, token: infra, industry: other, enabled: true }
+  - { name: ITC, ats: rippling, token: itc-jobs, industry: other, enabled: true }
+  - { name: Progressive Cleaning, ats: smartrecruiters, token: ProgressiveCleaning, industry: other, enabled: true }
+  - { name: "super{set} Hive Community", ats: greenhouse, token: superset, industry: other, enabled: true }
+
 # Companies whose career sites have no public JSON feed (Google, Apple, Meta,
 # Microsoft, Citadel, ...) are out of scope until one is found.
 # Do not scrape HTML.
