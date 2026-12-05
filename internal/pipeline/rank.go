@@ -158,6 +158,12 @@ const (
 	// run; later rankings embed the next ones. Each posting is embedded once
 	// for everyone.
 	maxExcerptsPerRank = embedChunk
+	// excerptBatch is how many excerpts go in one embeddings request.
+	excerptBatch = 32
+	// excerptBudget is the most a ranking with a deadline spends embedding
+	// excerpts (and never more than a third of the time left). On a CPU the
+	// full 256 take about a minute, more than a first profile save waits.
+	excerptBudget = 15 * time.Second
 )
 
 // excerptKey names excerpt vectors apart from facts vectors: a posting's
@@ -244,20 +250,36 @@ func (e *Embedder) excerptVectors(ctx context.Context, pool *pgxpool.Pool, prof 
 	if len(todo) == 0 {
 		return vecs, pv, nil
 	}
-	texts := make([]string, len(todo))
-	for i, d := range todo {
-		texts[i] = e.DocPrefix + ExcerptText(d.Title, d.Body)
+	// Embedded and saved a batch at a time. With a deadline (a first
+	// profile save waits for its matches) only part of it is spent here, so
+	// the rest of the ranking still has time; later rankings embed the rest.
+	stop := time.Time{}
+	if dl, ok := ctx.Deadline(); ok {
+		stop = time.Now().Add(min(excerptBudget, time.Until(dl)/3))
 	}
-	got, err := e.Client.Embed(ctx, texts)
-	if err != nil {
-		return vecs, pv, fmt.Errorf("embed postings: %w", err)
+	for start := 0; start < len(todo); start += excerptBatch {
+		if !stop.IsZero() && start > 0 && time.Now().After(stop) {
+			break
+		}
+		part := todo[start:min(start+excerptBatch, len(todo))]
+		texts := make([]string, len(part))
+		for i, d := range part {
+			texts[i] = e.DocPrefix + ExcerptText(d.Title, d.Body)
+		}
+		got, err := e.Client.Embed(ctx, texts)
+		if err != nil {
+			return vecs, pv, fmt.Errorf("embed postings: %w", err)
+		}
+		batch := make(map[int64][]float32, len(part))
+		for i, d := range part {
+			batch[d.ID] = got[i]
+			vecs[d.ID] = got[i]
+		}
+		if err := store.SaveJobEmbeddings(ctx, pool, e.excerptKey(), batch); err != nil {
+			return vecs, pv, err
+		}
 	}
-	batch := make(map[int64][]float32, len(todo))
-	for i, d := range todo {
-		batch[d.ID] = got[i]
-		vecs[d.ID] = got[i]
-	}
-	return vecs, pv, store.SaveJobEmbeddings(ctx, pool, e.excerptKey(), batch)
+	return vecs, pv, nil
 }
 
 // Blend weights. Each signal is standardized over the user's candidates
