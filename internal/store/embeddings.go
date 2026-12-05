@@ -151,6 +151,35 @@ func ScoredVectors(ctx context.Context, pool *pgxpool.Pool, userID int64, keys [
 	return out, rows.Err()
 }
 
+// QuickGradedVectors returns the user's quick grades under scoreKey (see
+// scoring.QuickGrade) of jobs that have an embedding from this model and
+// no full score among skip, with those embeddings: the limit most recent.
+// A quick grade agrees with the full score less closely, but there are
+// many more of them, made across the queue rather than its top.
+func QuickGradedVectors(ctx context.Context, pool *pgxpool.Pool, userID int64, scoreKey, model string, limit int) ([]ScoredVector, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT q.score, e.embedding
+		FROM quick_grades q JOIN job_embeddings e ON e.job_id = q.job_id AND e.model = $3
+		WHERE q.user_id = $1 AND q.score_key = $2
+		  AND NOT EXISTS (SELECT 1 FROM analyses a WHERE a.job_id = q.job_id AND a.user_id = $1 AND a.kind = 'score' AND a.fit_score IS NOT NULL)
+		  AND NOT EXISTS (SELECT 1 FROM applications ap WHERE ap.job_id = q.job_id AND ap.user_id = $1 AND ap.status = 'not_interested')
+		ORDER BY q.created_at DESC LIMIT $4`, userID, scoreKey, model, limit)
+	if err != nil {
+		return nil, fmt.Errorf("load quick-graded vectors: %w", err)
+	}
+	defer rows.Close()
+	var out []ScoredVector
+	for rows.Next() {
+		var score int
+		var v []float32
+		if err := rows.Scan(&score, &v); err != nil {
+			return nil, err
+		}
+		out = append(out, ScoredVector{Score: float64(score), Vector: v})
+	}
+	return out, rows.Err()
+}
+
 // ProfileEmbedding returns the stored embedding of this exact profile text
 // from this model, or nil.
 func ProfileEmbedding(ctx context.Context, pool *pgxpool.Pool, userID int64, profileHash, model string) ([]float32, error) {

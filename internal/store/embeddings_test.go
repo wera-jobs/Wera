@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"sort"
 	"testing"
 
 	"wera/internal/config"
@@ -119,5 +120,54 @@ func TestScoredVectors(t *testing.T) {
 	var reason *string
 	if err := pool.QueryRow(ctx, `SELECT dismiss_reason FROM applications WHERE user_id = $1 AND job_id = $2`, me.ID, ids[1]).Scan(&reason); err != nil || reason != nil {
 		t.Errorf("reason after saving: %v, %v", reason, err)
+	}
+}
+
+// Quick grades teach the ranker too, except for jobs with a full score or
+// that the user passed on (#371).
+func TestQuickGradedVectors(t *testing.T) {
+	pool := testutil.Pool(t)
+	ctx := context.Background()
+	model := testutil.Unique("embed")
+	companyID, _ := testutil.Company(t, pool, "hospitals")
+	jobs := make([]testutil.Job, 4)
+	for i := range jobs {
+		jobs[i] = testutil.Job{Title: testutil.Unique("Registered Nurse"), Location: "Seattle, WA", Description: "Care."}
+	}
+	ids := testutil.Jobs(t, pool, companyID, jobs...)
+	me := testutil.User(t, pool, false)
+	t.Cleanup(func() {
+		pool.Exec(context.Background(), `DELETE FROM quick_grades WHERE user_id = $1`, me.ID)
+		pool.Exec(context.Background(), `DELETE FROM analyses WHERE user_id = $1`, me.ID)
+		pool.Exec(context.Background(), `DELETE FROM applications WHERE user_id = $1`, me.ID)
+		pool.Exec(context.Background(), `DELETE FROM job_embeddings WHERE model = $1`, model)
+	})
+	if err := store.SaveJobEmbeddings(ctx, pool, model, map[int64][]float32{ids[0]: {1, 0}, ids[1]: {0, 1}, ids[2]: {1, 1}, ids[3]: {2, 2}}); err != nil {
+		t.Fatal(err)
+	}
+	for i, g := range []int{82, 15, 60, 40} {
+		if _, err := pool.Exec(ctx, `INSERT INTO quick_grades (user_id, job_id, score_key, score) VALUES ($1, $2, 'key', $3)`, me.ID, ids[i], g); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pool.Exec(ctx, `INSERT INTO quick_grades (user_id, job_id, score_key, score) VALUES ($1, $2, 'old-key', 99)`, me.ID, ids[3])
+	// A full score wins over the quick grade; a job passed on is the user's own call.
+	if _, err := pool.Exec(ctx, `INSERT INTO analyses (job_id, kind, model, profile_hash, fit_score, raw, user_id) VALUES ($1, 'score', 'test', 'key', 70, '{}', $2)`, ids[2], me.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO applications (user_id, job_id, status) VALUES ($1, $2, 'not_interested')`, me.ID, ids[3]); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.QuickGradedVectors(ctx, pool, me.ID, "key", model, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scores := make([]float64, 0, len(got))
+	for _, v := range got {
+		scores = append(scores, v.Score)
+	}
+	sort.Float64s(scores)
+	if len(scores) != 2 || scores[0] != 15 || scores[1] != 82 {
+		t.Fatalf("quick-graded vectors = %v, want the two graded jobs without a score or a pass (15, 82)", scores)
 	}
 }
