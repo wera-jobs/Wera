@@ -344,3 +344,92 @@ func RecentJobs(ctx context.Context, pool *pgxpool.Pool, limit int) ([]RecentJob
 	}
 	return out, nil
 }
+
+// WantedCompany is a company users added jobs from whose board Wera has
+// not found: what the board search goes on.
+type WantedCompany struct {
+	ID        int64      `json:"id"`
+	Name      string     `json:"name"`
+	URL       string     `json:"url"`
+	Title     string     `json:"title"`                // a job added from it, to recognise its board
+	WantedAt  time.Time  `json:"wanted_at"`            // first asked for
+	Jobs      int        `json:"jobs"`                 // jobs users added from it
+	CheckedAt *time.Time `json:"checked_at,omitempty"` // last looked for
+}
+
+// MarkWanted records that the company of an added job (a "manual" one) is
+// wanted and was just looked for, keeping who asked first.
+func MarkWanted(ctx context.Context, pool *pgxpool.Pool, userID, jobID int64, jobURL string) error {
+	_, err := pool.Exec(ctx, `
+		UPDATE companies c
+		SET wanted_at = COALESCE(c.wanted_at, now()),
+		    wanted_by = CASE WHEN c.wanted_at IS NULL THEN $1 ELSE c.wanted_by END,
+		    wanted_url = COALESCE(c.wanted_url, NULLIF($3, '')),
+		    board_checked_at = now()
+		FROM jobs j
+		WHERE j.id = $2 AND c.id = j.company_id AND c.ats = 'manual'`, userID, jobID, jobURL)
+	if err != nil {
+		return fmt.Errorf("mark wanted: %w", err)
+	}
+	return nil
+}
+
+// WantedCompanies lists wanted companies with no board yet, the least
+// recently looked for first; dueOnly keeps those not looked for since
+// before (now - every).
+func WantedCompanies(ctx context.Context, pool *pgxpool.Pool, limit int, dueOnly bool, every time.Duration) ([]WantedCompany, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT c.id, c.name, COALESCE(c.wanted_url, ''), COALESCE(t.title, ''), c.wanted_at, COALESCE(t.n, 0), c.board_checked_at
+		FROM companies c
+		LEFT JOIN LATERAL (
+		  SELECT (array_agg(j.title ORDER BY j.first_seen_at DESC))[1] AS title, count(*)::int AS n
+		  FROM jobs j WHERE j.company_id = c.id AND j.source = 'manual'
+		) t ON true
+		WHERE c.ats = 'manual' AND c.wanted_at IS NOT NULL
+		  AND (NOT $2 OR c.board_checked_at IS NULL OR c.board_checked_at < now() - make_interval(secs => $3))
+		ORDER BY c.board_checked_at NULLS FIRST, c.wanted_at
+		LIMIT $1`, limit, dueOnly, every.Seconds())
+	if err != nil {
+		return nil, fmt.Errorf("wanted companies: %w", err)
+	}
+	defer rows.Close()
+	var out []WantedCompany
+	for rows.Next() {
+		var w WantedCompany
+		if err := rows.Scan(&w.ID, &w.Name, &w.URL, &w.Title, &w.WantedAt, &w.Jobs, &w.CheckedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, w)
+	}
+	return out, rows.Err()
+}
+
+// CheckedWanted records that a wanted company's board was looked for.
+func CheckedWanted(ctx context.Context, pool *pgxpool.Pool, companyID int64) error {
+	_, err := pool.Exec(ctx, `UPDATE companies SET board_checked_at = now() WHERE id = $1`, companyID)
+	return err
+}
+
+// WatchWantedBoard makes a wanted company the company of a board it was
+// found on, fetched every run from then on (as WatchAddedBoard does for
+// the board of an added job). When another company has the board already
+// the company is tracked under that name: it stops being wanted, and
+// false is returned.
+func WatchWantedBoard(ctx context.Context, pool *pgxpool.Pool, companyID int64, ats, token string) (bool, error) {
+	if _, err := pool.Exec(ctx, `
+		UPDATE companies c SET wanted_at = NULL, board_checked_at = now()
+		WHERE c.id = $1 AND EXISTS (SELECT 1 FROM companies k WHERE k.ats = $2 AND lower(k.token) = lower($3))`,
+		companyID, ats, token); err != nil {
+		return false, fmt.Errorf("watch wanted board: %w", err)
+	}
+	tag, err := pool.Exec(ctx, `
+		UPDATE companies c
+		SET ats = $2, token = $3, enabled = true, added_at = now(), added_by = c.wanted_by, board_checked_at = now()
+		WHERE c.id = $1 AND c.ats = 'manual'
+		  AND NOT EXISTS (SELECT 1 FROM companies k WHERE k.ats = $2 AND lower(k.token) = lower($3))`,
+		companyID, ats, token)
+	if err != nil {
+		return false, fmt.Errorf("watch wanted board: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
