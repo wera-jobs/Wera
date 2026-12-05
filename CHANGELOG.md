@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.45.0](https://github.com/wera-jobs/Wera/compare/wera-v0.44.0...wera-v0.45.0) (2026-12-05)
+
+
+### Features
+
+* **companies:** track 2,098 more companies ([10ffe12](https://github.com/wera-jobs/Wera/commit/10ffe1227dee32278272112fa2915ae8d4e057bf))
+* **companies:** track 2,098 more companies found from H1B filings and Common Crawl ([51849c0](https://github.com/wera-jobs/Wera/commit/51849c0c99ba49a3b99f2a60cecca1b3c3d05925)), closes [#370](https://github.com/wera-jobs/Wera/issues/370)
+* **companies:** track the company of every job a user adds ([f81cb4b](https://github.com/wera-jobs/Wera/commit/f81cb4b5bc093ad4951e8436ea5d80ab3c2138a2))
+* **companies:** track the company of every job a user adds ([b84e31a](https://github.com/wera-jobs/Wera/commit/b84e31a4235edd1bb8d72a1b013f722a698bce72))
+* **pipeline:** find a company's job board by its name ([e79a4b4](https://github.com/wera-jobs/Wera/commit/e79a4b44bd53bcc0690a06900d5683b57987293d))
+* **ranking:** learn each user's taste from quick grades too ([aaaa190](https://github.com/wera-jobs/Wera/commit/aaaa1905192859c8639eec965ddea5d8d2675ef3))
+* **ranking:** learn each user's taste from quick grades too ([3ab25ea](https://github.com/wera-jobs/Wera/commit/3ab25ea15a4886b0a83e27f74c5580681d1fb11d))
+* **store:** list quick-graded job vectors for learning ([5867bfc](https://github.com/wera-jobs/Wera/commit/5867bfc8c414d5d905457f96091f610089430b8e))
+
+
+### Refactoring
+
+* **sources:** share board-slug guessing with the API ([45fd8f2](https://github.com/wera-jobs/Wera/commit/45fd8f23205540fd6e6559a6849b86ee2dc4f041))
+
 ## [0.44.0](https://github.com/wera-jobs/Wera/compare/wera-v0.43.0...wera-v0.44.0) (2026-12-05)
 
 
