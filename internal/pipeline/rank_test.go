@@ -519,3 +519,59 @@ func TestExcerptText(t *testing.T) {
 		t.Errorf("length %d", len(got))
 	}
 }
+
+// TestNewUserGetsFirstScoresFirst: a user with no AI scores gets their
+// best match scored in a short first pass, then the rest; a user with
+// scores gets one pass.
+func TestNewUserGetsFirstScoresFirst(t *testing.T) {
+	pool := testutil.Pool(t)
+	ctx := context.Background()
+	coral, embedder := &fakeCoral{}, &fakeEmbed{}
+	csrv, esrv := httptest.NewServer(coral), httptest.NewServer(embedder)
+	t.Cleanup(csrv.Close)
+	t.Cleanup(esrv.Close)
+	env := testEnv(csrv.URL)
+	env.EmbedBaseURL, env.EmbedModel = esrv.URL, testutil.Unique("embed")
+	env.ScoresPerDay, env.ScoresPerRun, env.InactiveAfterDays = 3, 0, 7
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+
+	companyID, _ := testutil.Company(t, pool, "ai_ml")
+	testutil.Jobs(t, pool, companyID,
+		testutil.Job{Title: "Site Reliability Engineer, Zeta Cloud", Location: "Remote, US", Description: "Keep Go services healthy."},
+		testutil.Job{Title: "Platform Engineer, Zeta Cloud", Location: "Remote, US", Description: "Build the platform."},
+	)
+	u := testutil.User(t, pool, false)
+	prof := testutil.Profile(t, pool, u.ID, sreProfile+"\n"+testutil.Unique("note"), srePrefs)
+	t.Cleanup(func() {
+		pool.Exec(context.Background(), `DELETE FROM analyses WHERE profile_hash = $1`, prof.ProfileHash)
+		pool.Exec(context.Background(), `DELETE FROM job_embeddings WHERE model = $1`, env.EmbedModel)
+	})
+	if _, err := FilterUser(ctx, pool, testEngine(t), NewEmbedder(env, log), prof, nil); err != nil {
+		t.Fatalf("filter: %v", err)
+	}
+
+	defer func(n int) { firstPassJobs, firstPassDone = n, nil }(firstPassJobs)
+	firstPassJobs = 1
+	var first *ScoreStats
+	firstPassDone = func(st *ScoreStats) { first = st }
+
+	st, err := scoreFirstThenRest(ctx, pool, env, log, prof, 1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first == nil || first.Scored != 1 {
+		t.Fatalf("first pass: %+v", first)
+	}
+	if st.Scored < 2 || st.Scored > env.ScoresPerDay {
+		t.Errorf("both passes scored %d, want 2 to %d (the daily limit)", st.Scored, env.ScoresPerDay)
+	}
+
+	// Scored now: no first pass again.
+	first = nil
+	if _, err := scoreFirstThenRest(ctx, pool, env, log, prof, 1, nil); err != nil {
+		t.Fatal(err)
+	}
+	if first != nil {
+		t.Error("a user with scores got a first pass")
+	}
+}
