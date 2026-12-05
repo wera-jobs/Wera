@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.44.0](https://github.com/wera-jobs/Wera/compare/wera-v0.43.0...wera-v0.44.0) (2026-12-05)
+
+
+### Features
+
+* **admin:** alerts for the admin, sent to phones by Web Push and ntfy ([af6ac19](https://github.com/wera-jobs/Wera/commit/af6ac197fbd68b0e7b4b3d6384daff1f76a9bf74))
+* **admin:** authenticator codes for admins and no admin routes on the public API ([23f485a](https://github.com/wera-jobs/Wera/commit/23f485a6b1933243447cde4e600a763071a6fab9)), closes [#365](https://github.com/wera-jobs/Wera/issues/365)
+* **admin:** MFA, alerts to phones, admin routes off the public API, and Dec 4 fixes ([31c3a50](https://github.com/wera-jobs/Wera/commit/31c3a507e399338354cf5d586cbca0b8c8d87ffb))
+
+
+### Bug Fixes
+
+* **admin:** a wrong authenticator code is a 400, not a sign-out ([079c390](https://github.com/wera-jobs/Wera/commit/079c390312459da20e8fb37b2be6b9f9fe3ffdde))
+* **alerts:** the test alert opens the console's Alerts page ([5eabe61](https://github.com/wera-jobs/Wera/commit/5eabe61c47f261ef5a04a822b51e6c26fe6bda1a))
+* **live-test:** give the nightly run typst and migrate before serving ([e87c020](https://github.com/wera-jobs/Wera/commit/e87c020ac2b25f354730a513bca45d975cc63751)), closes [#364](https://github.com/wera-jobs/Wera/issues/364)
+* **scoring:** stop a user's background work when their account is deleted ([2dbafa6](https://github.com/wera-jobs/Wera/commit/2dbafa67e68827b8233409b150c44bb65d8674d7)), closes [#362](https://github.com/wera-jobs/Wera/issues/362)
+* **store:** adding a job the user had before reopens it instead of failing ([c8b830e](https://github.com/wera-jobs/Wera/commit/c8b830e15a141ba0bcbbe7291349db42dedfa467)), closes [#363](https://github.com/wera-jobs/Wera/issues/363)
+
 ## [0.43.0](https://github.com/wera-jobs/Wera/compare/wera-v0.42.0...wera-v0.43.0) (2026-12-03)
 
 
