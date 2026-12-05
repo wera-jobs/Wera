@@ -62,6 +62,18 @@ func (h *HTTP) GetJSON(ctx context.Context, url string, out any) error {
 // 304: the content behind the ETag has not changed.
 var ErrNotModified = errors.New("not modified")
 
+// ErrTransient marks a failure that may pass if tried again later: rate
+// limits, 5xx answers and network errors that outlasted the retries. The
+// fetcher tries such boards again at the end of its pass.
+var ErrTransient = errors.New("temporary failure")
+
+// transientError keeps the wrapped error's message and also matches
+// ErrTransient.
+type transientError struct{ error }
+
+func (e transientError) Unwrap() error      { return e.error }
+func (transientError) Is(target error) bool { return target == ErrTransient }
+
 // GetJSONIfChanged is GetJSON with a conditional request: when etag is
 // set it is sent as If-None-Match, and a 304 answer returns
 // ErrNotModified without a body. It returns the response's ETag.
@@ -138,7 +150,7 @@ func (h *HTTP) doJSON(ctx context.Context, method, url string, payload []byte, e
 						if d > maxRetryAfter {
 							// The board asked us to back off for a while: stop
 							// now and try again next run instead of waiting.
-							return "", fmt.Errorf("%w (retry after %s)", lastErr, d)
+							return "", transientError{fmt.Errorf("%w (retry after %s)", lastErr, d)}
 						}
 						if d > delay {
 							delay = d
@@ -162,7 +174,7 @@ func (h *HTTP) doJSON(ctx context.Context, method, url string, payload []byte, e
 		}
 		delay *= 2
 	}
-	return "", fmt.Errorf("giving up after %d attempts: %w", maxAttempts, lastErr)
+	return "", transientError{fmt.Errorf("giving up after %d attempts: %w", maxAttempts, lastErr)}
 }
 
 func truncate(b []byte, n int) string {
