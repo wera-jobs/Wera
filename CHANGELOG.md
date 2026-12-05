@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.46.1](https://github.com/wera-jobs/Wera/compare/wera-v0.46.0...wera-v0.46.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* a new user's first AI scores come in about a minute ([05a67f5](https://github.com/wera-jobs/Wera/commit/05a67f5dae547f75e409a4d5d220510c7987012a))
+* first profile save timed out embedding postings ([a0780d5](https://github.com/wera-jobs/Wera/commit/a0780d564a82be7ccb08281d6d00acdbc37708f1))
+* **match:** a new user's first AI scores come in about a minute ([3373693](https://github.com/wera-jobs/Wera/commit/337369316649675382df34401806ec313a8d7e61)), closes [#169](https://github.com/wera-jobs/Wera/issues/169)
+* **rank:** a first profile save no longer times out embedding postings ([f0af04e](https://github.com/wera-jobs/Wera/commit/f0af04e1054069034614cd3234f6f628c802de8e))
+
 ## [0.46.0](https://github.com/wera-jobs/Wera/compare/wera-v0.45.0...wera-v0.46.0) (2026-12-05)
 
 
