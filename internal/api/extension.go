@@ -439,6 +439,9 @@ func (s *Server) addJob(w http.ResponseWriter, r *http.Request) {
 		Salary      string `json:"salary"`
 		Industry    string `json:"industry"`
 		Posted      string `json:"posted"` // ISO date from the page's job data, optional
+		// ApplyURL is where the page's Apply button leads (often the
+		// company's own job board), a hint for finding its board (#369).
+		ApplyURL string `json:"apply_url"`
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		s.writeError(w, http.StatusBadRequest, "bad JSON body")
@@ -481,7 +484,11 @@ func (s *Server) addJob(w http.ResponseWriter, r *http.Request) {
 	}
 	if created {
 		// Scoring outlives the request on purpose.
-		s.background("added job", func() { s.afterAdd(user.ID, id, in.URL) })
+		applyURL := strings.TrimSpace(in.ApplyURL)
+		if len(applyURL) > 2000 {
+			applyURL = ""
+		}
+		s.background("added job", func() { s.afterAdd(user.ID, id, in.URL, applyURL) })
 	}
 	job, err := store.GetJob(r.Context(), s.Pool, user.ID, id)
 	if err != nil {
@@ -502,7 +509,7 @@ const addJobsPerHour = 30
 // afterAdd scores a just-added job for the user who added it, offers it
 // to everyone else (their own runs score it), and starts watching the job
 // board it came from. At most cap(addSlots) run at once; the rest wait.
-func (s *Server) afterAdd(userID, jobID int64, jobURL string) {
+func (s *Server) afterAdd(userID, jobID int64, jobURL, applyURL string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	ctx, done := s.forUser(ctx, userID)
@@ -524,16 +531,23 @@ func (s *Server) afterAdd(userID, jobID int64, jobURL string) {
 	if s.ShareJob != nil {
 		s.ShareJob(ctx, jobID, userID)
 	}
-	s.watchBoard(ctx, userID, jobID, jobURL)
+	s.watchBoard(ctx, userID, jobID, jobURL, applyURL)
 }
 
 // watchBoard adds the job board an added job came from to the companies
-// every run fetches, when the address is on a board Wera reads (Greenhouse,
-// Lever, Ashby, SmartRecruiters, Workday), no company has that board yet,
-// and the board answers with open jobs.
-func (s *Server) watchBoard(ctx context.Context, userID, jobID int64, jobURL string) {
+// every run fetches, when no company has that board yet and the board
+// answers with open jobs. A job from a board Wera reads names its board;
+// any other (LinkedIn, a careers page, typed in) has its board looked for
+// by the company's name and the page's apply link, and taken only when it
+// lists the job (#369). A company with no board found stays wanted: the
+// worker looks again weekly and the admin console lists it.
+func (s *Server) watchBoard(ctx context.Context, userID, jobID int64, jobURL, applyURL string) {
 	ats, token, ok := sources.BoardFromURL(jobURL)
-	if !ok || s.CheckBoard == nil {
+	if !ok {
+		s.findBoard(ctx, userID, jobID, jobURL, applyURL)
+		return
+	}
+	if s.CheckBoard == nil {
 		return
 	}
 	if can, err := store.CanWatchBoard(ctx, s.Pool, jobID, ats, token); err != nil || !can {
@@ -547,6 +561,36 @@ func (s *Server) watchBoard(ctx context.Context, userID, jobID int64, jobURL str
 		s.Log.Info("not watching an added job's board", "ats", ats, "token", token, "jobs", n, "err", err)
 		return
 	}
+	s.watch(ctx, userID, jobID, ats, token, n)
+}
+
+// findBoard looks for the board of an added job's company by name.
+func (s *Server) findBoard(ctx context.Context, userID, jobID int64, jobURL, applyURL string) {
+	if s.FindBoard == nil {
+		return
+	}
+	job, err := store.GetJob(ctx, s.Pool, userID, jobID)
+	if err != nil {
+		s.Log.Warn("reading an added job failed", "job_id", jobID, "err", err)
+		return
+	}
+	var hints []string
+	if applyURL != "" {
+		hints = append(hints, applyURL)
+	}
+	ats, token, n, found := s.FindBoard(ctx, job.Company, job.Title, hints)
+	if found {
+		if can, err := store.CanWatchBoard(ctx, s.Pool, jobID, ats, token); err == nil && can {
+			s.watch(ctx, userID, jobID, ats, token, n)
+			return
+		}
+	}
+	if err := store.MarkWanted(ctx, s.Pool, userID, jobID, jobURL); err != nil {
+		s.Log.Warn("noting a wanted company failed", "job_id", jobID, "err", err)
+	}
+}
+
+func (s *Server) watch(ctx context.Context, userID, jobID int64, ats, token string, n int) {
 	name, added, err := store.WatchAddedBoard(ctx, s.Pool, userID, jobID, ats, token)
 	if err != nil {
 		s.Log.Error("watching an added job's board failed", "job_id", jobID, "err", err)
@@ -692,4 +736,19 @@ func (s *Server) jobHistory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.writeJSON(w, http.StatusOK, map[string]any{"applications": list})
+}
+
+// adminWantedCompanies is GET /api/admin/companies/wanted: companies users
+// added jobs from whose job board Wera has not found (looked for weekly),
+// for a person to add to companies.yaml by hand.
+func (s *Server) adminWantedCompanies(w http.ResponseWriter, r *http.Request) {
+	list, err := store.WantedCompanies(r.Context(), s.Pool, 500, false, 0)
+	if err != nil {
+		s.writeError(w, http.StatusInternalServerError, "query failed")
+		return
+	}
+	if list == nil {
+		list = []store.WantedCompany{}
+	}
+	s.writeJSON(w, http.StatusOK, map[string]any{"companies": list})
 }

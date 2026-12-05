@@ -156,6 +156,10 @@ func runServe(ctx context.Context, args []string) error {
 			}
 			log.Info("shared an added job", "job_id", jobID, "offered", offered, "suited", suited)
 		},
+		FindBoard: func(ctx context.Context, company, title string, hints []string) (string, string, int, bool) {
+			b, ok := pipeline.FindBoard(ctx, boards, company, title, hints)
+			return b.ATS, b.Token, b.Jobs, ok
+		},
 		CheckBoard: func(ctx context.Context, ats, token string) (int, error) {
 			return pipeline.CheckBoard(ctx, boards, ats, token)
 		},

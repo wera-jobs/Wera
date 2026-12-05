@@ -93,6 +93,9 @@ type Server struct {
 	// CheckBoard lists a job board once and returns its open job count,
 	// before a board found through an added job is watched.
 	CheckBoard func(ctx context.Context, ats, token string) (int, error)
+	// FindBoard looks for a company's board by its name and the links its
+	// page gave, recognised by the added job's title (#369).
+	FindBoard func(ctx context.Context, company, title string, hints []string) (ats, token string, jobs int, ok bool)
 
 	signupLimit   *auth.Limiter
 	loginLimit    *auth.Limiter
@@ -391,6 +394,7 @@ func (s *Server) Handler() http.Handler {
 				r.Get("/usage", s.usage)
 				r.Get("/traffic", s.adminTraffic)
 				r.Get("/companies", s.companies)
+				r.Get("/companies/wanted", s.adminWantedCompanies)
 				r.Get("/content", s.adminContent)
 				r.Put("/content/{kind}/{id}/status", s.setContentStatus)
 				r.Delete("/content/{kind}/{id}", s.deleteContent)
