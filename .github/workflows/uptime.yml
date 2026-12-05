@@ -1,0 +1,59 @@
+# Checks the public site and API every 10 minutes from GitHub's runners,
+# outside the home network. A check that fails twice, 20 s apart, opens an issue
+# labelled "outage" (GitHub emails watchers about new issues); the first
+# good check after that comments and closes it.
+name: Uptime
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the site and API
+        id: check
+        run: |
+          failed=""
+          probe() {
+            local name=$1 url=$2 want=$3 body
+            for _ in 1 2; do
+              if body=$(curl -fsS -m 20 -L "$url" 2>&1) && grep -q "$want" <<<"$body"; then
+                echo "ok: $name"
+                return 0
+              fi
+              sleep 20
+            done
+            echo "::warning::$name is down: $url"
+            failed="$failed $name"
+          }
+          probe "API" "https://api.wera-jobs.com/healthz" '"status":"ok"'
+          probe "Site" "https://www.wera-jobs.com/" "<html"
+          echo "failed=${failed# }" >> "$GITHUB_OUTPUT"
+      - name: Open or close the outage issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FAILED: ${{ steps.check.outputs.failed }}
+        run: |
+          gh label create outage --color B60205 --description "Opened by the uptime check" 2>/dev/null || true
+          open=$(gh issue list --label outage --state open --json number -q '.[0].number')
+          now=$(date -u +"%Y-%m-%d %H:%M UTC")
+          if [ -n "$FAILED" ]; then
+            if [ -z "$open" ]; then
+              gh issue create --label outage --title "Outage: $FAILED down" \
+                --body "The uptime check found $FAILED down at $now (two tries, 20 s apart). Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "Back up at $now."
+          fi
