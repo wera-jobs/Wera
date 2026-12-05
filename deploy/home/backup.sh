@@ -46,6 +46,7 @@ dump() {
 	docker exec wera-postgres pg_dump -U wera -d wera | gzip >"$file.part"
 	gzip -t "$file.part"
 	mv "$file.part" "$file"
+	last_file=$file
 	echo "Saved $file ($(du -h "$file" | cut -f1))"
 }
 
@@ -87,11 +88,25 @@ offsite() {
 	echo "Copied backups to $BACKUP_S3_URI"
 }
 
+# record tells the API about the backup, for the admin's backup alert
+# (wera-admin#82). A failure here never fails the backup.
+record() {
+	local name bytes offsite=false
+	name=$(basename "$last_file")
+	bytes=$(stat -c %s "$last_file")
+	[[ -n ${BACKUP_S3_URI:-} ]] && offsite=true
+	[[ $name =~ ^[A-Za-z0-9._-]+$ ]] || return 0
+	docker exec wera-postgres psql -U wera -d wera -qc \
+		"INSERT INTO backup_runs (file, bytes, offsite) VALUES ('$name', $bytes, $offsite)" >/dev/null ||
+		echo "Could not record the backup in the database (it is saved)" >&2
+}
+
 case "${1:-}" in
 --daily)
 	dump daily
 	rotate
 	offsite
+	record
 	;;
 --prune)
 	rotate
@@ -104,5 +119,6 @@ case "${1:-}" in
 	dump "pre-$1"
 	rotate
 	offsite
+	record
 	;;
 esac

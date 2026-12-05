@@ -356,19 +356,26 @@ func AddManualJob(ctx context.Context, pool *pgxpool.Pool, userID int64, in Manu
 	// posting unchanged keeps its facts, embedding and scores.
 	contentHash := normalize.ContentHash(in.Title, in.Location, in.Description)
 	var jobID int64
+	var inserted bool
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO jobs (company_id, source, ext_id, title, location_raw, is_remote, url, department,
 		                  description, content_hash, added_by, posted_at,
 		                  pay_min, pay_max, pay_currency, pay_period, pay_checked)
 		VALUES ($1, 'manual', $2, $3, NULLIF($4, ''), $5, $6, NULLIF($7, ''), $8, $9, $10, $11, $12, $13, $14, $15, true)
-		RETURNING id`, append([]any{companyID, extID, in.Title, in.Location, in.Remote, in.URL, in.Department,
-		in.Description, contentHash, userID, in.PostedAt}, payValuesFor(in.Salary, in.Description)...)...).Scan(&jobID); err != nil {
+		ON CONFLICT (source, ext_id) DO UPDATE
+		SET closed_at = NULL, last_seen_at = now(),
+		    changed_at = CASE WHEN jobs.closed_at IS NOT NULL THEN now() ELSE jobs.changed_at END
+		RETURNING id, (xmax = 0)`, append([]any{companyID, extID, in.Title, in.Location, in.Remote, in.URL, in.Department,
+		in.Description, contentHash, userID, in.PostedAt}, payValuesFor(in.Salary, in.Description)...)...).Scan(&jobID, &inserted); err != nil {
 		return 0, false, fmt.Errorf("insert job: %w", err)
 	}
-	if _, err := linkAddedJob(ctx, tx, userID, jobID); err != nil {
+	// The user's own earlier copy (closed, or a save racing this one) is
+	// reopened rather than refused (#363).
+	linked, err := linkAddedJob(ctx, tx, userID, jobID)
+	if err != nil {
 		return 0, false, err
 	}
-	return jobID, true, tx.Commit(ctx)
+	return jobID, inserted || linked, tx.Commit(ctx)
 }
 
 // linkAddedJob gives the user a job they added on purpose: never

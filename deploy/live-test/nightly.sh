@@ -12,8 +12,11 @@
 # 4. Records the night in the live database through the running API
 #    container (wera live-test import), for the admin app's Autofill quality.
 set -euo pipefail
-# Cron's PATH is short: Go lives in /usr/local/go.
-export PATH=/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin:$PATH
+# Cron's PATH is short: Go lives in /usr/local/go, typst (the API's PDF
+# renderer) in ~/.local/bin. Without typst every cover letter PDF is a 503
+# and attaching one is never tested (#364).
+export PATH=/usr/local/go/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH
+command -v typst >/dev/null || { echo "typst is not installed: the API could not make PDFs" >&2; exit 1; }
 
 work=${LIVE_TEST_DIR:-$HOME/wera-live-test}
 account_env=${ACCOUNT_ENV:-$HOME/.config/wera/live-test.env} # WERA_EMAIL=... WERA_PASSWORD=... (a test account on wera_dev)
@@ -40,6 +43,8 @@ update git@github.com:wera-jobs/wera-extension.git "$work/wera-extension"
 
 # The API on wera_dev. The database URL is given explicitly: cmd/wera would otherwise read the live one from .env.
 password=$(grep -E '^POSTGRES_PASSWORD=' "$repo/.env" | cut -d= -f2-)
+# The schema first: the API must never serve a night on the old one (#364).
+(cd "$repo" && DATABASE_URL="postgres://wera:${password}@localhost:5433/wera_dev?sslmode=disable" "$work/wera-api" migrate >/dev/null)
 (
 	cd "$repo"
 	DATABASE_URL="postgres://wera:${password}@localhost:5433/wera_dev?sslmode=disable" HTTP_ADDR=127.0.0.1:$port \
@@ -48,7 +53,6 @@ password=$(grep -E '^POSTGRES_PASSWORD=' "$repo/.env" | cut -d= -f2-)
 api=$!
 trap 'kill $api 2>/dev/null || true' EXIT
 for _ in $(seq 1 60); do curl -sf "http://127.0.0.1:$port/healthz" >/dev/null && break; sleep 1; done
-(cd "$repo" && DATABASE_URL="postgres://wera:${password}@localhost:5433/wera_dev?sslmode=disable" "$work/wera-api" migrate >/dev/null)
 
 night="$work/night-$(date +%F).json"
 out="$work/out-$(date +%F)"

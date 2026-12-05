@@ -24,6 +24,7 @@ const usersUsage = `usage:
   wera users create --email E [--name N] [--admin]   prints a generated password
   wera users passwd --email E                       prints a new generated password
   wera users admin --email E [--revoke]
+  wera users mfa-reset --email E                    removes their authenticator (a lost phone)
   wera users update --email E [--new-email X] [--name N]
   wera users import-profile --email E --file profile/E.md
   wera users export-profile --email E [--file profile/E.md]   stdout without --file
@@ -116,6 +117,17 @@ func runUsers(ctx context.Context, args []string) error {
 			return fmt.Errorf("no user with email %s", norm)
 		}
 		fmt.Printf("%s admin=%v\n", norm, !*revoke)
+	case "mfa-reset":
+		u, err := store.UserByEmail(ctx, pool, norm)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("no user with email %s", norm)
+		} else if err != nil {
+			return err
+		}
+		if err := store.ResetTOTP(ctx, pool, u.ID); err != nil {
+			return err
+		}
+		fmt.Printf("%s: authenticator removed; they set up a new one at their next admin sign-in\n", u.Email)
 	case "update":
 		u, err := store.UserByEmail(ctx, pool, norm)
 		if errors.Is(err, pgx.ErrNoRows) {

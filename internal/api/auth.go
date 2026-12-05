@@ -101,6 +101,9 @@ func (s *Server) requireAdmin(next http.Handler) http.Handler {
 			s.writeError(w, http.StatusForbidden, "admins only")
 			return
 		}
+		if !s.adminMFAOK(w, r) {
+			return
+		}
 		next.ServeHTTP(w, r)
 	})
 }

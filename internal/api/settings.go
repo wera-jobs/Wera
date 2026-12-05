@@ -88,12 +88,13 @@ func (s *Server) deleteAccount(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusUnauthorized, "password is wrong")
 		return
 	}
+	stopped := s.stopUserWork(user.ID)
 	if err := store.DeleteUser(r.Context(), s.Pool, user.ID); err != nil {
 		s.Log.Error("delete account failed", "user_id", user.ID, "err", err)
 		s.writeError(w, http.StatusInternalServerError, "could not delete the account")
 		return
 	}
-	s.Log.Info("account deleted", "user_id", user.ID)
+	s.Log.Info("account deleted", "user_id", user.ID, "background_stopped", stopped)
 	s.clearSessionCookie(w)
 	w.WriteHeader(http.StatusNoContent)
 }
