@@ -86,6 +86,16 @@ func AddRequestCounts(ctx context.Context, pool *pgxpool.Pool, counts []RequestC
 			  total_ms = api_requests_daily.total_ms + EXCLUDED.total_ms`,
 			c.Day.Format("2006-01-02"), c.Route, c.Method, c.Requests, c.Errors4xx, c.Errors5xx, c.TotalMS)
 	}
+	// The minute totals feed the error-rate alert.
+	var reqs, errs int64
+	for _, c := range counts {
+		reqs += c.Requests
+		errs += c.Errors5xx
+	}
+	batch.Queue(`
+		INSERT INTO api_minutes (minute, requests, errors_5xx) VALUES (date_trunc('minute', now()), $1, $2)
+		ON CONFLICT (minute) DO UPDATE SET requests = api_minutes.requests + EXCLUDED.requests,
+		  errors_5xx = api_minutes.errors_5xx + EXCLUDED.errors_5xx`, reqs, errs)
 	return pool.SendBatch(ctx, batch).Close()
 }
 

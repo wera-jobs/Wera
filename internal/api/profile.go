@@ -250,7 +250,7 @@ func (s *Server) putProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.MatchUser != nil {
 		// Matching outlives the request on purpose.
-		s.background("match user", func() { s.MatchUser(context.Background(), user.ID) })
+		s.matchInBackground(user.ID)
 	}
 	s.getProfile(w, r)
 }
@@ -474,7 +474,7 @@ func (s *Server) addProfileSkill(w http.ResponseWriter, r *http.Request) {
 	// The rest of the user's jobs are scored again in the background, after
 	// the one asked for (the match takes the same per-user lock).
 	if added && s.MatchUser != nil {
-		s.background("match user", func() { s.MatchUser(context.Background(), user.ID) })
+		s.matchInBackground(user.ID)
 	}
 	s.writeJSON(w, http.StatusOK, out)
 }

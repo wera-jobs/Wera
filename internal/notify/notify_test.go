@@ -43,7 +43,12 @@ func TestDeliverRetriesThenGivesUp(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { pool.Exec(ctx, `DELETE FROM email_outbox WHERE id = $1`, id) })
-	due := func() { pool.Exec(ctx, `UPDATE email_outbox SET next_attempt_at = now() WHERE id = $1`, id) }
+	// Only this message is due: mail other tests left queued in the shared
+	// database would otherwise fill Deliver's batch and leave it unsent.
+	due := func() {
+		pool.Exec(ctx, `UPDATE email_outbox SET next_attempt_at = now() + interval '1 day' WHERE id <> $1 AND status = 'queued'`, id)
+		pool.Exec(ctx, `UPDATE email_outbox SET next_attempt_at = now() WHERE id = $1`, id)
+	}
 
 	for attempt := 1; attempt <= store.MaxEmailAttempts; attempt++ {
 		due()
