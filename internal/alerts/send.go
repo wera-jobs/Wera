@@ -36,19 +36,26 @@ func SenderFromEnv(pool *pgxpool.Pool, log *slog.Logger) (*Sender, error) {
 		NtfyAuth: strings.TrimSpace(os.Getenv("NTFY_TOKEN")),
 		AdminURL: strings.TrimRight(strings.TrimSpace(os.Getenv("ADMIN_URL")), "/"),
 	}
-	pub, priv := os.Getenv("VAPID_PUBLIC_KEY"), os.Getenv("VAPID_PRIVATE_KEY")
-	if pub != "" || priv != "" {
-		subject := strings.TrimSpace(os.Getenv("VAPID_SUBJECT"))
-		if subject == "" {
-			subject = "https://www.wera-jobs.com"
-		}
-		v, err := ParseVAPID(pub, priv, subject)
-		if err != nil {
-			return nil, err
-		}
-		s.VAPID = v
+	v, err := VAPIDFromEnv()
+	if err != nil {
+		return nil, err
 	}
+	s.VAPID = v
 	return s, nil
+}
+
+// VAPIDFromEnv reads VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT:
+// nil when no keys are set.
+func VAPIDFromEnv() (*VAPID, error) {
+	pub, priv := os.Getenv("VAPID_PUBLIC_KEY"), os.Getenv("VAPID_PRIVATE_KEY")
+	if pub == "" && priv == "" {
+		return nil, nil
+	}
+	subject := strings.TrimSpace(os.Getenv("VAPID_SUBJECT"))
+	if subject == "" {
+		subject = "https://www.wera-jobs.com"
+	}
+	return ParseVAPID(pub, priv, subject)
 }
 
 // Channels names the ways messages go out, for the console.
@@ -144,7 +151,7 @@ func (s *Sender) webPush(ctx context.Context, m Message, onlyUser int64) (int, e
 		}
 		err := s.VAPID.push(ctx, s.HTTP, sub, payload, urgency, time.Now())
 		switch {
-		case errors.Is(err, errGone):
+		case errors.Is(err, ErrGone):
 			_, _ = s.Pool.Exec(ctx, `DELETE FROM admin_push_subscriptions WHERE id = $1`, sub.ID)
 			s.Log.Info("push subscription expired; removed", "subscription", sub.ID)
 		case err != nil:

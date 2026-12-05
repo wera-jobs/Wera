@@ -171,8 +171,14 @@ type Subscription struct {
 	Device   string   `json:"device"`
 }
 
-// errGone means the browser dropped the subscription (404 or 410).
-var errGone = errors.New("subscription expired")
+// ErrGone means the browser dropped the subscription (404 or 410).
+var ErrGone = errors.New("subscription expired")
+
+// Push sends one encrypted message to a device (users' notices use it too).
+// It returns ErrGone when the browser dropped the subscription.
+func (v *VAPID) Push(ctx context.Context, c *http.Client, endpoint, p256dh, auth string, payload []byte, urgency string) error {
+	return v.push(ctx, c, Subscription{Endpoint: endpoint, P256dh: p256dh, Auth: auth}, payload, urgency, time.Now())
+}
 
 // push sends one encrypted message.
 func (v *VAPID) push(ctx context.Context, c *http.Client, sub Subscription, payload []byte, urgency string, now time.Time) error {
@@ -201,7 +207,7 @@ func (v *VAPID) push(ctx context.Context, c *http.Client, sub Subscription, payl
 	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
 	switch {
 	case res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusGone:
-		return errGone
+		return ErrGone
 	case res.StatusCode >= 300:
 		return fmt.Errorf("push service: %s", res.Status)
 	}
