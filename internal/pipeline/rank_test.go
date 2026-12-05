@@ -3,6 +3,7 @@ package pipeline
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -26,6 +27,7 @@ import (
 type fakeEmbed struct {
 	calls atomic.Int64
 	texts atomic.Int64
+	delay time.Duration // per text, like a CPU embedding server
 }
 
 func (f *fakeEmbed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -36,6 +38,7 @@ func (f *fakeEmbed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
+	time.Sleep(f.delay * time.Duration(len(req.Input)))
 	f.calls.Add(1)
 	f.texts.Add(int64(len(req.Input)))
 	type item struct {
@@ -454,6 +457,57 @@ func TestRankWithoutFacts(t *testing.T) {
 	}
 	if todo, _ := store.JobsToEmbed(ctx, pool, ids, e.jobKey()); len(todo) != 0 {
 		t.Errorf("no facts yet, so nothing to embed from facts: %d", len(todo))
+	}
+}
+
+// TestRankWithoutFactsUnderDeadline: a first profile save gives ranking a
+// deadline. A slow embeddings server must not use it all up: ranking
+// embeds what fits in its share of the time, keeps those, and finishes.
+func TestRankWithoutFactsUnderDeadline(t *testing.T) {
+	pool := testutil.Pool(t)
+	embedder := &fakeEmbed{delay: 15 * time.Millisecond}
+	esrv := httptest.NewServer(embedder)
+	t.Cleanup(esrv.Close)
+	model := testutil.Unique("embed")
+	e := &Embedder{Client: embed.New(esrv.URL, model, ""), Model: model, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	t.Cleanup(func() {
+		pool.Exec(context.Background(), `DELETE FROM job_embeddings WHERE model LIKE $1 || '%'`, model)
+	})
+	companyID, _ := testutil.Company(t, pool, "ai_ml")
+	jobs := make([]testutil.Job, 200)
+	for i := range jobs {
+		jobs[i] = testutil.Job{Title: fmt.Sprintf("Site Reliability Engineer %d", i), Location: "Remote, US", Description: "Keep Go services healthy."}
+	}
+	ids := testutil.Jobs(t, pool, companyID, jobs...)
+	u := testutil.User(t, pool, false)
+	prof := testutil.Profile(t, pool, u.ID, sreProfile+"\n"+testutil.Unique("note"), srePrefs)
+	for _, id := range ids {
+		if _, err := pool.Exec(context.Background(), `INSERT INTO user_jobs (user_id, job_id, content_hash, stage) VALUES ($1, $2, 'h', 'pending_score')`, u.ID, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// 200 excerpts take 3 s here, longer than the 2.5 s deadline; a third
+	// of it, under a second, goes to embedding.
+	ctx, cancel := context.WithTimeout(context.Background(), 2500*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	est, err := RankPending(ctx, pool, e, prof)
+	if err != nil {
+		t.Fatalf("ranking under a deadline failed after %v: %v", time.Since(start), err)
+	}
+	if len(est) != len(ids) {
+		t.Errorf("ranked %d of %d", len(est), len(ids))
+	}
+	vecs, _ := store.JobEmbeddings(context.Background(), pool, ids, e.excerptKey())
+	if len(vecs) == 0 || len(vecs) >= len(ids) {
+		t.Errorf("excerpts embedded under the deadline: %d of %d (want some, not all)", len(vecs), len(ids))
+	}
+	// Without a deadline the next ranking embeds the rest.
+	if _, err := RankPending(context.Background(), pool, e, prof); err != nil {
+		t.Fatal(err)
+	}
+	if vecs, _ := store.JobEmbeddings(context.Background(), pool, ids, e.excerptKey()); len(vecs) != len(ids) {
+		t.Errorf("after a ranking without a deadline: %d of %d embedded", len(vecs), len(ids))
 	}
 }
 
