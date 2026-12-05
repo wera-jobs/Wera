@@ -219,8 +219,60 @@ func (p *Pipeline) MatchUser(ctx context.Context, prof *store.Profile) (excluded
 		p.Log.Warn("not scoring: "+why, "user_id", prof.UserID)
 		return fst.Excluded, nil, nil
 	}
-	st, err = ScoreUser(ctx, p.Pool, p.Env, p.Log, prof, 0, nil, allowance, p.Metrics)
+	st, err = scoreFirstThenRest(ctx, p.Pool, p.Env, p.Log, prof, allowance, p.Metrics)
 	return fst.Excluded, st, err
+}
+
+// firstPassJobs is how many of a new user's best matches are scored before
+// the rest of their queue. The full pass reads facts for hundreds of
+// postings before its first score (about five minutes for a new account);
+// a few take about a minute, so Today shows AI scores while the rest come.
+var firstPassJobs = 10
+
+// firstPassTime bounds the first pass, which also keeps its ranking from
+// spending long embedding postings (see excerptBudget).
+const firstPassTime = 3 * time.Minute
+
+// firstPassDone is a test hook: called with the first pass's numbers.
+var firstPassDone func(*ScoreStats)
+
+// scoreFirstThenRest scores the user's queue within allowance. A user with
+// no AI scores yet gets their best few first (see firstPassJobs).
+func scoreFirstThenRest(ctx context.Context, pool *pgxpool.Pool, env *config.Env, log *slog.Logger, prof *store.Profile, allowance float64, m *metrics.Registry) (*ScoreStats, error) {
+	var scored bool
+	if err := pool.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM user_jobs uj JOIN analyses a ON a.id = uj.analysis_id
+		               WHERE uj.user_id = $1 AND a.kind = 'score')`, prof.UserID).Scan(&scored); err != nil {
+		return nil, err
+	}
+	if scored {
+		return ScoreUser(ctx, pool, env, log, prof, 0, nil, allowance, m)
+	}
+	fctx, cancel := context.WithTimeout(ctx, firstPassTime)
+	first, err := ScoreUser(fctx, pool, env, log, prof, firstPassJobs, nil, allowance, m)
+	cancel()
+	if first == nil {
+		// No AI configured, or it failed before scoring anything.
+		if err != nil && ctx.Err() == nil {
+			log.Warn("first scoring pass failed; scoring the whole queue", "user_id", prof.UserID, "err", err)
+			return ScoreUser(ctx, pool, env, log, prof, 0, nil, allowance, m)
+		}
+		return nil, err
+	}
+	if firstPassDone != nil {
+		firstPassDone(first)
+	}
+	if err != nil {
+		log.Warn("first scoring pass stopped early; scoring the rest", "user_id", prof.UserID, "err", err)
+	}
+	st := &ScoreStats{}
+	st.Add(first)
+	if left := allowance - first.CostUSD; left > 0 && ctx.Err() == nil {
+		rest, err := ScoreUser(ctx, pool, env, log, prof, 0, nil, left, m)
+		st.Add(rest)
+		return st, err
+	}
+	return st, ctx.Err()
 }
 
 // scoreNowLockWait is how long ScoreNow waits for a background match of
