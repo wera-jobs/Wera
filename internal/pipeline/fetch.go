@@ -57,7 +57,9 @@ type Fetcher struct {
 
 	// DetailBudget overrides detailBudget (zero keeps it).
 	DetailBudget time.Duration
-	detailUntil  time.Time // when this run stops requesting details
+	// RetryWaits overrides retryWaits (nil keeps it; tests use short ones).
+	RetryWaits  []time.Duration
+	detailUntil time.Time // when this run stops requesting details
 }
 
 // Run fetches every company in the list (all enabled ones when only is
@@ -97,6 +99,7 @@ func (f *Fetcher) Run(ctx context.Context, companies []config.Company, only stri
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(f.Env.FetchConcurrency)
 	now := time.Now()
+	var retry []config.Company
 	for _, c := range todo {
 
 		// Known maintenance window: skip without a request.
@@ -109,13 +112,18 @@ func (f *Fetcher) Run(ctx context.Context, companies []config.Company, only stri
 			}
 		}
 		g.Go(func() error {
-			f.fetchCompany(gctx, c, ids[c.Name], stats, &mu)
+			if f.fetchCompany(gctx, c, ids[c.Name], stats, &mu, false) {
+				mu.Lock()
+				retry = append(retry, c)
+				mu.Unlock()
+			}
 			return nil
 		})
 	}
 	if err := g.Wait(); err != nil {
 		return stats, err
 	}
+	f.retryTransient(ctx, retry, ids, stats, &mu)
 	if f.Metrics != nil {
 		f.Metrics.JobsNewTotal.Add(float64(stats.JobsNew))
 	}
@@ -146,8 +154,60 @@ const detailBudget = 45 * time.Minute
 // detailConcurrency is the parallel detail requests per company.
 const detailConcurrency = 4
 
+// retryWaits are the pauses before each pass over boards that failed for
+// a passing reason (rate limit, 5xx, network): a Wi-Fi or DNS drop on the
+// home server once failed 550 boards in ten minutes, and Workday refuses
+// many requests at random. The last pass records what still fails.
+var retryWaits = []time.Duration{2 * time.Minute, 8 * time.Minute}
+
+// retryConcurrency is the parallel fetches in a retry pass: few, since
+// these boards already struggled.
+const retryConcurrency = 2
+
+// retryTransient fetches the companies again after each of retryWaits,
+// until none fails transiently or the waits run out.
+func (f *Fetcher) retryTransient(ctx context.Context, retry []config.Company, ids map[string]int64, stats *FetchStats, mu *sync.Mutex) {
+	waits := retryWaits
+	if f.RetryWaits != nil {
+		waits = f.RetryWaits
+	}
+	for i, wait := range waits {
+		if len(retry) == 0 {
+			return
+		}
+		final := i == len(waits)-1
+		f.Log.Info("retrying boards that failed for a passing reason", "companies", len(retry), "in", wait.String(), "pass", i+1)
+		select {
+		case <-time.After(wait):
+		case <-ctx.Done():
+			// Out of time: record them as failed so the run reports them.
+			for _, c := range retry {
+				f.recordFailure(context.WithoutCancel(ctx), c, ids[c.Name], ctx.Err(), stats, mu)
+			}
+			return
+		}
+		var again []config.Company
+		g, gctx := errgroup.WithContext(ctx)
+		g.SetLimit(retryConcurrency)
+		for _, c := range retry {
+			g.Go(func() error {
+				if f.fetchCompany(gctx, c, ids[c.Name], stats, mu, final) {
+					mu.Lock()
+					again = append(again, c)
+					mu.Unlock()
+				}
+				return nil
+			})
+		}
+		_ = g.Wait()
+		retry = again
+	}
+}
+
 // fetchCompany fetches one company end to end and updates stats/log lines.
-func (f *Fetcher) fetchCompany(ctx context.Context, c config.Company, companyID int64, stats *FetchStats, mu *sync.Mutex) {
+// Unless final, a failure that may pass (sources.ErrTransient) is neither
+// recorded nor counted: it returns true and the caller tries again later.
+func (f *Fetcher) fetchCompany(ctx context.Context, c config.Company, companyID int64, stats *FetchStats, mu *sync.Mutex, final bool) (retry bool) {
 	src, err := sources.Get(f.Sources, c.ATS)
 	if err == nil {
 		var listed int
@@ -203,7 +263,17 @@ func (f *Fetcher) fetchCompany(ctx context.Context, c config.Company, companyID 
 		return
 	}
 
-	// Any failure here is recorded and never fails the run.
+	if !final && errors.Is(err, sources.ErrTransient) && ctx.Err() == nil {
+		f.Log.Info("fetch failed for now; retrying later", "company", c.Name, "ats", c.ATS, "err", err.Error())
+		return true
+	}
+	f.recordFailure(ctx, c, companyID, err, stats, mu)
+	return false
+}
+
+// recordFailure logs, counts and stores a failed fetch. Any failure here is
+// recorded and never fails the run.
+func (f *Fetcher) recordFailure(ctx context.Context, c config.Company, companyID int64, err error, stats *FetchStats, mu *sync.Mutex) {
 	f.Log.Warn("fetch failed", "company", c.Name, "ats", c.ATS, "err", err.Error())
 	if f.Metrics != nil {
 		f.Metrics.FetchTotal.WithLabelValues(c.Name, "error").Inc()

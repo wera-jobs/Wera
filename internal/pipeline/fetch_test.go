@@ -461,3 +461,54 @@ func TestFetchSavesPostingsWithBytesPostgresRefuses(t *testing.T) {
 		t.Errorf("%q %q", title, desc)
 	}
 }
+
+// flakyBoard fails with a transient error the first fails times, then
+// returns its jobs.
+type flakyBoard struct {
+	mu    sync.Mutex
+	fails int
+	calls int
+}
+
+func (b *flakyBoard) Name() string { return "flaky" }
+func (b *flakyBoard) Fetch(context.Context, string) ([]sources.RawJob, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.calls++
+	if b.calls <= b.fails {
+		return nil, fmt.Errorf("%w: lookup api.example.com: server misbehaving", sources.ErrTransient)
+	}
+	return []sources.RawJob{raw("x", "Data Engineer")}, nil
+}
+
+func TestFetchRetriesBoardsThatFailedForAPassingReason(t *testing.T) {
+	recovers := &flakyBoard{fails: 2}
+	stays := &flakyBoard{fails: 99}
+	f := newFetcher(t, map[string]sources.Source{"recovers": recovers, "stays": stays, "down": failingBoard{errors.New("boom")}})
+	f.RetryWaits = []time.Duration{time.Millisecond, time.Millisecond}
+	ctx := context.Background()
+	_, a := testutil.Company(t, f.Pool, "ai_ml")
+	_, b := testutil.Company(t, f.Pool, "ai_ml")
+	_, c := testutil.Company(t, f.Pool, "ai_ml")
+	st, err := f.Run(ctx, []config.Company{
+		{Name: a, ATS: "recovers", Token: a, Industry: "ai_ml"},
+		{Name: b, ATS: "stays", Token: b, Industry: "ai_ml"},
+		{Name: c, ATS: "down", Token: c, Industry: "ai_ml"},
+	}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.CompaniesOK != 1 || st.CompaniesFailed != 2 || st.JobsNew != 1 {
+		t.Errorf("stats: %+v", st)
+	}
+	if recovers.calls != 3 || stays.calls != 3 {
+		t.Errorf("calls: recovered board %d, failing board %d; want 3 each (first pass and two retries)", recovers.calls, stays.calls)
+	}
+	var ok bool
+	if err := f.Pool.QueryRow(ctx, `SELECT last_fetch_ok FROM companies WHERE name = $1`, a).Scan(&ok); err != nil || !ok {
+		t.Errorf("recovered board not recorded as ok: %v %v", ok, err)
+	}
+	if err := f.Pool.QueryRow(ctx, `SELECT last_fetch_ok FROM companies WHERE name = $1`, b).Scan(&ok); err != nil || ok {
+		t.Errorf("board that kept failing not recorded as failed: %v %v", ok, err)
+	}
+}
