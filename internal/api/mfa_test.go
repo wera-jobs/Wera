@@ -37,8 +37,8 @@ func TestAdminSecondFactor(t *testing.T) {
 	if code != 200 || json.Unmarshal([]byte(body), &setup) != nil || setup.Secret == "" || !strings.HasPrefix(setup.URI, "otpauth://totp/") {
 		t.Fatalf("setup: %d %s", code, body)
 	}
-	if code, _ := do(t, client, http.MethodPost, ts.URL+"/api/admin/mfa/enable", `{"code":"000000"}`); code != 401 {
-		t.Errorf("wrong code: want 401, got %d", code)
+	if code, _ := do(t, client, http.MethodPost, ts.URL+"/api/admin/mfa/enable", `{"code":"000000"}`); code != 400 {
+		t.Errorf("wrong code: want 400, got %d", code)
 	}
 	now := time.Now()
 	good, _ := auth.TOTPCode(setup.Secret, auth.TOTPStep(now))
@@ -54,8 +54,8 @@ func TestAdminSecondFactor(t *testing.T) {
 	if code, body := do(t, client, http.MethodGet, overview, ""); code != 403 || !strings.Contains(body, `"mfa":"verify"`) {
 		t.Errorf("new session: %d %s", code, body)
 	}
-	if code, _ := do(t, client, http.MethodPost, ts.URL+"/api/admin/mfa/verify", fmt.Sprintf(`{"code":%q}`, good)); code != 401 {
-		t.Errorf("a used code: want 401, got %d", code)
+	if code, _ := do(t, client, http.MethodPost, ts.URL+"/api/admin/mfa/verify", fmt.Sprintf(`{"code":%q}`, good)); code != 400 {
+		t.Errorf("a used code: want 400, got %d", code)
 	}
 	next, _ := auth.TOTPCode(setup.Secret, auth.TOTPStep(now)+1)
 	if code, _ := do(t, client, http.MethodPost, ts.URL+"/api/admin/mfa/verify", fmt.Sprintf(`{"code":%q}`, next)); code != 200 {

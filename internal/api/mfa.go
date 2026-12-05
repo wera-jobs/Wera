@@ -153,7 +153,7 @@ func (s *Server) adminMFACode(w http.ResponseWriter, r *http.Request, confirm bo
 	}
 	if !ok {
 		s.Log.Warn("admin code refused", "user_id", u.ID, "ip", s.clientIP(r))
-		s.writeError(w, http.StatusUnauthorized, "that code is not right; codes change every 30 seconds")
+		s.writeError(w, http.StatusBadRequest, "that code is not right; codes change every 30 seconds")
 		return
 	}
 	action := "mfa.verify"
