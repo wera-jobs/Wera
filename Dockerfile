@@ -14,7 +14,7 @@ RUN CGO_ENABLED=0 go build -trimpath \
       -ldflags="-s -w -X wera/internal/buildinfo.Version=${VERSION} -X wera/internal/buildinfo.Commit=${COMMIT}" \
       -o /out/wera ./cmd/wera
 
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk add --no-cache poppler-utils typst ca-certificates tzdata \
  && adduser -D -H -u 65532 nonroot
 WORKDIR /app
