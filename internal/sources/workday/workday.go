@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand"
 	"strings"
 	"time"
 
@@ -42,28 +43,53 @@ var throttle = sources.NewThrottle(4, 150*time.Millisecond)
 type Adapter struct {
 	http    *sources.HTTP
 	baseURL string // tests only: replaces https://<tenant>.<wdN>.myworkdayjobs.com
+	// tries and retryDelay: how often a refused request is tried and the
+	// first wait between tries (doubling). See call.
+	tries      int
+	retryDelay time.Duration
 }
 
-// New returns a Workday adapter using the shared HTTP client, with more
-// patient retries: Workday's edge refuses (429) a large share of requests
-// from server clients whatever their rate (wd3 refused 88% of companies in
-// a December 2026 run, at one request every 2 s as at 6 a second), and
-// each refusal is independent, so more tries get through.
+// New returns a Workday adapter using the shared HTTP client. Workday's
+// edge refuses (429) a large share of requests from server clients
+// whatever their rate (wd3 refused 88% of companies in a December 2026
+// run), and each refusal is independent, so a refused request is tried
+// again, patiently. The client itself makes one attempt per request: the
+// waits happen in call, outside the shared throttle, so a board waiting
+// out refusals never holds one of the few Workday slots. (Waiting inside
+// it, in 0.46, held the slots for up to half a minute a page and runs
+// took five hours or more instead of two and a half.)
 func New(h *sources.HTTP) *Adapter {
-	patient := *h
-	patient.MaxRetries = max(h.MaxRetries, workdayRetries)
-	if patient.BaseDelay < workdayRetryDelay {
-		patient.BaseDelay = workdayRetryDelay
-	}
-	return &Adapter{http: &patient}
+	once := *h
+	once.MaxRetries = 0
+	return &Adapter{http: &once, tries: workdayTries, retryDelay: workdayRetryDelay}
 }
 
 const (
-	// workdayRetries and workdayRetryDelay: 6 tries, waiting 1, 2, 4, 8
-	// and 16 s (plus jitter) between them.
-	workdayRetries    = 5
+	// workdayTries and workdayRetryDelay: 5 tries, waiting 1, 2, 4 and 8 s
+	// (plus jitter) between them, with no Workday slot held meanwhile.
+	workdayTries      = 5
 	workdayRetryDelay = time.Second
 )
+
+// call runs one Workday request under the shared throttle, trying a
+// request refused for a passing reason (429, 5xx, a dropped connection)
+// again after a wait spent outside the throttle.
+func (a *Adapter) call(ctx context.Context, do func() error) error {
+	delay := a.retryDelay
+	for try := 1; ; try++ {
+		err := throttle.Do(ctx, do)
+		if err == nil || try >= a.tries || !errors.Is(err, sources.ErrTransient) {
+			return err
+		}
+		wait := delay + time.Duration(rand.Int63n(int64(delay/2)+1)) //nolint:gosec // jitter, not security
+		select {
+		case <-time.After(wait):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		delay *= 2
+	}
+}
 
 // NewWithBaseURL is New with a fixed host (used by tests).
 func NewWithBaseURL(h *sources.HTTP, baseURL string) *Adapter {
@@ -155,7 +181,7 @@ func (a *Adapter) List(ctx context.Context, token string) ([]sources.RawJob, err
 	page := func(ctx context.Context, offset int) (searchResponse, error) {
 		var resp searchResponse
 		req := searchRequest{AppliedFacets: map[string]any{}, Limit: pageSize, Offset: offset}
-		err := throttle.Do(ctx, func() error {
+		err := a.call(ctx, func() error {
 			return a.http.PostJSON(ctx, a.apiBase(s)+"/jobs", req, &resp)
 		})
 		return resp, err
@@ -225,7 +251,7 @@ func (a *Adapter) ListNew(ctx context.Context, token string, known map[string]bo
 	for offset := 0; offset < maxListed; offset += pageSize {
 		var resp searchResponse
 		req := searchRequest{AppliedFacets: map[string]any{}, Limit: pageSize, Offset: offset}
-		if err := throttle.Do(ctx, func() error {
+		if err := a.call(ctx, func() error {
 			return a.http.PostJSON(ctx, a.apiBase(s)+"/jobs", req, &resp)
 		}); err != nil {
 			if len(jobs) > 0 && !errors.Is(err, sources.ErrUnavailable) {
@@ -280,7 +306,7 @@ func (a *Adapter) Detail(ctx context.Context, token string, j *sources.RawJob) e
 		return err
 	}
 	var resp detailResponse
-	if err := throttle.Do(ctx, func() error { return a.http.GetJSON(ctx, a.apiBase(s)+j.ExtID, &resp) }); err != nil {
+	if err := a.call(ctx, func() error { return a.http.GetJSON(ctx, a.apiBase(s)+j.ExtID, &resp) }); err != nil {
 		return err
 	}
 	info := resp.JobPostingInfo
