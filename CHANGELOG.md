@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.46.2](https://github.com/wera-jobs/Wera/compare/wera-v0.46.1...wera-v0.46.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **deps:** bump golang.org/x/crypto ([feea069](https://github.com/wera-jobs/Wera/commit/feea069556668c110cb938c4bf86a98679f11a97))
+* **deps:** bump golang.org/x/crypto from 0.59.0 to 0.60.0 in the go-modules group ([f55025f](https://github.com/wera-jobs/Wera/commit/f55025fbd89782f8da57ec3b895b0f137a17178d))
+* Workday retries no longer stall runs ([14d37e8](https://github.com/wera-jobs/Wera/commit/14d37e8dad046d40a5b2d51389e59a29eb182bc4))
+* **workday:** wait out refusals outside the shared throttle ([dcff811](https://github.com/wera-jobs/Wera/commit/dcff8117ba4299a1d74d1cc094c5d9c57f4a8a00))
+
 ## [0.46.1](https://github.com/wera-jobs/Wera/compare/wera-v0.46.0...wera-v0.46.1) (2026-12-05)
 
 
