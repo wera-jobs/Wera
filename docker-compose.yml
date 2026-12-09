@@ -265,7 +265,7 @@ services:
   # in .env says which one this is (see deploy/home).
   wera-tunnel:
     profiles: [public]
-    image: cloudflare/cloudflared:2026.11.2
+    image: cloudflare/cloudflared:2026.12.0
     container_name: wera-tunnel
     logging: *logging
     command: tunnel --no-autoupdate run
