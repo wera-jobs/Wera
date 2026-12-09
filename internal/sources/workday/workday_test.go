@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -217,5 +219,64 @@ func TestListReportsATruncatedBoard(t *testing.T) {
 	jobs, err := NewWithBaseURL(sources.NewHTTP("Wera/test"), srv.URL).List(context.Background(), "acme.wd5/Careers")
 	if !errors.Is(err, sources.ErrTruncatedList) || errors.Is(err, sources.ErrPartialList) || len(jobs) != maxSwept {
 		t.Fatalf("got %d jobs, %v; want %d and ErrTruncatedList", len(jobs), err, maxSwept)
+	}
+}
+
+// TestRefusedBoardsDoNotHoldTheSlots: boards waiting out 429s wait outside
+// the shared throttle, so a board that answers is fetched meanwhile (in
+// 0.46 the waits held all four Workday slots and runs took hours longer).
+// A refused request is tried again and gets through.
+func TestRefusedBoardsDoNotHoldTheSlots(t *testing.T) {
+	var flakyCalls atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasPrefix(r.URL.Path, "/wday/cxs/busy/"):
+			w.WriteHeader(http.StatusTooManyRequests)
+		case strings.HasPrefix(r.URL.Path, "/wday/cxs/flaky/") && flakyCalls.Add(1) <= 2:
+			w.WriteHeader(http.StatusTooManyRequests)
+		default:
+			var req searchRequest
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			if req.Offset > 0 {
+				w.Write([]byte(`{"total":0,"jobPostings":[]}`))
+				return
+			}
+			serve(t, w, "testdata/page0.json")
+		}
+	}))
+	t.Cleanup(srv.Close)
+	// Refused boards wait 2 s and more between tries: held inside the
+	// throttle, those waits would block an answering board for seconds.
+	a := New(sources.NewHTTP("Wera/test"))
+	a.baseURL, a.retryDelay = srv.URL, 2*time.Second
+
+	// More refused boards than there are Workday slots, all waiting.
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var wg sync.WaitGroup
+	for range 6 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _ = a.List(ctx, "busy.wd5/Careers")
+		}()
+	}
+	time.Sleep(100 * time.Millisecond)
+
+	start := time.Now()
+	jobs, err := a.List(context.Background(), "acme.wd5/Careers")
+	if err != nil || len(jobs) == 0 {
+		t.Fatalf("answering board: %d jobs, %v", len(jobs), err)
+	}
+	if d := time.Since(start); d > 1500*time.Millisecond {
+		t.Errorf("an answering board waited %v behind refused ones", d)
+	}
+
+	cancel()
+	wg.Wait()
+	flaky := New(sources.NewHTTP("Wera/test"))
+	flaky.baseURL, flaky.retryDelay = srv.URL, 10*time.Millisecond
+	if jobs, err := flaky.List(context.Background(), "flaky.wd5/Careers"); err != nil || len(jobs) == 0 {
+		t.Errorf("a board refused twice then answering: %d jobs, %v", len(jobs), err)
 	}
 }
