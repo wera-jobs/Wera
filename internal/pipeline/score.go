@@ -23,9 +23,6 @@ type FilterStats struct {
 	Pending  int
 }
 
-// FilterUser applies the rule engine with the user's preferences to every
-// open job they have no current outcome for, then ranks what is left (emb
-// may be nil: TF-IDF ranking only).
 // FilterUserWithoutRanking runs rule filtering, cached-analysis linking, and
 // known-facts exclusions without blocking on embedding ranking, so first
 // profile saves can return immediately and rank in the background (#390).
@@ -70,6 +67,7 @@ func FilterUserWithoutRanking(ctx context.Context, pool *pgxpool.Pool, eng *filt
 	return &FilterStats{Excluded: out.Excluded + byScore + byFacts, Pending: max(0, out.Pending-len(pendingCached)-byFacts)}, nil
 }
 
+// FilterUser runs FilterUserWithoutRanking followed by embedding-based ranking.
 func FilterUser(ctx context.Context, pool *pgxpool.Pool, eng *filter.Engine, emb *Embedder, prof *store.Profile, m *metrics.Registry) (*FilterStats, error) {
 	st, err := FilterUserWithoutRanking(ctx, pool, eng, prof, m)
 	if err != nil {

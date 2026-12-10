@@ -134,7 +134,7 @@ func nextScheduledPass(now time.Time) time.Time {
 	}
 	t := now.In(loc)
 	hours := []int{8, 12, 17}
-	for dayOffset := 0; dayOffset < 7; dayOffset++ {
+	for dayOffset := range 7 {
 		d := t.AddDate(0, 0, dayOffset)
 		if d.Weekday() == time.Saturday || d.Weekday() == time.Sunday {
 			continue

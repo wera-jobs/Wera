@@ -152,7 +152,7 @@ func runServe(ctx context.Context, args []string) error {
 			}
 			// Rank pending matches in the background so first profile save never waits 45s (#390).
 			go func(pr *store.Profile) {
-				rctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+				rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 60*time.Second)
 				defer cancel()
 				rt := time.Now()
 				if _, rerr := pipeline.RankPending(rctx, pool, pipeline.NewEmbedder(env, log), pr); rerr != nil {
