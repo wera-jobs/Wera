@@ -256,7 +256,17 @@ func (s *Server) countRequests(next http.Handler) http.Handler {
 		if rc := chi.RouteContext(r.Context()); rc != nil && rc.RoutePattern() != "" {
 			route = rc.RoutePattern()
 		}
-		s.requests.add(route, r.Method, ww.Status(), time.Since(start))
+		took := time.Since(start)
+		if s.Metrics != nil {
+			code := ww.Status()
+			if code == 0 {
+				code = http.StatusOK
+			}
+			cls := strconv.Itoa(code/100) + "xx"
+			s.Metrics.HTTPRequests.WithLabelValues(route, r.Method, cls).Inc()
+			s.Metrics.HTTPDuration.WithLabelValues(route, r.Method).Observe(took.Seconds())
+		}
+		s.requests.add(route, r.Method, ww.Status(), took)
 		s.requests.maybeFlush(s)
 	})
 }

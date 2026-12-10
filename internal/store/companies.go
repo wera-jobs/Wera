@@ -180,19 +180,96 @@ func AddedCompanies(ctx context.Context, pool *pgxpool.Pool) ([]config.Company, 
 }
 
 // UpdateFetchStatus records the outcome of one company's fetch in the
-// companies table.
+// companies table. A successful fetch clears any consecutive 404 counter or dead mark.
 func UpdateFetchStatus(ctx context.Context, pool *pgxpool.Pool, companyID int64, ok bool, errMsg string) error {
 	_, err := pool.Exec(ctx, `
 		UPDATE companies
 		SET last_fetch_at = now(),
 		    last_fetch_ok = $2,
 		    last_fetch_error = NULLIF($3, ''),
-		    last_ok_at = CASE WHEN $2 THEN now() ELSE last_ok_at END
+		    last_ok_at = CASE WHEN $2 THEN now() ELSE last_ok_at END,
+		    consecutive_404s = CASE WHEN $2 THEN 0 ELSE consecutive_404s END,
+		    dead_at = CASE WHEN $2 THEN NULL ELSE dead_at END
 		WHERE id = $1`, companyID, ok, errMsg)
 	if err != nil {
 		return fmt.Errorf("update fetch status for company %d: %w", companyID, err)
 	}
 	return nil
+}
+
+// RecordBoard404 increments a board's consecutive 404 counter. Once it hits
+// threshold (e.g. 3 runs in a row), the board is marked dead (dead_at = now())
+// and its open non-manual postings are closed so it stops failing every run (#398).
+func RecordBoard404(ctx context.Context, pool *pgxpool.Pool, companyID int64, errMsg string, threshold int) (dead bool, closed int64, err error) {
+	if threshold <= 0 {
+		threshold = 3
+	}
+	var count int
+	err = pool.QueryRow(ctx, `
+		UPDATE companies
+		SET last_fetch_at = now(),
+		    last_fetch_ok = false,
+		    last_fetch_error = NULLIF($2, ''),
+		    consecutive_404s = consecutive_404s + 1,
+		    dead_at = CASE WHEN consecutive_404s + 1 >= $3 THEN COALESCE(dead_at, now()) ELSE dead_at END
+		WHERE id = $1
+		RETURNING consecutive_404s, dead_at IS NOT NULL`, companyID, errMsg, threshold).Scan(&count, &dead)
+	if err != nil {
+		return false, 0, fmt.Errorf("record board 404 for company %d: %w", companyID, err)
+	}
+	if dead {
+		tag, cerr := pool.Exec(ctx, `
+			UPDATE jobs SET closed_at = now()
+			WHERE company_id = $1 AND closed_at IS NULL AND source <> 'manual'`, companyID)
+		if cerr != nil {
+			return true, 0, fmt.Errorf("close dead board jobs for company %d: %w", companyID, cerr)
+		}
+		closed = tag.RowsAffected()
+	}
+	return dead, closed, nil
+}
+
+// DeadCompanies returns the names of boards marked dead (consecutive 404s).
+func DeadCompanies(ctx context.Context, pool *pgxpool.Pool) (map[string]bool, error) {
+	rows, err := pool.Query(ctx, `SELECT name FROM companies WHERE dead_at IS NOT NULL`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		out[name] = true
+	}
+	return out, rows.Err()
+}
+
+// CloseStalePartialBoards closes open non-manual postings that have not been
+// seen since before on boards that have had no complete full sweep since before
+// (e.g. Workday boards whose full sweep repeatedly hits HTTP 429, #399).
+func CloseStalePartialBoards(ctx context.Context, pool *pgxpool.Pool, before time.Time) (boards, jobs int64, err error) {
+	err = pool.QueryRow(ctx, `
+		WITH stale_boards AS (
+		  SELECT c.id FROM companies c
+		  WHERE COALESCE(c.last_full_fetch_at, c.created_at) < $1
+		    AND EXISTS (
+		      SELECT 1 FROM jobs j
+		      WHERE j.company_id = c.id AND j.closed_at IS NULL AND j.source <> 'manual' AND j.last_seen_at < $1
+		    )
+		), closed AS (
+		  UPDATE jobs j SET closed_at = now()
+		  WHERE j.company_id IN (SELECT id FROM stale_boards)
+		    AND j.closed_at IS NULL AND j.source <> 'manual' AND j.last_seen_at < $1
+		  RETURNING 1
+		)
+		SELECT (SELECT count(*) FROM stale_boards), (SELECT count(*) FROM closed)`, before).Scan(&boards, &jobs)
+	if err != nil {
+		return 0, 0, fmt.Errorf("close stale partial boards: %w", err)
+	}
+	return boards, jobs, nil
 }
 
 // CloseUnreadBoards closes the open postings of boards not read

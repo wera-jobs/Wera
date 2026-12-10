@@ -72,7 +72,12 @@ func (f *Fetcher) Run(ctx context.Context, companies []config.Company, only stri
 		return nil, fmt.Errorf("sync companies: %w", err)
 	}
 
+	var dead map[string]bool
+	if only == "" {
+		dead, _ = store.DeadCompanies(ctx, f.Pool)
+	}
 	var todo []config.Company
+	skippedDead := 0
 	for _, c := range companies {
 		if only != "" {
 			if strings.EqualFold(c.Name, only) || c.Token == only {
@@ -80,9 +85,16 @@ func (f *Fetcher) Run(ctx context.Context, companies []config.Company, only stri
 			}
 			continue
 		}
+		if dead[c.Name] {
+			skippedDead++
+			continue
+		}
 		if c.IsEnabled() {
 			todo = append(todo, c)
 		}
+	}
+	if skippedDead > 0 {
+		f.Log.Info("skipping dead 404 boards", "companies", skippedDead)
 	}
 	if only != "" && len(todo) == 0 {
 		return nil, fmt.Errorf("company %q not found in companies.yaml", only)
@@ -271,15 +283,29 @@ func (f *Fetcher) fetchCompany(ctx context.Context, c config.Company, companyID 
 	return false
 }
 
+const deadBoard404Threshold = 3
+
 // recordFailure logs, counts and stores a failed fetch. Any failure here is
-// recorded and never fails the run.
+// recorded and never fails the run. Repeated 404s mark the board dead after
+// deadBoard404Threshold runs so known-dead tokens stop keeping runs 'partial' (#398).
 func (f *Fetcher) recordFailure(ctx context.Context, c config.Company, companyID int64, err error, stats *FetchStats, mu *sync.Mutex) {
+	if errors.Is(err, sources.ErrBoardNotFound) {
+		dead, closed, rerr := store.RecordBoard404(ctx, f.Pool, companyID, err.Error(), deadBoard404Threshold)
+		if rerr != nil {
+			f.Log.Error("recording board 404 failed", "company", c.Name, "err", rerr.Error())
+		} else if dead {
+			f.Log.Warn("board marked dead after repeated 404s", "company", c.Name, "ats", c.ATS, "closed_jobs", closed)
+			return
+		}
+	}
 	f.Log.Warn("fetch failed", "company", c.Name, "ats", c.ATS, "err", err.Error())
 	if f.Metrics != nil {
 		f.Metrics.FetchTotal.WithLabelValues(c.Name, "error").Inc()
 	}
-	if uerr := store.UpdateFetchStatus(ctx, f.Pool, companyID, false, err.Error()); uerr != nil {
-		f.Log.Error("recording fetch failure failed", "company", c.Name, "err", uerr.Error())
+	if !errors.Is(err, sources.ErrBoardNotFound) {
+		if uerr := store.UpdateFetchStatus(ctx, f.Pool, companyID, false, err.Error()); uerr != nil {
+			f.Log.Error("recording fetch failure failed", "company", c.Name, "err", uerr.Error())
+		}
 	}
 	mu.Lock()
 	stats.CompaniesFailed++

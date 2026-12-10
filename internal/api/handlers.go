@@ -96,17 +96,57 @@ func (s *Server) today(w http.ResponseWriter, r *http.Request) {
 	// pending: jobs waiting for a full score; ungraded: of those, the ones
 	// the AI has not graded yet either.
 	ungraded := 0
+	readyToGrade := 0
 	if pending > 0 {
 		if ungraded, err = store.Ungraded(r.Context(), s.Pool, userID); err != nil {
 			s.Log.Error("today failed", "err", err)
 			s.writeError(w, http.StatusInternalServerError, "query failed")
 			return
 		}
+		if ungraded > 0 {
+			readyToGrade, _ = store.UngradedReady(r.Context(), s.Pool, userID)
+		}
+	}
+	gradingActive := false
+	if runs, rerr := store.RecentRuns(r.Context(), s.Pool, 1); rerr == nil && len(runs) > 0 && runs[0].Status == "" {
+		gradingActive = true
 	}
 	if jobs == nil {
 		jobs = []store.JobView{}
 	}
-	s.writeJSON(w, http.StatusOK, map[string]any{"jobs": jobs, "count": len(jobs), "pending": pending, "ungraded": ungraded})
+	s.writeJSON(w, http.StatusOK, map[string]any{
+		"jobs":           jobs,
+		"count":          len(jobs),
+		"pending":        pending,
+		"ungraded":       ungraded,
+		"ready_to_grade": readyToGrade,
+		"grading_active": gradingActive,
+		"next_pass_at":   nextScheduledPass(time.Now()).Format(time.RFC3339),
+	})
+}
+
+// nextScheduledPass returns the next weekday scheduled scoring pass
+// (08:00, 12:00, or 17:00 America/Chicago) after now.
+func nextScheduledPass(now time.Time) time.Time {
+	loc, err := time.LoadLocation("America/Chicago")
+	if err != nil {
+		loc = time.UTC
+	}
+	t := now.In(loc)
+	hours := []int{8, 12, 17}
+	for dayOffset := 0; dayOffset < 7; dayOffset++ {
+		d := t.AddDate(0, 0, dayOffset)
+		if d.Weekday() == time.Saturday || d.Weekday() == time.Sunday {
+			continue
+		}
+		for _, h := range hours {
+			cand := time.Date(d.Year(), d.Month(), d.Day(), h, 0, 0, 0, loc)
+			if cand.After(t) {
+				return cand.UTC()
+			}
+		}
+	}
+	return now.UTC().Add(4 * time.Hour)
 }
 
 func (s *Server) stats(w http.ResponseWriter, r *http.Request) {

@@ -92,7 +92,7 @@ func LoadEnv() (*Env, error) {
 		ScoresPerRun:         30,
 		InactiveAfterDays:    7,
 		InactiveScoresPerDay: 10,
-		FactsPerRun:          300,
+		FactsPerRun:          900,
 		MatchConcurrency:     3,
 		AssistantPerDay:      30,
 		SignupEnabled:        true,
