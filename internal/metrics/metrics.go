@@ -23,6 +23,8 @@ type Registry struct {
 	LLMCost        prometheus.Counter     // USD
 	LLMLatency     prometheus.Histogram   // seconds
 	RunLastSuccess prometheus.Gauge       // unix seconds
+	HTTPRequests   *prometheus.CounterVec // {route, method, status}
+	HTTPDuration   *prometheus.HistogramVec
 }
 
 func newVecCounter(reg *prometheus.Registry, name, help string, labels []string) *prometheus.CounterVec {
@@ -71,6 +73,14 @@ func New() *Registry {
 		Name: "wera_run_last_success_timestamp",
 		Help: "Unix timestamp of the last successful pipeline run."})
 	reg.MustRegister(r.RunLastSuccess)
+
+	r.HTTPRequests = newVecCounter(reg, "wera_http_requests_total",
+		"HTTP API requests by route, method, and status class.", []string{"route", "method", "status"})
+	r.HTTPDuration = prometheus.NewHistogramVec(prometheus.HistogramOpts{
+		Name: "wera_http_request_duration_seconds", Help: "HTTP API request duration by route and method.",
+		Buckets: []float64{0.005, 0.025, 0.1, 0.25, 0.5, 1, 2.5, 5, 15, 45},
+	}, []string{"route", "method"})
+	reg.MustRegister(r.HTTPDuration)
 
 	return r
 }

@@ -130,6 +130,7 @@ func runServe(ctx context.Context, args []string) error {
 		Admin:       &adminCfg,
 		MatchUser:   matchUser,
 		PrepareUser: func(ctx context.Context, userID int64) error {
+			t0 := time.Now()
 			prof, err := store.GetProfile(ctx, pool, userID)
 			if err != nil || prof == nil || !prof.Ready() {
 				return err
@@ -140,9 +141,27 @@ func runServe(ctx context.Context, args []string) error {
 			if err != nil {
 				return err
 			}
-			defer release(context.Background())
-			_, err = pipeline.FilterUser(ctx, pool, p.Engine, pipeline.NewEmbedder(env, log), prof, reg)
-			return err
+			lockMS := time.Since(t0).Milliseconds()
+			t1 := time.Now()
+			_, err = pipeline.FilterUserWithoutRanking(ctx, pool, p.Engine, prof, reg)
+			filterMS := time.Since(t1).Milliseconds()
+			release(context.Background())
+			log.Info("prepare user filtered", "user_id", userID, "lock_ms", lockMS, "filter_ms", filterMS, "err", err)
+			if err != nil {
+				return err
+			}
+			// Rank pending matches in the background so first profile save never waits 45s (#390).
+			go func(pr *store.Profile) {
+				rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 60*time.Second)
+				defer cancel()
+				rt := time.Now()
+				if _, rerr := pipeline.RankPending(rctx, pool, pipeline.NewEmbedder(env, log), pr); rerr != nil {
+					log.Warn("background rank pending failed", "user_id", pr.UserID, "ms", time.Since(rt).Milliseconds(), "err", rerr)
+				} else {
+					log.Info("background rank pending finished", "user_id", pr.UserID, "ms", time.Since(rt).Milliseconds())
+				}
+			}(prof)
+			return nil
 		},
 		Prefilter: func(ctx context.Context, userID int64) error {
 			return pipeline.Prefilter(ctx, pool, p.Engine, userID)

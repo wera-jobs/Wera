@@ -23,10 +23,10 @@ type FilterStats struct {
 	Pending  int
 }
 
-// FilterUser applies the rule engine with the user's preferences to every
-// open job they have no current outcome for, then ranks what is left (emb
-// may be nil: TF-IDF ranking only).
-func FilterUser(ctx context.Context, pool *pgxpool.Pool, eng *filter.Engine, emb *Embedder, prof *store.Profile, m *metrics.Registry) (*FilterStats, error) {
+// FilterUserWithoutRanking runs rule filtering, cached-analysis linking, and
+// known-facts exclusions without blocking on embedding ranking, so first
+// profile saves can return immediately and rank in the background (#390).
+func FilterUserWithoutRanking(ctx context.Context, pool *pgxpool.Pool, eng *filter.Engine, prof *store.Profile, m *metrics.Registry) (*FilterStats, error) {
 	out, err := store.FilterForUser(ctx, pool, eng, prof.UserID, &prof.Preferences)
 	if err != nil {
 		return nil, fmt.Errorf("filter for user %d: %w", prof.UserID, err)
@@ -44,10 +44,6 @@ func FilterUser(ctx context.Context, pool *pgxpool.Pool, eng *filter.Engine, emb
 			return nil, err
 		}
 	}
-	// Jobs this exact profile text was already scored for (before a
-	// refilter, a profile save that kept the text, or under an older
-	// scoring method) get their score back now, for free, so lists never
-	// show them as unscored.
 	pendingCached, err := store.PendingWithCachedAnalysis(ctx, pool, prof.UserID, scoring.ScoreKeys(prof.ProfileHash))
 	if err != nil {
 		return nil, err
@@ -68,10 +64,19 @@ func FilterUser(ctx context.Context, pool *pgxpool.Pool, eng *filter.Engine, emb
 			return nil, err
 		}
 	}
+	return &FilterStats{Excluded: out.Excluded + byScore + byFacts, Pending: max(0, out.Pending-len(pendingCached)-byFacts)}, nil
+}
+
+// FilterUser runs FilterUserWithoutRanking followed by embedding-based ranking.
+func FilterUser(ctx context.Context, pool *pgxpool.Pool, eng *filter.Engine, emb *Embedder, prof *store.Profile, m *metrics.Registry) (*FilterStats, error) {
+	st, err := FilterUserWithoutRanking(ctx, pool, eng, prof, m)
+	if err != nil {
+		return nil, err
+	}
 	if _, err := RankPending(ctx, pool, emb, prof); err != nil {
 		return nil, err
 	}
-	return &FilterStats{Excluded: out.Excluded + byScore + byFacts, Pending: max(0, out.Pending-len(pendingCached)-byFacts)}, nil
+	return st, nil
 }
 
 // Prefilter applies the rule filter for a user whose profile text is not

@@ -64,3 +64,17 @@ func Ungraded(ctx context.Context, pool *pgxpool.Pool, userID int64) (int, error
 		userID).Scan(&n)
 	return n, err
 }
+
+// UngradedReady counts the subset of Ungraded jobs that already have
+// extracted job_facts and can be quick-graded immediately on the next pass.
+func UngradedReady(ctx context.Context, pool *pgxpool.Pool, userID int64) (int, error) {
+	var n int
+	err := pool.QueryRow(ctx, `
+		SELECT count(*) FROM user_jobs uj
+		JOIN jobs j ON j.id = uj.job_id
+		JOIN job_facts jf ON jf.job_id = j.id
+		WHERE uj.user_id = $1 AND uj.stage = 'pending_score' AND j.closed_at IS NULL
+		  AND NOT EXISTS (SELECT 1 FROM quick_grades q WHERE q.user_id = uj.user_id AND q.job_id = uj.job_id)`,
+		userID).Scan(&n)
+	return n, err
+}
