@@ -406,6 +406,12 @@ func (p *Pipeline) closeUnreadBoards(ctx context.Context, f *FetchStats) {
 	} else if jobs > 0 {
 		p.Log.Info("closed postings of boards unread for a week", "boards", boards, "jobs", jobs)
 	}
+	pBoards, pJobs, perr := store.CloseStalePartialBoards(ctx, p.Pool, time.Now().Add(-unreadAfter))
+	if perr != nil {
+		p.Log.Error("closing stale postings of partial-sweep boards failed", "err", perr)
+	} else if pJobs > 0 {
+		p.Log.Info("closed unseen postings of boards without a complete sweep in a week", "boards", pBoards, "jobs", pJobs)
+	}
 }
 
 // housekeeping closes added postings past their lifetime, drops per-user
