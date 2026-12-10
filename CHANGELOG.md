@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.46.3](https://github.com/wera-jobs/Wera/compare/wera-v0.46.2...wera-v0.46.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* fast first profile save, faster active grading drain + /api/today metadata, dead 404 board handling, stale partial-sweep closing, and HTTP metrics ([#401](https://github.com/wera-jobs/Wera/issues/401)) ([6b64187](https://github.com/wera-jobs/Wera/commit/6b64187c395ee995fb0fcb42a1db03c45fc72f95))
+
 ## [0.46.2](https://github.com/wera-jobs/Wera/compare/wera-v0.46.1...wera-v0.46.2) (2026-12-09)
 
 
