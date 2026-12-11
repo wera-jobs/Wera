@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.46.4](https://github.com/wera-jobs/Wera/compare/wera-v0.46.3...wera-v0.46.4) (2026-12-11)
+
+
+### Bug Fixes
+
+* **pipeline:** use per-job advisory lock in ScoreNow ([#405](https://github.com/wera-jobs/Wera/issues/405)) ([ccaf03c](https://github.com/wera-jobs/Wera/commit/ccaf03c50e8ea54ebea7f638afe35aed454fc275))
+
 ## [0.46.3](https://github.com/wera-jobs/Wera/compare/wera-v0.46.2...wera-v0.46.3) (2026-12-10)
 
 
