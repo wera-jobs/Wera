@@ -291,12 +291,13 @@ func deferredOf(s *FetchStats) int {
 
 // ScoreNow scores one of the user's unscored jobs right away (the user
 // opened it), within the user's allowance. Already-scored jobs and jobs
-// the user has no match for are left alone. It takes the user's lock, so
-// it never scores alongside a background match of the same user; when
-// that match does not end within scoreNowLockWait, the job is left to it.
+// the user has no match for are left alone. It takes a per-(user, job)
+// lock rather than the whole-user lock so opening a job during a long
+// background pass still scores right away, while concurrent opens of the
+// same job don't double-score.
 func (p *Pipeline) ScoreNow(ctx context.Context, userID, jobID int64) error {
 	waitCtx, cancel := context.WithTimeout(ctx, scoreNowLockWait)
-	release, err := store.WaitUserLock(waitCtx, p.Pool, userID)
+	release, err := store.WaitJobScoreLock(waitCtx, p.Pool, userID, jobID)
 	cancel()
 	if err != nil {
 		if ctx.Err() == nil && errors.Is(err, context.DeadlineExceeded) {

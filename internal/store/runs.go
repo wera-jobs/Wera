@@ -2,7 +2,9 @@ package store
 
 import (
 	"context"
+	"encoding/binary"
 	"fmt"
+	"hash/fnv"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -85,6 +87,53 @@ func WaitUserLock(ctx context.Context, pool *pgxpool.Pool, userID int64) (releas
 
 // userLockClass is the first key of the per-user advisory locks.
 const userLockClass int32 = 4243
+
+// jobScoreLockClass is the first key of the per-(user, job) on-demand
+// scoring locks so two concurrent opens of the same job don't double-score,
+// while opening a job during a background pass still scores right away.
+const jobScoreLockClass int32 = 4244
+
+func jobScoreKey(userID, jobID int64) int32 {
+	var buf [16]byte
+	binary.LittleEndian.PutUint64(buf[0:8], uint64(userID))
+	binary.LittleEndian.PutUint64(buf[8:16], uint64(jobID))
+	h := fnv.New32a()
+	_, _ = h.Write(buf[:])
+	return int32(h.Sum32() & 0x7fffffff)
+}
+
+// TryJobScoreLock takes a per-(user, job) advisory lock for on-demand scoring.
+func TryJobScoreLock(ctx context.Context, pool *pgxpool.Pool, userID, jobID int64) (acquired bool, release func(context.Context), err error) {
+	key := jobScoreKey(userID, jobID)
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return false, nil, fmt.Errorf("acquire lock connection: %w", err)
+	}
+	if err := conn.QueryRow(ctx, "SELECT pg_try_advisory_lock($1, $2)", jobScoreLockClass, key).Scan(&acquired); err != nil {
+		conn.Release()
+		return false, nil, fmt.Errorf("try job score lock: %w", err)
+	}
+	if !acquired {
+		conn.Release()
+		return false, nil, nil
+	}
+	return true, unlocker(conn, "SELECT pg_advisory_unlock($1, $2)", jobScoreLockClass, key), nil
+}
+
+// WaitJobScoreLock waits for the per-(user, job) advisory lock until it is free or ctx ends.
+func WaitJobScoreLock(ctx context.Context, pool *pgxpool.Pool, userID, jobID int64) (release func(context.Context), err error) {
+	for {
+		got, release, err := TryJobScoreLock(ctx, pool, userID, jobID)
+		if err != nil || got {
+			return release, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(250 * time.Millisecond):
+		}
+	}
+}
 
 // RunTotals is the summary written to a run row when it finishes.
 type RunTotals struct {

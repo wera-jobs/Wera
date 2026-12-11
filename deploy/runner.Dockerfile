@@ -3,7 +3,7 @@
 # (network_mode: none in docker-compose.yml) and holds no secrets; the API
 # reaches it through a Unix socket on a shared volume. Each run is its own
 # unprivileged user with resource limits (see internal/debugrun/runner.go).
-FROM golang:1.27.4-alpine AS build
+FROM golang:1.27.5-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

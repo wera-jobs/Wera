@@ -876,27 +876,34 @@ func TestScoreNowKeepsAnExcludedJobAndTakesTheLock(t *testing.T) {
 		t.Errorf("opened job: stage %s, reason %v; want excluded by its facts", job.Stage, job.ExcludeReason)
 	}
 
-	// A background match holds the user's lock: nothing is scored.
+	// A concurrent score of the same (user, job) holds the job score lock: nothing is scored.
 	old := scoreNowLockWait
 	scoreNowLockWait = 300 * time.Millisecond
 	t.Cleanup(func() { scoreNowLockWait = old })
-	got, release, err := store.TryUserLock(ctx, pool, u.ID)
+	got, release, err := store.TryJobScoreLock(ctx, pool, u.ID, good)
 	if err != nil || !got {
-		t.Fatalf("lock: %v %v", got, err)
+		t.Fatalf("job score lock: %v %v", got, err)
 	}
 	calls := coral.facts.Load() + coral.fits.Load()
 	if err := p.ScoreNow(ctx, u.ID, good); !errors.Is(err, errUserBusy) {
-		t.Errorf("scoring during a match: %v, want errUserBusy", err)
+		t.Errorf("concurrent scoring of same job: %v, want errUserBusy", err)
 	}
 	if n := coral.facts.Load() + coral.fits.Load(); n != calls {
-		t.Errorf("%d AI call(s) while the user was being matched", n-calls)
+		t.Errorf("%d AI call(s) while the same job was already being scored", n-calls)
 	}
 	release(ctx)
+
+	// A background match holding the whole-user lock must NOT block on-demand scoring.
+	gotUser, releaseUser, err := store.TryUserLock(ctx, pool, u.ID)
+	if err != nil || !gotUser {
+		t.Fatalf("user lock: %v %v", gotUser, err)
+	}
+	defer releaseUser(ctx)
 	if err := p.ScoreNow(ctx, u.ID, good); err != nil {
 		t.Fatal(err)
 	}
 	if stage, _ := stageOf(t, pool, u.ID, good); stage != "scored" {
-		t.Errorf("after the match: %s, want scored", stage)
+		t.Errorf("scoring during background match: %s, want scored", stage)
 	}
 }
 
