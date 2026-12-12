@@ -247,14 +247,23 @@ func DeadCompanies(ctx context.Context, pool *pgxpool.Pool) (map[string]bool, er
 	return out, rows.Err()
 }
 
-// CloseStalePartialBoards closes open non-manual postings that have not been
-// seen since before on boards that have had no complete full sweep since before
-// (e.g. Workday boards whose full sweep repeatedly hits HTTP 429, #399).
-func CloseStalePartialBoards(ctx context.Context, pool *pgxpool.Pool, before time.Time) (boards, jobs int64, err error) {
+// CloseStalePartialBoards closes open non-manual postings not seen since
+// before on boards of the given job systems that have had no complete full
+// sweep since before, or never had one (e.g. Workday boards whose full
+// sweep keeps hitting HTTP 429, #399). Only boards listed post by post
+// (sources.DetailSource) record their full sweeps, so only their job
+// systems belong in ats: every other board lists in full on each read, and
+// one that answers "not modified" leaves its postings' last_seen_at alone
+// while they are still open.
+func CloseStalePartialBoards(ctx context.Context, pool *pgxpool.Pool, before time.Time, ats []string) (boards, jobs int64, err error) {
+	if len(ats) == 0 {
+		return 0, 0, nil
+	}
 	err = pool.QueryRow(ctx, `
 		WITH stale_boards AS (
 		  SELECT c.id FROM companies c
-		  WHERE COALESCE(c.last_full_fetch_at, c.created_at) < $1
+		  WHERE c.ats = ANY($2)
+		    AND (c.last_full_fetch_at IS NULL OR c.last_full_fetch_at < $1)
 		    AND EXISTS (
 		      SELECT 1 FROM jobs j
 		      WHERE j.company_id = c.id AND j.closed_at IS NULL AND j.source <> 'manual' AND j.last_seen_at < $1
@@ -265,7 +274,7 @@ func CloseStalePartialBoards(ctx context.Context, pool *pgxpool.Pool, before tim
 		    AND j.closed_at IS NULL AND j.source <> 'manual' AND j.last_seen_at < $1
 		  RETURNING 1
 		)
-		SELECT (SELECT count(*) FROM stale_boards), (SELECT count(*) FROM closed)`, before).Scan(&boards, &jobs)
+		SELECT (SELECT count(*) FROM stale_boards), (SELECT count(*) FROM closed)`, before, ats).Scan(&boards, &jobs)
 	if err != nil {
 		return 0, 0, fmt.Errorf("close stale partial boards: %w", err)
 	}
