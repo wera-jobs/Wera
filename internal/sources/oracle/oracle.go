@@ -3,6 +3,12 @@
 // the site itself calls. The token is "host/site": the oraclecloud.com
 // host without the domain and the site number, e.g. "jpmc.fa/CX_1001" for
 // https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001.
+//
+// A posting's ExtID is the token, "#", then its requisition number
+// ("jpmc.fa/CX_1001#210123"). Requisition numbers count up in every
+// tenant, so on their own they collide between companies, and jobs are
+// unique by (source, ext_id): one company's posting would overwrite
+// another's under the first company's name.
 package oracle
 
 import (
@@ -52,7 +58,7 @@ func (a *Adapter) MaxDetailsPerRun() int { return maxDetails }
 
 // site is a parsed token.
 type site struct {
-	host, number string
+	token, host, number string
 }
 
 func parseToken(token string) (site, error) {
@@ -60,8 +66,14 @@ func parseToken(token string) (site, error) {
 	if !ok || host == "" || number == "" || strings.ContainsAny(host, "/:") {
 		return site{}, fmt.Errorf("oracle token %q: want host/site, e.g. jpmc.fa/CX_1001", token)
 	}
-	return site{host: "https://" + host + ".oraclecloud.com", number: number}, nil
+	return site{token: token, host: "https://" + host + ".oraclecloud.com", number: number}, nil
 }
+
+// extID is a posting's ExtID on this site.
+func (s site) extID(requisition string) string { return s.token + "#" + requisition }
+
+// requisition is the site's own number for a posting, from its ExtID.
+func requisition(extID string) string { return extID[strings.LastIndexByte(extID, '#')+1:] }
 
 func (a *Adapter) api(s site) string {
 	host := s.host
@@ -115,7 +127,7 @@ func (a *Adapter) page(ctx context.Context, s site, offset int) ([]sources.RawJo
 			}
 		}
 		raw := sources.RawJob{
-			ExtID:       r.ID,
+			ExtID:       s.extID(r.ID),
 			Title:       strings.TrimSpace(r.Title),
 			LocationRaw: strings.Trim(strings.Join(locs, "; "), "; "),
 			URL:         fmt.Sprintf("%s/hcmUI/CandidateExperience/en/sites/%s/job/%s", s.host, s.number, r.ID),
@@ -197,7 +209,7 @@ func (a *Adapter) Detail(ctx context.Context, token string, j *sources.RawJob) e
 	q := url.Values{}
 	q.Set("onlyData", "true")
 	q.Set("expand", "all")
-	q.Set("finder", fmt.Sprintf("ById;Id=%q,siteNumber=%s", j.ExtID, s.number))
+	q.Set("finder", fmt.Sprintf("ById;Id=%q,siteNumber=%s", requisition(j.ExtID), s.number))
 	var resp detailResponse
 	if err := throttle.Do(ctx, func() error {
 		return a.http.GetJSON(ctx, a.api(s)+"recruitingCEJobRequisitionDetails?"+q.Encode(), &resp)
