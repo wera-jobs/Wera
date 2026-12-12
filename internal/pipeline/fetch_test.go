@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -151,13 +152,13 @@ func TestUnreadBoardsWaitForAHealthyRun(t *testing.T) {
 	testutil.Jobs(t, f.Pool, id, testutil.Job{Title: "Platform Engineer"})
 	f.Pool.Exec(ctx, `UPDATE companies SET last_ok_at = now() - interval '30 days' WHERE name = $1`, name)
 	p := &Pipeline{Pool: f.Pool, Log: f.Log}
-	p.closeUnreadBoards(ctx, &FetchStats{CompaniesOK: 3, CompaniesFailed: 3})
+	p.closeUnreadBoards(ctx, &FetchStats{CompaniesOK: 3, CompaniesFailed: 3}, nil)
 	var n int
 	f.Pool.QueryRow(ctx, `SELECT count(*) FROM jobs WHERE company_id = $1 AND closed_at IS NULL`, id).Scan(&n)
 	if n != 1 {
 		t.Fatalf("a run where half the boards failed closed postings")
 	}
-	p.closeUnreadBoards(ctx, &FetchStats{CompaniesOK: 4, CompaniesFailed: 3})
+	p.closeUnreadBoards(ctx, &FetchStats{CompaniesOK: 4, CompaniesFailed: 3}, nil)
 	f.Pool.QueryRow(ctx, `SELECT count(*) FROM jobs WHERE company_id = $1 AND closed_at IS NULL`, id).Scan(&n)
 	if n != 0 {
 		t.Errorf("a healthy run left %d postings of a board unread for 30 days open", n)
@@ -510,5 +511,14 @@ func TestFetchRetriesBoardsThatFailedForAPassingReason(t *testing.T) {
 	}
 	if err := f.Pool.QueryRow(ctx, `SELECT last_fetch_ok FROM companies WHERE name = $1`, b).Scan(&ok); err != nil || ok {
 		t.Errorf("board that kept failing not recorded as failed: %v %v", ok, err)
+	}
+}
+
+// Only boards listed post by post record full sweeps, so only their job
+// systems are swept for postings that went unseen.
+func TestSweptPostByPost(t *testing.T) {
+	got := sweptPostByPost(NewSourceRegistry(&config.Env{}))
+	if !slices.Contains(got, "workday") || slices.Contains(got, "greenhouse") || slices.Contains(got, "ashby") || slices.Contains(got, "lever") {
+		t.Errorf("swept post by post: %v; want workday and not greenhouse, ashby or lever", got)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"wera/internal/config"
 	"wera/internal/filter"
 	"wera/internal/metrics"
+	"wera/internal/sources"
 	"wera/internal/store"
 )
 
@@ -89,7 +91,7 @@ func (p *Pipeline) RunOnce(ctx context.Context) (ran bool, err error) {
 	var sstats *ScoreStats
 	var scoreErr error
 	if fetchErr == nil {
-		p.closeUnreadBoards(ctx, fstats)
+		p.closeUnreadBoards(ctx, fstats, fetcher.Sources)
 		FillPay(ctx, p.Pool, p.Log)
 		p.embedBackfill(ctx)
 		excluded, sstats, scoreErr = p.matchAll(ctx)
@@ -397,7 +399,7 @@ const unreadAfter = 7 * 24 * time.Hour
 // after this run's fetch, so every board that answered is current. A run
 // where most boards failed says more about this machine's network than
 // about the boards, so it closes nothing.
-func (p *Pipeline) closeUnreadBoards(ctx context.Context, f *FetchStats) {
+func (p *Pipeline) closeUnreadBoards(ctx context.Context, f *FetchStats, srcs map[string]sources.Source) {
 	if f == nil || f.CompaniesOK <= f.CompaniesFailed {
 		return
 	}
@@ -407,12 +409,25 @@ func (p *Pipeline) closeUnreadBoards(ctx context.Context, f *FetchStats) {
 	} else if jobs > 0 {
 		p.Log.Info("closed postings of boards unread for a week", "boards", boards, "jobs", jobs)
 	}
-	pBoards, pJobs, perr := store.CloseStalePartialBoards(ctx, p.Pool, time.Now().Add(-unreadAfter))
+	pBoards, pJobs, perr := store.CloseStalePartialBoards(ctx, p.Pool, time.Now().Add(-unreadAfter), sweptPostByPost(srcs))
 	if perr != nil {
 		p.Log.Error("closing stale postings of partial-sweep boards failed", "err", perr)
 	} else if pJobs > 0 {
 		p.Log.Info("closed unseen postings of boards without a complete sweep in a week", "boards", pBoards, "jobs", pJobs)
 	}
+}
+
+// sweptPostByPost names the job systems listed post by post
+// (sources.DetailSource): the only boards whose full sweeps are recorded.
+func sweptPostByPost(srcs map[string]sources.Source) []string {
+	var out []string
+	for name, src := range srcs {
+		if _, ok := src.(sources.DetailSource); ok {
+			out = append(out, name)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // housekeeping closes added postings past their lifetime, drops per-user

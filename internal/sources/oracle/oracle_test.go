@@ -55,7 +55,7 @@ func TestListAndDetail(t *testing.T) {
 		t.Fatalf("want 2 jobs, got %d", len(jobs))
 	}
 	j := jobs[0]
-	if j.ExtID != "400067771" || j.Title != "Registered Nurse - Med/Surg" ||
+	if j.ExtID != "acme.fa.us2/CX_1#400067771" || j.Title != "Registered Nurse - Med/Surg" ||
 		j.LocationRaw != "Columbus, OH, United States; Dublin, OH, United States" || *j.IsRemote ||
 		j.URL != "https://acme.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/job/400067771" {
 		t.Errorf("listed job: %+v", j)
@@ -87,5 +87,25 @@ func TestParseToken(t *testing.T) {
 		if _, err := parseToken(bad); err == nil {
 			t.Errorf("parseToken(%q) should fail", bad)
 		}
+	}
+}
+
+// Requisition numbers count up in every tenant: the same number on two
+// companies' sites is two postings, so their ExtIDs differ, and Detail
+// still asks the site for its own number.
+func TestExtIDsAreScopedToTheSite(t *testing.T) {
+	a, _ := parseToken("acme.fa.us2/CX_1")
+	b, _ := parseToken("beta.fa.us6/CX_2001")
+	if a.extID("10104") == b.extID("10104") {
+		t.Fatalf("two sites share ExtID %q", a.extID("10104"))
+	}
+	for _, s := range []site{a, b} {
+		if got := requisition(s.extID("10104")); got != "10104" {
+			t.Errorf("requisition(%q) = %q", s.extID("10104"), got)
+		}
+	}
+	// An ExtID stored before they were scoped still names the requisition.
+	if got := requisition("400067771"); got != "400067771" {
+		t.Errorf("requisition of a bare number = %q", got)
 	}
 }
