@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -90,6 +91,24 @@ func TestAdminContentModeration(t *testing.T) {
 	}
 	if code, _ := do(t, client, http.MethodDelete, url, ""); code != 404 {
 		t.Errorf("delete again: want 404, got %d", code)
+	}
+}
+
+func TestAdminIndustries(t *testing.T) {
+	ts, _ := testServer(t, nil)
+	code, body := do(t, client, http.MethodGet, ts.URL+"/api/admin/industries", "")
+	var got struct {
+		Industries []struct{ ID, Label string } `json:"industries"`
+	}
+	if err := json.Unmarshal([]byte(body), &got); code != 200 || err != nil {
+		t.Fatalf("industries: %d %v %.200s", code, err, body)
+	}
+	labels := map[string]string{}
+	for _, ind := range got.Industries {
+		labels[ind.ID] = ind.Label
+	}
+	if labels["ai_ml"] != "AI & Machine Learning" || len(labels) < 10 {
+		t.Errorf("industries: %v", labels)
 	}
 }
 

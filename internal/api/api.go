@@ -398,6 +398,7 @@ func (s *Server) Handler() http.Handler {
 				r.Get("/traffic", s.adminTraffic)
 				r.Get("/companies", s.companies)
 				r.Get("/companies/wanted", s.adminWantedCompanies)
+				r.Get("/industries", s.adminIndustries)
 				r.Get("/content", s.adminContent)
 				r.Put("/content/{kind}/{id}/status", s.setContentStatus)
 				r.Delete("/content/{kind}/{id}", s.deleteContent)
