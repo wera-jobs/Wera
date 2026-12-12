@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -52,12 +54,17 @@ func JobsToEmbed(ctx context.Context, pool *pgxpool.Pool, jobIDs []int64, model 
 }
 
 // SaveJobEmbeddings stores embeddings for the jobs' current content.
+// A batch runs as one transaction, so its rows are written in job order:
+// two rankings embedding the same postings at once (two users, or the API
+// and the worker) then take their row locks in the same order instead of
+// deadlocking, which they did in map order.
 func SaveJobEmbeddings(ctx context.Context, pool *pgxpool.Pool, model string, vecs map[int64][]float32) error {
 	if len(vecs) == 0 {
 		return nil
 	}
 	b := &pgx.Batch{}
-	for id, v := range vecs {
+	for _, id := range slices.Sorted(maps.Keys(vecs)) {
+		v := vecs[id]
 		b.Queue(`
 			INSERT INTO job_embeddings (job_id, content_hash, model, embedding)
 			SELECT id, content_hash, $2, $3 FROM jobs WHERE id = $1
