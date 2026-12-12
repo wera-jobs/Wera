@@ -292,6 +292,14 @@ func (s *Server) industries(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, http.StatusOK, map[string]any{"industries": list})
 }
 
+// adminIndustries is GET /api/admin/industries: the industries' names
+// (config/industries.yaml) for the console, which shows companies by
+// industry. The console's host passes only /api/auth and /api/admin, so it
+// cannot use /api/industries, which also counts the user's own matches.
+func (s *Server) adminIndustries(w http.ResponseWriter, _ *http.Request) {
+	s.writeJSON(w, http.StatusOK, map[string]any{"industries": s.industriesAZ()})
+}
+
 // scoreJob is POST /api/jobs/{id}/score: score one of the user's unscored
 // jobs now (they opened it before the queue got to it) and return it.
 func (s *Server) scoreJob(w http.ResponseWriter, r *http.Request) {
