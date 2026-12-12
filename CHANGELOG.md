@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.47.1](https://github.com/wera-jobs/Wera/compare/wera-v0.47.0...wera-v0.47.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* alerts, stale and dead boards, Oracle ID collisions and write deadlocks found by the Dec 11 sweep ([0bd3a91](https://github.com/wera-jobs/Wera/commit/0bd3a911fa79385244b960e67bb902bfcb27f950))
+* **alerts:** send again what could not be sent, and say how long a problem lasted ([4b3c747](https://github.com/wera-jobs/Wera/commit/4b3c747d0f2a6fe905d02ea0f47436a7b362dfc8)), closes [#411](https://github.com/wera-jobs/Wera/issues/411)
+* **api:** a client that gave up is not a server error ([8da80c2](https://github.com/wera-jobs/Wera/commit/8da80c2dc07bc7a8684dbdc7df574496c26253a4)), closes [#412](https://github.com/wera-jobs/Wera/issues/412)
+* **oracle:** scope requisition numbers to their board ([195c7b6](https://github.com/wera-jobs/Wera/commit/195c7b65dc3fa37419299a8b5fad46a317495e5c)), closes [#415](https://github.com/wera-jobs/Wera/issues/415)
+* **pipeline:** close unseen postings only on boards swept post by post, and let it run ([c80d8bd](https://github.com/wera-jobs/Wera/commit/c80d8bd303b7081419ee51ee05ff989c8729fa76)), closes [#413](https://github.com/wera-jobs/Wera/issues/413)
+* **pipeline:** try dead boards again weekly, and let a revived board reopen its postings ([2a24b15](https://github.com/wera-jobs/Wera/commit/2a24b15300fdec7ef2485dd64f8130681f2cc8a3)), closes [#414](https://github.com/wera-jobs/Wera/issues/414)
+* **store:** write embeddings and request counts in key order ([71ef494](https://github.com/wera-jobs/Wera/commit/71ef494c44b1fc9745e9b80e8abda5605eef32f5)), closes [#416](https://github.com/wera-jobs/Wera/issues/416)
+
 ## [0.47.0](https://github.com/wera-jobs/Wera/compare/wera-v0.46.4...wera-v0.47.0) (2026-12-12)
 
 
