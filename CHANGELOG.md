@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.47.0](https://github.com/wera-jobs/Wera/compare/wera-v0.46.4...wera-v0.47.0) (2026-12-12)
+
+
+### Features
+
+* **admin:** name the industries for the console ([d915be2](https://github.com/wera-jobs/Wera/commit/d915be2e1ca2a7d518c1314eaeecfad5b075e938))
+* **admin:** name the industries for the console ([5b51d62](https://github.com/wera-jobs/Wera/commit/5b51d627ef1b330826d1bff7d59097555e3ab088))
+
 ## [0.46.4](https://github.com/wera-jobs/Wera/compare/wera-v0.46.3...wera-v0.46.4) (2026-12-11)
 
 
