@@ -200,6 +200,8 @@ func UpdateFetchStatus(ctx context.Context, pool *pgxpool.Pool, companyID int64,
 // RecordBoard404 increments a board's consecutive 404 counter. Once it hits
 // threshold (e.g. 3 runs in a row), the board is marked dead (dead_at = now())
 // and its open non-manual postings are closed so it stops failing every run (#398).
+// Its ETag and last full sweep are cleared, as for an unread board, so if it
+// comes back every posting it still lists reopens, changed or not.
 func RecordBoard404(ctx context.Context, pool *pgxpool.Pool, companyID int64, errMsg string, threshold int) (dead bool, closed int64, err error) {
 	if threshold <= 0 {
 		threshold = 3
@@ -211,7 +213,9 @@ func RecordBoard404(ctx context.Context, pool *pgxpool.Pool, companyID int64, er
 		    last_fetch_ok = false,
 		    last_fetch_error = NULLIF($2, ''),
 		    consecutive_404s = consecutive_404s + 1,
-		    dead_at = CASE WHEN consecutive_404s + 1 >= $3 THEN COALESCE(dead_at, now()) ELSE dead_at END
+		    dead_at = CASE WHEN consecutive_404s + 1 >= $3 THEN COALESCE(dead_at, now()) ELSE dead_at END,
+		    etag = CASE WHEN consecutive_404s + 1 >= $3 THEN NULL ELSE etag END,
+		    last_full_fetch_at = CASE WHEN consecutive_404s + 1 >= $3 THEN NULL ELSE last_full_fetch_at END
 		WHERE id = $1
 		RETURNING consecutive_404s, dead_at IS NOT NULL`, companyID, errMsg, threshold).Scan(&count, &dead)
 	if err != nil {
@@ -229,9 +233,15 @@ func RecordBoard404(ctx context.Context, pool *pgxpool.Pool, companyID int64, er
 	return dead, closed, nil
 }
 
-// DeadCompanies returns the names of boards marked dead (consecutive 404s).
+// deadRecheck is how often a board marked dead is tried again: a company
+// that moved its board back, or a token that 404ed for a day, recovers.
+const deadRecheck = 7 * 24 * time.Hour
+
+// DeadCompanies returns the names of boards marked dead (consecutive 404s)
+// that were tried within deadRecheck; the rest are due another try, which
+// clears the mark when it works (UpdateFetchStatus).
 func DeadCompanies(ctx context.Context, pool *pgxpool.Pool) (map[string]bool, error) {
-	rows, err := pool.Query(ctx, `SELECT name FROM companies WHERE dead_at IS NOT NULL`)
+	rows, err := pool.Query(ctx, `SELECT name FROM companies WHERE dead_at IS NOT NULL AND last_fetch_at > $1`, time.Now().Add(-deadRecheck))
 	if err != nil {
 		return nil, err
 	}
