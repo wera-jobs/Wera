@@ -242,6 +242,9 @@ type requestCounter struct {
 
 const flushEvery = time.Minute
 
+// statusClientClosed is nginx's 499: the client closed the request.
+const statusClientClosed = 499
+
 // countRequests is the middleware that feeds the request counter.
 func (s *Server) countRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -257,16 +260,21 @@ func (s *Server) countRequests(next http.Handler) http.Handler {
 			route = rc.RoutePattern()
 		}
 		took := time.Since(start)
+		code := ww.Status()
+		if code == 0 {
+			code = http.StatusOK
+		}
+		// A client that gave up never saw the answer, and its going is not
+		// the server failing: count it as 499 (client closed request).
+		if code >= 500 && r.Context().Err() != nil {
+			code = statusClientClosed
+		}
 		if s.Metrics != nil {
-			code := ww.Status()
-			if code == 0 {
-				code = http.StatusOK
-			}
 			cls := strconv.Itoa(code/100) + "xx"
 			s.Metrics.HTTPRequests.WithLabelValues(route, r.Method, cls).Inc()
 			s.Metrics.HTTPDuration.WithLabelValues(route, r.Method).Observe(took.Seconds())
 		}
-		s.requests.add(route, r.Method, ww.Status(), took)
+		s.requests.add(route, r.Method, code, took)
 		s.requests.maybeFlush(s)
 	})
 }

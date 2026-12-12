@@ -382,6 +382,9 @@ func (s *Server) previewResume(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
 	pages, err := s.Resumes.SVG(ctx, &in.Data, in.Layout)
+	if err != nil && r.Context().Err() != nil {
+		return // the editor moved on and canceled this one: nobody is waiting
+	}
 	if err != nil {
 		s.Log.Warn("preview failed", "err", err)
 		s.writeError(w, http.StatusInternalServerError, "could not render the preview")

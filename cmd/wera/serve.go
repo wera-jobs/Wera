@@ -16,6 +16,7 @@ import (
 	"wera/internal/api"
 	"wera/internal/config"
 	"wera/internal/debugrun"
+	"wera/internal/logx"
 	"wera/internal/metrics"
 	"wera/internal/notify"
 	"wera/internal/pipeline"
@@ -35,7 +36,7 @@ func runServe(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	log := config.NewLogger(env)
+	log := logx.CanceledIsInfo(config.NewLogger(env))
 
 	// Graceful shutdown on SIGINT/SIGTERM: everything started below
 	// (FillPay, the outbox, session cleanup, matching) stops with ctx.
