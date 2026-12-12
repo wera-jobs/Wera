@@ -14,6 +14,7 @@ import (
 	"wera/internal/config"
 	"wera/internal/filter"
 	"wera/internal/logos"
+	"wera/internal/logx"
 	"wera/internal/notify"
 	"wera/internal/pipeline"
 	"wera/internal/store"
@@ -26,7 +27,7 @@ func buildPipeline(ctx context.Context) (*pipeline.Pipeline, error) {
 	if err != nil {
 		return nil, err
 	}
-	log := config.NewLogger(env)
+	log := logx.CanceledIsInfo(config.NewLogger(env))
 
 	comps, err := config.LoadCompanies(config.DefaultCompaniesPath)
 	if err != nil {

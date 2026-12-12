@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -120,6 +121,11 @@ func (s *Sender) ntfy(ctx context.Context, m Message) error {
 	}
 	res, err := s.HTTP.Do(req)
 	if err != nil {
+		// The topic in the URL works as a password: keep it out of logs.
+		var u *url.Error
+		if errors.As(err, &u) {
+			return fmt.Errorf("%s: %w", u.Op, u.Err)
+		}
 		return err
 	}
 	res.Body.Close()
@@ -224,8 +230,16 @@ func Watch(ctx context.Context, c *Checker, s *Sender, zone *time.Location) {
 			}
 		}
 		for _, m := range msgs {
-			if _, err := s.Send(ctx, m, 0); err != nil {
+			n, err := s.Send(ctx, m, 0)
+			if err != nil {
 				c.Log.Warn("sending an alert failed", "title", m.Title, "err", err)
+			}
+			// Sent when a channel took it, or there is none to take it;
+			// otherwise it goes again at the next check.
+			if err == nil || n > 0 {
+				if err := MarkSent(ctx, c.Pool, m, now); err != nil {
+					c.Log.Warn("recording a sent alert failed", "title", m.Title, "err", err)
+				}
 			}
 		}
 		if len(msgs) > 0 {

@@ -1,10 +1,12 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -69,11 +71,18 @@ type RequestCount struct {
 	TotalMS   int64
 }
 
-// AddRequestCounts adds counts to the daily totals.
+// AddRequestCounts adds counts to the daily totals. Every API process
+// flushes into the same rows, in one transaction each, so the rows are
+// written in key order: two flushes at once then queue for each row
+// instead of deadlocking.
 func AddRequestCounts(ctx context.Context, pool *pgxpool.Pool, counts []RequestCount) error {
 	if len(counts) == 0 {
 		return nil
 	}
+	counts = slices.Clone(counts)
+	slices.SortFunc(counts, func(a, b RequestCount) int {
+		return cmp.Or(a.Day.Compare(b.Day), cmp.Compare(a.Route, b.Route), cmp.Compare(a.Method, b.Method))
+	})
 	batch := &pgx.Batch{}
 	for _, c := range counts {
 		batch.Queue(`
