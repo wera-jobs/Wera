@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.47.2](https://github.com/wera-jobs/Wera/compare/wera-v0.47.1...wera-v0.47.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **api:** let other sites show company logos ([9486111](https://github.com/wera-jobs/Wera/commit/9486111697686a87e13d9944799c7a6788d11b0e)), refs [#421](https://github.com/wera-jobs/Wera/issues/421)
+* **api:** let test servers take jobs from 127.0.0.1 ([7111494](https://github.com/wera-jobs/Wera/commit/7111494d2251eaa28e00d0cb6e03d3fec1a8cd89))
+* **api:** let test servers take jobs from 127.0.0.1 ([e51575f](https://github.com/wera-jobs/Wera/commit/e51575f6ee49bbadd0547987b8170b3b24c12137))
+* **api:** refuse jobs from localhost and private networks ([666367a](https://github.com/wera-jobs/Wera/commit/666367a79338c204cc8f3f74c14f6d891bc10851)), refs [#422](https://github.com/wera-jobs/Wera/issues/422)
+* **api:** score a waiting job when the user tracks or re-adds it ([f12993e](https://github.com/wera-jobs/Wera/commit/f12993e50cea26603bbf4e5cb6097805170a6726))
+* **store:** match Indeed jobs whatever tracking the link carries ([778f60a](https://github.com/wera-jobs/Wera/commit/778f60a1cdb6a71d0c5d3e3e302aca8107fd3eb1)), refs [#423](https://github.com/wera-jobs/Wera/issues/423)
+* swarm Dec 16 server fixes ([3a9d984](https://github.com/wera-jobs/Wera/commit/3a9d9846a1efc94af2218e0ba4f3d3037e9d08de))
+
 ## [0.47.1](https://github.com/wera-jobs/Wera/compare/wera-v0.47.0...wera-v0.47.1) (2026-12-12)
 
 
