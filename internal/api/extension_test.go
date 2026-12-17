@@ -75,6 +75,11 @@ func TestExtensionTokensAndAddJob(t *testing.T) {
 	if code, again := do(t, ext, http.MethodPost, ts.URL+"/api/ext/jobs", add); code != 200 || !strings.Contains(again, fmt.Sprintf(`"id":%d`, job.ID)) {
 		t.Errorf("same URL again should return the same job: %d", code)
 	}
+	// A page on this machine or a private network is never stored (#422).
+	if code, body := do(t, ext, http.MethodPost, ts.URL+"/api/ext/jobs",
+		`{"url":"http://127.0.0.1:8765/careers/job/101","company":"Acme Robotics E2E","title":"Local Form"}`); code != 400 || !strings.Contains(body, "public web") {
+		t.Errorf("add a localhost job: want 400, got %d %s", code, body)
+	}
 	// A posting without a location (stored as NULL) still saves and reads back.
 	if code, body := do(t, ext, http.MethodPost, ts.URL+"/api/ext/jobs",
 		`{"url":"https://jobs.example.com/acme/124","company":"Acme Robotics E2E","title":"Platform Engineer"}`); code != 201 || !strings.Contains(body, `"location_raw":""`) {
