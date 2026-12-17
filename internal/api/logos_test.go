@@ -35,7 +35,8 @@ func TestCompanyLogoRoute(t *testing.T) {
 	resp.Body.Close()
 	h := resp.Header
 	if resp.StatusCode != 200 || string(body) != "<svg/>" || h.Get("Content-Type") != "image/svg+xml" ||
-		!strings.Contains(h.Get("Cache-Control"), "immutable") || !strings.Contains(h.Get("Content-Security-Policy"), "sandbox") || h.Get("X-Content-Type-Options") != "nosniff" {
+		!strings.Contains(h.Get("Cache-Control"), "immutable") || !strings.Contains(h.Get("Content-Security-Policy"), "sandbox") || h.Get("X-Content-Type-Options") != "nosniff" ||
+		h.Get("Cross-Origin-Resource-Policy") != "cross-origin" {
 		t.Errorf("logo: %d %q %v", resp.StatusCode, body, h)
 	}
 	req, _ := http.NewRequest(http.MethodGet, ts.URL+"/api/companies/"+strconv.FormatInt(id, 10)+"/logo", nil)

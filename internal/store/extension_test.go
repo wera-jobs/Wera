@@ -9,6 +9,10 @@ func TestNormalizeJobURL(t *testing.T) {
 		"https://www.linkedin.com/jobs/search/?currentJobId=4123456789&keywords=software&origin=JOBS_HOME": "https://www.linkedin.com/jobs/view/4123456789",
 		"https://www.linkedin.com/jobs/collections/recommended/?currentJobId=4123456789":                   "https://www.linkedin.com/jobs/view/4123456789",
 		"https://linkedin.com/jobs/view/software-engineer-4123456789/?refId=abc&trackingId=xyz":            "https://www.linkedin.com/jobs/view/4123456789",
+		"https://www.indeed.com/viewjob?jk=dc4cc572cdce2815&from=serp&vjs=3":                               "https://www.indeed.com/viewjob?jk=dc4cc572cdce2815",
+		"https://www.indeed.com/jobs?q=data+analyst&l=Dallas&vjk=DC4CC572CDCE2815":                         "https://www.indeed.com/viewjob?jk=dc4cc572cdce2815",
+		"https://uk.indeed.com/viewjob?jk=dc4cc572cdce2815&tk=abc":                                         "https://uk.indeed.com/viewjob?jk=dc4cc572cdce2815",
+		"https://www.indeed.com/jobs?q=data+analyst":                                                       "https://www.indeed.com/jobs?q=data+analyst",
 		"https://example.com/careers?id=42":                                                                "https://example.com/careers?id=42",
 		"  not a url ":                                                                                     "not a url", //nolint:gocritic // surrounding spaces are what is tested
 	} {

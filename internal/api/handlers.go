@@ -57,6 +57,7 @@ func (s *Server) putApplication(w http.ResponseWriter, r *http.Request) {
 		s.writeJSON(w, http.StatusOK, map[string]string{"status": "saved"})
 		return
 	}
+	s.scoreSoon(user.ID, job)
 	s.writeJSON(w, http.StatusOK, job)
 }
 
@@ -331,4 +332,23 @@ func (s *Server) scoreJob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.writeJSON(w, http.StatusOK, job)
+}
+
+// scoreSoon scores a job the user just acted on (tracked it, added it
+// again) when the queue hasn't yet, so its AI score reaches them in a
+// minute rather than whenever the queue gets there (wera-extension #425).
+func (s *Server) scoreSoon(userID int64, job *store.JobView) {
+	if s.ScoreNow == nil || job == nil || job.FitScore != nil || job.Stage != "pending_score" {
+		return
+	}
+	id := job.ID
+	s.background("score a tracked job", func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		defer cancel()
+		ctx, done := s.forUser(ctx, userID)
+		defer done()
+		if err := s.ScoreNow(ctx, userID, id); err != nil {
+			s.Log.Warn("scoring a tracked job failed", "user_id", userID, "job_id", id, "err", err)
+		}
+	})
 }

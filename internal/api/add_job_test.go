@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"sync"
@@ -69,4 +70,52 @@ func TestAddJobIsLimitedAndBounded(t *testing.T) {
 	if code, _ := do(t, ext, http.MethodPost, ts.URL+"/api/ext/jobs", body); code != 429 {
 		t.Errorf("addition %d in an hour: want 429, got %d", addJobsPerHour+1, code)
 	}
+}
+
+// A job still waiting for its AI score is scored when the user tracks it
+// or adds it again, not whenever the queue gets there (wera-extension #425).
+func TestTrackingAnUnscoredJobScoresIt(t *testing.T) {
+	scored := make(chan int64, 8)
+	ts, pool := testServerWith(t, nil, func(s *Server) {
+		s.ScoreNow = func(_ context.Context, _, jobID int64) error {
+			scored <- jobID
+			return nil
+		}
+	})
+	ext, email := connectExtension(t, ts.URL)
+	company := "ScoreSoon Co " + testutil.Unique("c")
+	t.Cleanup(func() {
+		pool.Exec(context.Background(), `DELETE FROM companies WHERE name = $1`, company)
+		pool.Exec(context.Background(), `DELETE FROM users WHERE email = $1`, email)
+	})
+	body := fmt.Sprintf(`{"url":"https://careers.example.com/%s","company":%q,"title":"Engineer"}`, testutil.Unique("job"), company)
+	code, resp := do(t, ext, http.MethodPost, ts.URL+"/api/ext/jobs", body)
+	if code != 201 {
+		t.Fatalf("add: %d %s", code, resp)
+	}
+	var job struct {
+		ID    int64  `json:"id"`
+		Stage string `json:"stage"`
+	}
+	json.Unmarshal([]byte(resp), &job)
+	wait := func(what string) {
+		t.Helper()
+		select {
+		case id := <-scored:
+			if id != job.ID {
+				t.Errorf("%s: scored job %d, want %d", what, id, job.ID)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%s: the job was not scored (stage %q)", what, job.Stage)
+		}
+	}
+	wait("added")
+	if code, resp := do(t, ext, http.MethodPut, fmt.Sprintf("%s/api/jobs/%d/application", ts.URL, job.ID), `{"status":"saved"}`); code != 200 {
+		t.Fatalf("track: %d %s", code, resp)
+	}
+	wait("tracked")
+	if code, _ := do(t, ext, http.MethodPost, ts.URL+"/api/ext/jobs", body); code != 200 {
+		t.Fatalf("add again: %d", code)
+	}
+	wait("added again")
 }

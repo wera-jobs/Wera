@@ -456,6 +456,9 @@ func (s *Server) addJob(w http.ResponseWriter, r *http.Request) {
 	case !strings.HasPrefix(in.URL, "https://") && !strings.HasPrefix(in.URL, "http://"):
 		s.writeError(w, http.StatusBadRequest, "the job needs its web address (http or https)")
 		return
+	case !publicJobURL(in.URL):
+		s.writeError(w, http.StatusBadRequest, "this page isn't on the public web, so Wera can't add it as a job")
+		return
 	case len(in.Company) > 140 || len(in.Title) > 200 || len(in.Location) > 200 || len(in.Salary) > 120 || len(in.URL) > 2000 || len(in.Description) > 60000:
 		s.writeError(w, http.StatusBadRequest, "a field is too long")
 		return
@@ -498,6 +501,8 @@ func (s *Server) addJob(w http.ResponseWriter, r *http.Request) {
 	status := http.StatusOK
 	if created {
 		status = http.StatusCreated
+	} else {
+		s.scoreSoon(user.ID, job)
 	}
 	s.writeJSON(w, status, job)
 }

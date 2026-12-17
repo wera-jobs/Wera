@@ -251,7 +251,24 @@ type ManualJob struct {
 var (
 	linkedInDigits = regexp.MustCompile(`^\d{5,}$`)
 	linkedInViewID = regexp.MustCompile(`^/jobs/view/(?:[^/]+-)?(\d{5,})(?:/.*)?$`)
+	indeedHost     = regexp.MustCompile(`^(?:[a-z]{2,3}\.)?(?:www\.)?indeed\.(?:com|co\.[a-z]{2}|com\.[a-z]{2}|[a-z]{2})$`)
+	indeedJobKey   = regexp.MustCompile(`^[0-9a-f]{16}$`)
 )
+
+// indeedKey is the job key of an Indeed posting URL: jk on /viewjob and
+// /rc/clk, vjk on a search page showing one job. Empty for anything else.
+func indeedKey(u *url.URL) string {
+	if !indeedHost.MatchString(u.Host) {
+		return ""
+	}
+	q := u.Query()
+	for _, k := range []string{"jk", "vjk"} {
+		if v := strings.ToLower(q.Get(k)); indeedJobKey.MatchString(v) {
+			return v
+		}
+	}
+	return ""
+}
 
 // NormalizeJobURL drops the fragment, tracking parameters, a trailing
 // slash and the case of the host, so the same posting matches itself.
@@ -272,6 +289,11 @@ func NormalizeJobURL(raw string) string {
 		if m := linkedInViewID.FindStringSubmatch(u.Path); m != nil {
 			return "https://www.linkedin.com/jobs/view/" + m[1]
 		}
+	}
+	// Indeed links carry their own tracking (from=serp, vjs, tk): the job
+	// key is the posting (#423).
+	if jk := indeedKey(u); jk != "" {
+		return "https://" + u.Host + "/viewjob?jk=" + jk
 	}
 	for k := range q {
 		if strings.HasPrefix(k, "utm_") || k == "ref" || k == "source" || k == "src" || k == "gh_src" || k == "lever-source" {
@@ -455,6 +477,17 @@ func LookupJobByURL(ctx context.Context, pool *pgxpool.Pool, userID int64, raw s
 			if !errors.Is(err, pgx.ErrNoRows) {
 				return id, err
 			}
+		}
+	}
+	// Saved before Indeed links were normalized: the key is in the query.
+	if jk := indeedKey(u); jk != "" {
+		err = pool.QueryRow(ctx, `
+			SELECT j.id FROM jobs j
+			WHERE j.url LIKE '%indeed.%' AND j.url ~ ('[?&]v?jk=' || $2 || '($|&)')
+			  AND EXISTS (SELECT 1 FROM user_jobs uj WHERE uj.job_id = j.id AND uj.user_id = $1)
+			ORDER BY j.closed_at IS NULL DESC LIMIT 1`, userID, jk).Scan(&id)
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return id, err
 		}
 	}
 	m := trailingID.FindStringSubmatch(u.Path)
