@@ -501,6 +501,8 @@ func (s *Server) addJob(w http.ResponseWriter, r *http.Request) {
 	status := http.StatusOK
 	if created {
 		status = http.StatusCreated
+	} else {
+		s.scoreSoon(user.ID, job)
 	}
 	s.writeJSON(w, status, job)
 }
