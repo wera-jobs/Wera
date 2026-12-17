@@ -34,3 +34,13 @@ func TestPublicJobURL(t *testing.T) {
 		}
 	}
 }
+
+func TestPrivateJobURLsAllowedForTestServers(t *testing.T) {
+	t.Setenv("WERA_ALLOW_PRIVATE_JOB_URLS", "1")
+	if !publicJobURL("http://127.0.0.1:41234/posting") {
+		t.Fatal("a test server should take jobs from 127.0.0.1")
+	}
+	if publicJobURL("file:///etc/passwd") || publicJobURL("http://user:pw@127.0.0.1/") {
+		t.Fatal("only plain http(s) addresses even then")
+	}
+}
