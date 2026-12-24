@@ -149,6 +149,10 @@ func (r *Resume) TeXBody() string {
 		default:
 			b.WriteString("\\resumeSubHeadingListStart\n")
 			for _, e := range entries {
+				heading := esc(e.Heading)
+				if e.URL != "" && s.Kind != KindProjects {
+					heading = `\href{` + texURL(e.URL) + `}{` + heading + `}`
+				}
 				switch s.Kind {
 				case KindProjects:
 					desc := escRich(e.Text)
@@ -161,13 +165,16 @@ func (r *Resume) TeXBody() string {
 					}
 					fmt.Fprintf(&b, "  \\resumeProjectEntry{%s}{%s}{%s}\n    {%s}\n", esc(e.Heading), esc(e.Tech), esc(e.Dates), strings.TrimSpace(desc))
 				case KindCompact:
-					fmt.Fprintf(&b, "  \\resumeCompact{%s}{%s}{%s}\n", esc(e.Heading), esc(e.Subheading), esc(e.Dates))
+					fmt.Fprintf(&b, "  \\resumeCompact{%s}{%s}{%s}\n", heading, esc(e.Subheading), esc(e.Dates))
 				default:
-					heading := esc(e.Heading)
-					if e.URL != "" {
-						heading = `\href{` + texURL(e.URL) + `}{` + heading + `}`
-					}
 					fmt.Fprintf(&b, "  \\resumeSubheading{%s}{%s}\n    {%s}{%s}\n", heading, esc(e.Dates), esc(e.Subheading), esc(e.Location))
+				}
+				// What the entry's own macro has no place for.
+				if s.Kind != KindProjects && e.Text != "" {
+					fmt.Fprintf(&b, "    \\resumeEntryText{%s}\n", escRich(e.Text))
+				}
+				if (s.Kind == KindProjects || s.Kind == KindCompact) && e.Location != "" {
+					fmt.Fprintf(&b, "    \\resumeEntryPlace{%s}\n", esc(e.Location))
 				}
 				var items []string
 				for _, bl := range e.Bullets {
@@ -388,7 +395,7 @@ func ImportTeX(src string) (*Resume, []string, error) {
 				a := c.args
 				heading, url := plain(a[0])
 				e := Entry{ID: newID(), Heading: heading, URL: url, Dates: p(a[1]), Subheading: p(a[2]), Location: p(a[3])}
-				e.Bullets = bulletsBetween(body, c.at, nextStart(subs, i, len(body)))
+				e.readBetween(body, c.at, nextStart(subs, i, len(body)))
 				sec.Entries = append(sec.Entries, e)
 			}
 		case len(projs4) > 0:
@@ -397,7 +404,7 @@ func ImportTeX(src string) (*Resume, []string, error) {
 				a := c.args
 				desc, label, url := splitLink(a[3])
 				e := Entry{ID: newID(), Heading: p(a[0]), Tech: p(a[1]), Dates: p(a[2]), Text: desc, URL: url, LinkLabel: label}
-				e.Bullets = bulletsBetween(body, c.at, nextStart(projs4, i, len(body)))
+				e.readBetween(body, c.at, nextStart(projs4, i, len(body)))
 				sec.Entries = append(sec.Entries, e)
 			}
 		case len(skills) > 0:
@@ -421,9 +428,12 @@ func ImportTeX(src string) (*Resume, []string, error) {
 			}
 		case len(comps) > 0:
 			sec.Kind = KindCompact
-			for _, c := range comps {
+			for i, c := range comps {
 				a := c.args
-				sec.Entries = append(sec.Entries, Entry{ID: newID(), Heading: p(a[0]), Subheading: p(a[1]), Dates: p(a[2])})
+				heading, url := plain(a[0])
+				e := Entry{ID: newID(), Heading: heading, URL: url, Subheading: p(a[1]), Dates: p(a[2])}
+				e.readBetween(body, c.at, nextStart(comps, i, len(body)))
+				sec.Entries = append(sec.Entries, e)
 			}
 		case strings.Contains(body, `\textbf{`):
 			sec.Kind = KindSkills
@@ -469,6 +479,19 @@ func nextStart(calls []call, i, end int) int {
 		return calls[i+1].at
 	}
 	return end
+}
+
+// readBetween reads what follows an entry's macro, up to the next entry:
+// its bullets, its paragraph and its place.
+func (e *Entry) readBetween(body string, from, end int) {
+	e.Bullets = bulletsBetween(body, from, end)
+	chunk := body[from:min(end, len(body))]
+	if c := macroCalls(chunk, "resumeEntryText", 1); len(c) > 0 {
+		e.Text = pr(c[0].args[0])
+	}
+	if c := macroCalls(chunk, "resumeEntryPlace", 1); len(c) > 0 {
+		e.Location = p(c[0].args[0])
+	}
 }
 
 // bulletsBetween collects \resumeItem{...} texts between the macro call

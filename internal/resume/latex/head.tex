@@ -9,6 +9,8 @@
 %     \resumeSubheading{Organization}{Dates}{Title or degree}{Location}
 %     \resumeProjectEntry{Name}{Stack}{Dates}{Description}
 %     \resumeCompact{Title}{Organization}{Dates}
+%     \resumeEntryText{Paragraph under an entry}
+%     \resumeEntryPlace{Place, kept for Wera and not printed}
 %     \resumeItemListStart \resumeItem{...} \resumeItemListEnd
 %   \resumeSkillsStart \resumeSkill{Group}{Items} \resumeSkillsEnd
 %   \resumeSummary{Text}
@@ -49,3 +51,6 @@
 \setlength{\resumegap}{<<.Gap>>pt}
 % A row with text on the left and right.
 \newcommand{\resumeRow}[2]{\begin{tabular*}{\linewidth}[t]{@{}l@{\extracolsep{\fill}}r@{}}#1 & #2\end{tabular*}\par}
+% A paragraph under an entry, and a place Wera keeps but does not print.
+\newcommand{\resumeEntryText}[1]{\vspace{2pt}#1\par}
+\newcommand{\resumeEntryPlace}[1]{}

@@ -2,6 +2,7 @@ package profile
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -291,6 +292,24 @@ func TestParseAutofillKeepsOptionsWithDashes(t *testing.T) {
 			if err != nil || len(got) != 1 || got[0].Value != options[0] {
 				t.Errorf("%q: %+v %v", said, got, err)
 			}
+		}
+	}
+}
+
+// Any country's number is kept when the resume has it, and a number is
+// never cut out of the digits around it (#441).
+func TestApplicantPhone(t *testing.T) {
+	for _, c := range []struct{ read, resume, want string }{
+		{"+44 7911 123456", "Ada | +44 7911 123456 | London", "+44 7911 123456"},
+		{"+91 98765 43210", "Phone: +91-98765-43210", "+91 98765 43210"},
+		{"+254 712 345 678", "+254 712 345 678", "+254 712 345 678"},
+		{"+1 555 999 0000", "call 555-010-1234", "555-010-1234"},
+		{"", "2019-2023 555-010-1234", "555-010-1234"},
+		{"", "no number here, 12345678901234", ""},
+	} {
+		got, err := ParseApplicantSuggestions(fmt.Sprintf(`{"phone": %q}`, c.read), c.resume)
+		if err != nil || got["phone"] != c.want {
+			t.Errorf("%q in %q: %q, want %q (%v)", c.read, c.resume, got["phone"], c.want, err)
 		}
 	}
 }

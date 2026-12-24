@@ -161,7 +161,7 @@ func splitItems(s string) []string {
 		case '(':
 			depth++
 		case ')':
-			depth--
+			depth = max(0, depth-1)
 		case ',':
 			if depth == 0 {
 				out = append(out, strings.TrimSpace(s[start:i]))
