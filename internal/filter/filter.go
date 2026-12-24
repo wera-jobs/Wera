@@ -47,7 +47,8 @@ type Engine struct {
 	sponsorNo   []*regexp.Regexp
 	sponsorFlag []*regexp.Regexp
 	usPositive  []*regexp.Regexp
-	nonUS       []*regexp.Regexp
+	nonUS       []*regexp.Regexp // cities
+	nonUSArea   []*regexp.Regexp // regions and countries
 }
 
 // Result is the outcome of applying the rules to one job.
@@ -102,6 +103,9 @@ func New(r *config.Roles) (*Engine, error) {
 	}
 	if e.usPositive, err = compileAll(usPositivePatterns); err != nil {
 		return nil, fmt.Errorf("location rules: %w", err)
+	}
+	if e.nonUSArea, err = compileAll(nonUSAreaPatterns); err != nil {
+		return nil, err
 	}
 	if e.nonUS, err = compileAll(nonUSPatterns); err != nil {
 		return nil, fmt.Errorf("location rules: %w", err)
