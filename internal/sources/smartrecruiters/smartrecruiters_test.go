@@ -89,3 +89,23 @@ func TestListReportsAFailedPage(t *testing.T) {
 		t.Fatalf("got %d jobs, %v; want the first page and ErrPartialList", len(jobs), err)
 	}
 }
+
+func TestListReportsALargerBoard(t *testing.T) {
+	total := maxListed + 1
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		posts := make([]string, pageSize)
+		for i := range posts {
+			posts[i] = fmt.Sprintf(`{"id":"%s-%d","name":"Clerk"}`, r.URL.Query().Get("offset"), i)
+		}
+		fmt.Fprintf(w, `{"totalFound":%d,"content":[%s]}`, total, strings.Join(posts, ","))
+	}))
+	t.Cleanup(srv.Close)
+	a := NewWithBaseURL(sources.NewHTTP("Wera/test"), srv.URL)
+	if jobs, err := a.List(context.Background(), "TestCo"); !errors.Is(err, sources.ErrTruncatedList) || len(jobs) != maxListed {
+		t.Errorf("larger than the cap: %d jobs, %v", len(jobs), err)
+	}
+	total = maxListed
+	if jobs, err := a.List(context.Background(), "TestCo"); err != nil || len(jobs) != maxListed {
+		t.Errorf("exactly the cap: %d jobs, %v", len(jobs), err)
+	}
+}

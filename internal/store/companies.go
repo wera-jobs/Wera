@@ -299,11 +299,15 @@ func CloseStalePartialBoards(ctx context.Context, pool *pgxpool.Pool, before tim
 // every posting it still lists reopens, even if the board itself did not
 // change. Added jobs are left to CloseStaleManualJobs. It returns how many
 // boards and postings were closed.
-func CloseUnreadBoards(ctx context.Context, pool *pgxpool.Pool, before time.Time) (boards, jobs int64, err error) {
+//
+// Boards of the job systems in refusing (see FailingSources) get
+// refusedGrace longer: the system turned us away, which says nothing about
+// their postings (#431).
+func CloseUnreadBoards(ctx context.Context, pool *pgxpool.Pool, before time.Time, refusing []string) (boards, jobs int64, err error) {
 	err = pool.QueryRow(ctx, `
 		WITH unread AS (
 		  UPDATE companies c SET etag = NULL, last_full_fetch_at = NULL
-		  WHERE c.last_ok_at < $1
+		  WHERE c.last_ok_at < CASE WHEN c.ats = ANY($2::text[]) THEN $3::timestamptz ELSE $1::timestamptz END
 		    AND EXISTS (SELECT 1 FROM jobs j WHERE j.company_id = c.id AND j.closed_at IS NULL AND j.source <> 'manual')
 		  RETURNING c.id
 		), closed AS (
@@ -311,11 +315,59 @@ func CloseUnreadBoards(ctx context.Context, pool *pgxpool.Pool, before time.Time
 		  WHERE j.company_id IN (SELECT id FROM unread) AND j.closed_at IS NULL AND j.source <> 'manual'
 		  RETURNING 1
 		)
-		SELECT (SELECT count(*) FROM unread), (SELECT count(*) FROM closed)`, before).Scan(&boards, &jobs)
+		SELECT (SELECT count(*) FROM unread), (SELECT count(*) FROM closed)`, before, nonNil(refusing), before.Add(-refusedGrace)).Scan(&boards, &jobs)
 	if err != nil {
 		return 0, 0, fmt.Errorf("close postings of unread boards: %w", err)
 	}
 	return boards, jobs, nil
+}
+
+// refusedGrace is how much longer the postings of a job system that
+// refuses us stay open: with unreadAfter's week, a month in all.
+const refusedGrace = 23 * 24 * time.Hour
+
+// SourceHealth is how one job system's boards last answered.
+type SourceHealth struct {
+	ATS            string
+	Boards, Failed int64
+}
+
+// FailingSources lists the job systems with at least 20 boards tried in
+// the last four days, more than half of which failed: the system turning
+// us away (Rippling's 403s, #431) or being down, not its companies.
+func FailingSources(ctx context.Context, pool *pgxpool.Pool) ([]SourceHealth, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT ats, count(*), count(*) FILTER (WHERE NOT last_fetch_ok)
+		FROM companies
+		WHERE last_fetch_at > now() - interval '4 days' AND dead_at IS NULL AND enabled AND last_fetch_ok IS NOT NULL
+		GROUP BY ats
+		HAVING count(*) >= 20 AND count(*) FILTER (WHERE NOT last_fetch_ok) * 2 > count(*)
+		ORDER BY ats`)
+	if err != nil {
+		return nil, fmt.Errorf("failing sources: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[SourceHealth])
+}
+
+// LastReadAt returns when a company's board last answered (zero if never).
+func LastReadAt(ctx context.Context, pool *pgxpool.Pool, companyID int64) (time.Time, error) {
+	var t *time.Time
+	if err := pool.QueryRow(ctx, `SELECT last_ok_at FROM companies WHERE id = $1`, companyID).Scan(&t); err != nil || t == nil {
+		return time.Time{}, err
+	}
+	return *t, nil
+}
+
+// CloseUnseenJobs closes a company's fetched postings no listing has shown
+// since before.
+func CloseUnseenJobs(ctx context.Context, pool *pgxpool.Pool, companyID int64, before time.Time) (int64, error) {
+	tag, err := pool.Exec(ctx, `
+		UPDATE jobs SET closed_at = now()
+		WHERE company_id = $1 AND closed_at IS NULL AND source <> 'manual' AND last_seen_at < $2`, companyID, before)
+	if err != nil {
+		return 0, fmt.Errorf("close unseen postings: %w", err)
+	}
+	return tag.RowsAffected(), nil
 }
 
 // CompanyETag returns the ETag of a company's last successful fetch ("" if none).

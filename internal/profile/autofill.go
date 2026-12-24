@@ -140,11 +140,17 @@ func AutofillMessages(in AutofillInput) []scoring.Message {
 
 var choiceKinds = map[string]bool{"select": true, "radio": true, "buttons": true, "listbox": true, "combobox": true, "checkboxes": true}
 
-// matchChoice returns the option a value names (case and spacing aside), or "".
+// anyDash is every dash a form or the AI may write for a plain hyphen.
+var anyDash = regexp.MustCompile(`[\x{2010}-\x{2015}\x{2212}]`)
+
+// matchChoice returns the option a value names (case, spacing and the kind
+// of dash aside), or "".
 // For plain "yes"/"no" values, falls back to a unique option that begins with
 // that word (e.g. "Yes, I have a CS degree" or "No - I do not").
 func matchChoice(options []string, v string) string {
-	norm := func(s string) string { return strings.Join(strings.Fields(strings.ToLower(s)), " ") }
+	norm := func(s string) string {
+		return strings.Join(strings.Fields(anyDash.ReplaceAllString(strings.ToLower(s), "-")), " ")
+	}
 	want := norm(v)
 	for _, o := range options {
 		if norm(o) == want {
@@ -168,6 +174,17 @@ func matchChoice(options []string, v string) string {
 		return hit
 	}
 	return ""
+}
+
+// pickChoices returns the options a " | " separated value names.
+func pickChoices(options []string, v string) []string {
+	var picked []string
+	for _, part := range strings.Split(v, "|") {
+		if o := matchChoice(options, strings.TrimSpace(part)); o != "" {
+			picked = append(picked, o)
+		}
+	}
+	return picked
 }
 
 // day is the date the AI is told it is today.
@@ -259,16 +276,15 @@ func ParseAutofill(reply string, fields []FormField, today time.Time) ([]Suggest
 		}
 		// An answer that also asks the candidate for something is a guess at best.
 		_, asks := SplitNeedsInput(v)
+		written := v // as the option may have it, dashes and all (#440)
 		v = strings.TrimSpace(CleanLetter(v))
 		if v == "" || pastStart(f.Label, v, today) {
 			continue
 		}
 		if choiceKinds[f.Kind] && len(f.Options) > 0 {
-			var picked []string
-			for _, part := range strings.Split(v, "|") {
-				if o := matchChoice(f.Options, strings.TrimSpace(part)); o != "" {
-					picked = append(picked, o)
-				}
+			picked := pickChoices(f.Options, written)
+			if len(picked) == 0 {
+				picked = pickChoices(f.Options, v)
 			}
 			if len(picked) == 0 || (f.Kind != "checkboxes" && len(picked) > 1) {
 				continue

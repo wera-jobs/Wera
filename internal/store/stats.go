@@ -241,7 +241,8 @@ func Stats(ctx context.Context, pool *pgxpool.Pool, userID int64, tz string) (*S
 		return rows.Err()
 	}
 
-	if err := countTo(`SELECT stage, count(*) FROM user_jobs WHERE user_id = $1 GROUP BY 1`, out.ByStage); err != nil {
+	if err := countTo(`SELECT uj.stage, count(*) FROM user_jobs uj JOIN jobs j ON j.id = uj.job_id
+		WHERE uj.user_id = $1 AND (uj.stage <> 'pending_score' OR `+notHidden+`) GROUP BY 1`, out.ByStage); err != nil {
 		return nil, err
 	}
 	// The user's live matches, read once for all three breakdowns.
@@ -253,6 +254,7 @@ func Stats(ctx context.Context, pool *pgxpool.Pool, userID int64, tz string) (*S
 		  JOIN companies c ON c.id = j.company_id
 		  LEFT JOIN applications a ON a.job_id = uj.job_id AND a.user_id = uj.user_id
 		  WHERE uj.user_id = $1 AND uj.stage IN ('scored', 'pending_score')
+		    AND (a.status IS NOT NULL OR `+notHidden+`)
 		)
 		SELECT 'industry', industry, count(*) FROM m GROUP BY industry
 		UNION ALL SELECT 'category', cat, count(*) FROM m, unnest(m.matched_categories) AS cat GROUP BY cat

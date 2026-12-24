@@ -145,6 +145,14 @@ func (c *Checker) overview(ctx context.Context, _ time.Time) ([]Alert, error) {
 	if o.CompaniesFailed > 0 {
 		out = append(out, Alert{Key: "companies-failing", Level: Info, Title: plural(o.CompaniesFailed, "company") + " failing their fetch", Link: "/companies"})
 	}
+	failing, err := store.FailingSources(ctx, c.Pool)
+	if err != nil {
+		return out, err
+	}
+	for _, s := range failing {
+		out = append(out, Alert{Key: "source-failing:" + s.ATS, Level: Normal, Title: fmt.Sprintf("Most %s boards are failing", s.ATS),
+			Detail: fmt.Sprintf("%d of %d failed their last fetch: the job system may be refusing us or down.", s.Failed, s.Boards), Link: "/companies"})
+	}
 	if o.ContentHidden > 0 {
 		out = append(out, Alert{Key: "content-hidden", Level: Info, Title: plural(o.ContentHidden, "community item") + " hidden for review", Link: "/content"})
 	}

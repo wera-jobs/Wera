@@ -28,7 +28,8 @@ type RawJob struct {
 type Source interface {
 	// Name returns the source identifier, e.g. "greenhouse".
 	Name() string
-	// Fetch returns all open jobs for the given board token.
+	// Fetch returns all open jobs for the given board token. A board larger
+	// than it lists comes with an error wrapping ErrTruncatedList.
 	Fetch(ctx context.Context, token string) ([]RawJob, error)
 }
 
@@ -78,7 +79,7 @@ type IncrementalLister interface {
 // FetchAll is Fetch for a DetailSource: list, then every detail.
 func FetchAll(ctx context.Context, s DetailSource, token string) ([]RawJob, error) {
 	jobs, err := s.List(ctx, token)
-	if err != nil {
+	if err != nil && !errors.Is(err, ErrTruncatedList) {
 		return nil, err
 	}
 	for i := range jobs {

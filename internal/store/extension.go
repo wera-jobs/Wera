@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -494,12 +495,99 @@ func LookupJobByURL(ctx context.Context, pool *pgxpool.Pool, userID int64, raw s
 	if m == nil {
 		return 0, pgx.ErrNoRows
 	}
-	err = pool.QueryRow(ctx, `
-		SELECT j.id FROM jobs j
+	rows, err := pool.Query(ctx, `
+		SELECT j.id, j.url, c.name FROM jobs j JOIN companies c ON c.id = j.company_id
 		WHERE (j.ext_id = $2 OR j.url LIKE '%' || $2 || '%')
 		  AND EXISTS (SELECT 1 FROM user_jobs uj WHERE uj.job_id = j.id AND uj.user_id = $1)
-		ORDER BY j.closed_at IS NULL DESC LIMIT 1`, userID, m[1]).Scan(&id)
-	return id, err
+		ORDER BY j.closed_at IS NULL DESC, j.id LIMIT 50`, userID, m[1])
+	if err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var stored, company string
+		if err := rows.Scan(&id, &stored, &company); err != nil {
+			return 0, err
+		}
+		if samePosting(u, m[1], stored, company) {
+			return id, nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	return 0, pgx.ErrNoRows
+}
+
+// sharedIDSites number their postings across every company, so an id on
+// one of their hosts names one posting on all of them.
+var sharedIDSites = []string{"greenhouse.io", "lever.co", "ashbyhq.com", "smartrecruiters.com"}
+
+// samePosting reports whether a page whose address ends in id is the
+// posting stored at another address holding the same id: the id must stand
+// there whole, and the two addresses must belong together (one host, one
+// job board that numbers across companies, or the company's own site). An
+// id alone says little: companies' numbers collide (#433).
+func samePosting(page *url.URL, id, stored, company string) bool {
+	s, err := url.Parse(stored)
+	if err != nil {
+		return false
+	}
+	// Greenhouse's own query names the posting: whole path segment or value.
+	if !regexp.MustCompile(`(^|[^0-9])` + regexp.QuoteMeta(id) + `($|[^0-9])`).MatchString(s.Path + "?" + s.RawQuery) {
+		return false
+	}
+	a, b := strings.ToLower(page.Hostname()), strings.ToLower(s.Hostname())
+	if len(id) == 36 || strings.TrimPrefix(a, "www.") == strings.TrimPrefix(b, "www.") {
+		return true // a UUID is one posting anywhere
+	}
+	on := func(host, site string) bool { return host == site || strings.HasSuffix(host, "."+site) }
+	for _, site := range sharedIDSites {
+		if on(a, site) && on(b, site) {
+			return true
+		}
+	}
+	// careers.acme.com/jobs/4019309 for Acme's posting on its job board.
+	name := nonAlnum.ReplaceAllString(strings.ToLower(company), "")
+	return len(name) >= 3 && (slices.Contains(strings.Split(a, "."), name) || slices.Contains(strings.Split(b, "."), name))
+}
+
+var nonAlnum = regexp.MustCompile(`[^a-z0-9]+`)
+
+// TrackedByURL maps each address (normalized) the user tracks an
+// application for to its status.
+func TrackedByURL(ctx context.Context, pool *pgxpool.Pool, userID int64, urls []string) (map[string]string, error) {
+	addrs := make([]string, 0, len(urls))
+	for _, u := range urls {
+		addrs = append(addrs, strings.TrimRight(NormalizeJobURL(u), "/"))
+	}
+	rows, err := pool.Query(ctx, `
+		SELECT j.url, ap.status FROM applications ap JOIN jobs j ON j.id = ap.job_id
+		WHERE ap.user_id = $1 AND rtrim(j.url, '/') = ANY($2::text[])`, userID, addrs)
+	if err != nil {
+		return nil, fmt.Errorf("tracked jobs: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var u, status string
+		if err := rows.Scan(&u, &status); err != nil {
+			return nil, err
+		}
+		out[NormalizeJobURL(u)] = status
+	}
+	return out, rows.Err()
+}
+
+// ApplicationStatus is the status the user tracks a job under ("" when
+// they don't).
+func ApplicationStatus(ctx context.Context, pool *pgxpool.Pool, userID, jobID int64) (string, error) {
+	var status string
+	err := pool.QueryRow(ctx, `SELECT status FROM applications WHERE user_id = $1 AND job_id = $2`, userID, jobID).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return status, err
 }
 
 // LookupJobByCompanyTitle finds a user's job matching a company name and role

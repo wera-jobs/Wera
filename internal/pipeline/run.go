@@ -36,12 +36,49 @@ type Pipeline struct {
 	// board maintenance: the time a catch-up run can fetch them (zero
 	// otherwise).
 	CatchUpAt time.Time
+	// deferred names those companies.
+	deferred []string
 }
 
 // RunOnce executes a single pipeline run under the Postgres advisory
 // lock. It returns ran=false (with a log line, no error) when another
 // process already holds the lock, so overlapping runs never happen.
 func (p *Pipeline) RunOnce(ctx context.Context) (ran bool, err error) {
+	p.CatchUpAt, p.deferred = time.Time{}, nil
+	return p.run(ctx, nil)
+}
+
+// CatchUp is RunOnce for only the companies the last run deferred. It
+// never asks for another catch-up: a board still down waits for the next
+// scheduled run (#430).
+func (p *Pipeline) CatchUp(ctx context.Context) (ran bool, err error) {
+	if len(p.deferred) == 0 {
+		return false, nil
+	}
+	names := make(map[string]bool, len(p.deferred))
+	for _, n := range p.deferred {
+		names[n] = true
+	}
+	p.CatchUpAt, p.deferred = time.Time{}, nil // one try, whatever comes of it
+	return p.run(ctx, names)
+}
+
+// NextCatchUp is when to run CatchUp, counted from now, which is when the
+// run ended: a run takes hours, so the time the board gave may have gone
+// by. Zero when nothing was deferred.
+func (p *Pipeline) NextCatchUp(now time.Time) time.Time {
+	if p.CatchUpAt.IsZero() {
+		return time.Time{}
+	}
+	at := p.CatchUpAt
+	if at.Before(now) {
+		at = now
+	}
+	return at.Add(2 * time.Minute)
+}
+
+// run is one pipeline run, over every company or only those named.
+func (p *Pipeline) run(ctx context.Context, only map[string]bool) (ran bool, err error) {
 	// The advisory lock is session-scoped, so it lives on one held
 	// connection for the whole run.
 	gotLock, release, err := store.TryAdvisoryLock(ctx, p.Pool, advisoryLockKey)
@@ -75,22 +112,23 @@ func (p *Pipeline) RunOnce(ctx context.Context) (ran bool, err error) {
 
 	p.housekeeping(ctx)
 
-	fetcher := &Fetcher{Pool: p.Pool, Env: p.Env, Log: p.Log, Sources: NewSourceRegistry(p.Env), Metrics: p.Metrics}
+	fetcher := &Fetcher{Pool: p.Pool, Env: p.Env, Log: p.Log, Sources: NewSourceRegistry(p.Env), Metrics: p.Metrics, Names: only}
 	comps, err := WithAdded(ctx, p.Pool, p.Companies)
 	if err != nil {
 		p.Log.Error("loading added boards failed; fetching companies.yaml only", "err", err)
 		comps = p.Companies
 	}
 	fstats, fetchErr := fetcher.Run(ctx, comps, "")
-	p.CatchUpAt = time.Time{}
-	if fstats != nil {
-		p.CatchUpAt = fstats.RetryAt
+	if fstats != nil && only == nil {
+		p.CatchUpAt, p.deferred = fstats.RetryAt, fstats.Deferred
 	}
 
 	var excluded int
 	var sstats *ScoreStats
 	var scoreErr error
-	if fetchErr == nil {
+	// A catch-up that found nothing new leaves scoring, and its budget, to
+	// the scheduled runs.
+	if fetchErr == nil && (only == nil || fstats.JobsNew > 0) {
 		p.closeUnreadBoards(ctx, fstats, fetcher.Sources)
 		FillPay(ctx, p.Pool, p.Log)
 		p.embedBackfill(ctx)
@@ -403,13 +441,23 @@ func (p *Pipeline) closeUnreadBoards(ctx context.Context, f *FetchStats, srcs ma
 	if f == nil || f.CompaniesOK <= f.CompaniesFailed {
 		return
 	}
-	boards, jobs, err := store.CloseUnreadBoards(ctx, p.Pool, time.Now().Add(-unreadAfter))
+	failing, err := store.FailingSources(ctx, p.Pool)
+	if err != nil {
+		p.Log.Error("checking job systems failed; closing no unread boards", "err", err)
+		return
+	}
+	down := make([]string, 0, len(failing))
+	for _, s := range failing {
+		down = append(down, s.ATS)
+	}
+	boards, jobs, err := store.CloseUnreadBoards(ctx, p.Pool, time.Now().Add(-unreadAfter), down)
 	if err != nil {
 		p.Log.Error("closing postings of unread boards failed", "err", err)
 	} else if jobs > 0 {
 		p.Log.Info("closed postings of boards unread for a week", "boards", boards, "jobs", jobs)
 	}
-	pBoards, pJobs, perr := store.CloseStalePartialBoards(ctx, p.Pool, time.Now().Add(-unreadAfter), sweptPostByPost(srcs))
+	pBoards, pJobs, perr := store.CloseStalePartialBoards(ctx, p.Pool, time.Now().Add(-unreadAfter),
+		slices.DeleteFunc(sweptPostByPost(srcs), func(ats string) bool { return slices.Contains(down, ats) }))
 	if perr != nil {
 		p.Log.Error("closing stale postings of partial-sweep boards failed", "err", perr)
 	} else if pJobs > 0 {

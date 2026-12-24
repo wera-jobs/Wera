@@ -59,7 +59,8 @@ type searchResponse struct {
 	Jobs []job `json:"jobs"`
 }
 
-// Fetch implements sources.Source: the newest postings in the country.
+// Fetch implements sources.Source: the newest postings in the country,
+// with ErrTruncatedList when there are more than maxListed (#432).
 func (a *Adapter) Fetch(ctx context.Context, token string) ([]sources.RawJob, error) {
 	page := func(ctx context.Context, offset int) (searchResponse, error) {
 		var resp searchResponse
@@ -101,6 +102,9 @@ func (a *Adapter) Fetch(ctx context.Context, token string) ([]sources.RawJob, er
 			seen[j.IDIcims] = true
 			out = append(out, toRaw(a.baseURL, j))
 		}
+	}
+	if first.Hits > maxListed {
+		return out, fmt.Errorf("%w: %d of %d postings", sources.ErrTruncatedList, len(out), first.Hits)
 	}
 	return out, nil
 }

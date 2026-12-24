@@ -32,15 +32,84 @@ type FetchStats struct {
 	// RetryAt is when deferred companies can be fetched again (zero when
 	// nothing was deferred).
 	RetryAt time.Time
+	// Deferred names the deferred companies.
+	Deferred []string
 }
 
 // unscheduledRetry is when to retry a board that redirected to a
 // maintenance page outside any known window.
 const unscheduledRetry = time.Hour
 
+// maintenanceGrace is how long a board can answer with a maintenance page
+// before that is a failure like any other. It spans a weekend between
+// weekday runs; a board that never comes back is no longer deferred run
+// after run (#430).
+const maintenanceGrace = 4 * 24 * time.Hour
+
+// unseenAfter closes a posting on a board too large to list whole (see
+// sources.ErrTruncatedList) once no listing has shown it for this long:
+// it is not known to be closed, but nothing says it is open either.
+const unseenAfter = 30 * 24 * time.Hour
+
+// A job system that refuses (sources.ErrRefused) this share of at least
+// this many requests is not asked again in the run.
+const (
+	refusedAfter = 20
+	refusedShare = 0.8
+)
+
+// answers counts how one job system's boards answered in a run.
+type answers struct {
+	asked, refused int
+	down           bool
+}
+
+// noteAnswer counts one board's answer; it logs once when the job system
+// is refusing nearly everything.
+func (f *Fetcher) noteAnswer(ats string, err error) {
+	f.answersMu.Lock()
+	defer f.answersMu.Unlock()
+	if f.answers == nil {
+		f.answers = map[string]*answers{}
+	}
+	a := f.answers[ats]
+	if a == nil {
+		a = &answers{}
+		f.answers[ats] = a
+	}
+	a.asked++
+	if errors.Is(err, sources.ErrRefused) {
+		a.refused++
+	}
+	if !a.down && a.asked >= refusedAfter && float64(a.refused) >= refusedShare*float64(a.asked) {
+		a.down = true
+		f.Log.Warn("job system refuses our requests; not asking it again this run", "ats", ats, "asked", a.asked, "refused", a.refused)
+	}
+}
+
+// refusing reports whether the job system was given up on for this run.
+func (f *Fetcher) refusing(ats string) bool {
+	f.answersMu.Lock()
+	defer f.answersMu.Unlock()
+	a := f.answers[ats]
+	return a != nil && a.down
+}
+
+// skipRefused records a company not asked because its job system is
+// refusing everyone: failed like the rest, without a request or a log line.
+func (f *Fetcher) skipRefused(ctx context.Context, c config.Company, companyID int64, stats *FetchStats, mu *sync.Mutex) {
+	if err := store.UpdateFetchStatus(ctx, f.Pool, companyID, false, "not asked: "+c.ATS+" refused most requests this run"); err != nil {
+		f.Log.Error("recording fetch failure failed", "company", c.Name, "err", err.Error())
+	}
+	mu.Lock()
+	stats.CompaniesFailed++
+	mu.Unlock()
+}
+
 // deferUntil records a company skipped for maintenance until retryAt.
-func (s *FetchStats) deferUntil(retryAt time.Time) {
+func (s *FetchStats) deferUntil(name string, retryAt time.Time) {
 	s.CompaniesDeferred++
+	s.Deferred = append(s.Deferred, name)
 	if s.RetryAt.IsZero() || retryAt.After(s.RetryAt) {
 		s.RetryAt = retryAt
 	}
@@ -58,8 +127,13 @@ type Fetcher struct {
 	// DetailBudget overrides detailBudget (zero keeps it).
 	DetailBudget time.Duration
 	// RetryWaits overrides retryWaits (nil keeps it; tests use short ones).
-	RetryWaits  []time.Duration
+	RetryWaits []time.Duration
+	// Names, when not empty, limits the run to these companies (a catch-up).
+	Names       map[string]bool
 	detailUntil time.Time // when this run stops requesting details
+
+	answersMu sync.Mutex
+	answers   map[string]*answers // by job system
 }
 
 // Run fetches every company in the list (all enabled ones when only is
@@ -79,6 +153,9 @@ func (f *Fetcher) Run(ctx context.Context, companies []config.Company, only stri
 	var todo []config.Company
 	skippedDead := 0
 	for _, c := range companies {
+		if len(f.Names) > 0 && !f.Names[c.Name] {
+			continue
+		}
 		if only != "" {
 			if strings.EqualFold(c.Name, only) || c.Token == only {
 				todo = append(todo, c)
@@ -118,12 +195,16 @@ func (f *Fetcher) Run(ctx context.Context, companies []config.Company, only stri
 		if ma, ok := f.Sources[c.ATS].(sources.MaintenanceAware); ok {
 			if end, in := ma.MaintenanceUntil(now); in {
 				mu.Lock()
-				stats.deferUntil(end)
+				stats.deferUntil(c.Name, end)
 				mu.Unlock()
 				continue
 			}
 		}
 		g.Go(func() error {
+			if f.refusing(c.ATS) {
+				f.skipRefused(gctx, c, ids[c.Name], stats, &mu)
+				return nil
+			}
 			if f.fetchCompany(gctx, c, ids[c.Name], stats, &mu, false) {
 				mu.Lock()
 				retry = append(retry, c)
@@ -244,13 +325,18 @@ func (f *Fetcher) fetchCompany(ctx context.Context, c config.Company, companyID 
 			var raw []sources.RawJob
 			raw, err = src.Fetch(ctx, c.Token)
 			listed = len(raw)
-			if err == nil {
-				seen, newly, err = f.saveCompanyJobs(ctx, src, companyID, raw, nil, true)
+			truncated := errors.Is(err, sources.ErrTruncatedList)
+			if err == nil || truncated {
+				seen, newly, err = f.saveCompanyJobs(ctx, src, companyID, raw, nil, !truncated)
+			}
+			if err == nil && truncated {
+				f.closeLongUnseen(ctx, c, companyID)
 			}
 		}
 		if f.Metrics != nil {
 			f.Metrics.FetchDuration.Observe(time.Since(start).Seconds())
 		}
+		f.noteAnswer(c.ATS, err)
 		if err == nil {
 			f.Log.Info("company fetched", "company", c.Name, "ats", c.ATS,
 				"jobs", listed, "new", newly, "ms", time.Since(start).Milliseconds())
@@ -267,10 +353,10 @@ func (f *Fetcher) fetchCompany(ctx context.Context, c config.Company, companyID 
 	}
 
 	// A board down for maintenance is retried later, not a failure.
-	if errors.Is(err, sources.ErrUnavailable) {
+	if errors.Is(err, sources.ErrUnavailable) && !f.downTooLong(ctx, companyID) {
 		f.Log.Info("board down for maintenance; deferred", "company", c.Name, "ats", c.ATS)
 		mu.Lock()
-		stats.deferUntil(time.Now().Add(unscheduledRetry))
+		stats.deferUntil(c.Name, time.Now().Add(unscheduledRetry))
 		mu.Unlock()
 		return
 	}
@@ -281,6 +367,24 @@ func (f *Fetcher) fetchCompany(ctx context.Context, c config.Company, companyID 
 	}
 	f.recordFailure(ctx, c, companyID, err, stats, mu)
 	return false
+}
+
+// downTooLong reports whether a board on a maintenance page has not been
+// read for maintenanceGrace: down for good, more likely than for repairs.
+func (f *Fetcher) downTooLong(ctx context.Context, companyID int64) bool {
+	last, err := store.LastReadAt(ctx, f.Pool, companyID)
+	return err == nil && !last.IsZero() && time.Since(last) > maintenanceGrace
+}
+
+// closeLongUnseen closes a truncated board's postings no listing has shown
+// for unseenAfter.
+func (f *Fetcher) closeLongUnseen(ctx context.Context, c config.Company, companyID int64) {
+	n, err := store.CloseUnseenJobs(ctx, f.Pool, companyID, time.Now().Add(-unseenAfter))
+	if err != nil {
+		f.Log.Warn("closing long unseen postings failed", "company", c.Name, "err", err)
+	} else if n > 0 {
+		f.Log.Info("closed postings unseen for a month", "company", c.Name, "jobs", n)
+	}
 }
 
 const deadBoard404Threshold = 3
@@ -445,6 +549,9 @@ func (f *Fetcher) fetchIncremental(ctx context.Context, c config.Company, src so
 		allIDs = nil // a partial or truncated listing must not close anything
 	}
 	seen, newly, err = f.saveCompanyJobs(ctx, src, companyID, detailed, allIDs, complete && closeMissing)
+	if err == nil && !closeMissing {
+		f.closeLongUnseen(ctx, c, companyID)
+	}
 	// A sweep that left new postings for later is not recorded: the next
 	// run's incremental listing stops at the first page it already knows,
 	// so the rest would wait for the next full sweep, 20 hours away.

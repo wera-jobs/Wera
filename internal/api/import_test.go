@@ -16,6 +16,7 @@ func TestImportWords(t *testing.T) {
 		"Wishlist": "saved", "": "saved", "Applied": "applied", "In Review": "applied", "Phone Screen": "interviewing",
 		"2nd Interview": "interviewing", "Offer received": "offer", "Rejected": "rejected", "withdrawn": "not_interested",
 		"not_interested": "not_interested", "maybe later": "",
+		"no offer": "rejected", "offer declined": "not_interested", "Declined offer": "not_interested", "rejected after interview": "rejected", "no interview": "rejected",
 	} {
 		if got := importStatus(in); got != want {
 			t.Errorf("%q: %q, want %q", in, got, want)
@@ -93,6 +94,18 @@ func TestImportApplications(t *testing.T) {
 	// Importing the same sheet again finds the jobs already there.
 	if again := post(`{"rows":` + rows + `}`); again.Imported != 2 || again.Results[0].Created {
 		t.Errorf("reimport: %+v", again)
+	}
+	// An older sheet neither moves a job back nor empties its notes (#436).
+	const older = `[{"company":"Import Co","title":"Platform Engineer","url":"https://jobs.example.com/import-co/1/","status":"applied"},
+	  {"company":"Import Co","title":"Intranet","url":"http://127.0.0.1/job","status":"applied"},
+	  {"company":"Import Co","title":"` + "\u6d4b\u8bd5\u5de5\u7a0b\u5e08" + `","url":"https://jobs.example.com/import-co/5","status":"saved","location":"LONG"}]`
+	body := strings.Replace(older, "LONG", strings.Repeat("\u4e2d", 150), 1)
+	if dry := post(`{"dry_run":true,"rows":` + body + `}`); dry.Results[0].Tracked != "interviewing" || dry.Results[0].Status != "interviewing" || dry.Results[1].OK || !dry.Results[2].OK {
+		t.Errorf("dry run over tracked jobs: %+v", dry)
+	}
+	post(`{"rows":` + body + `}`)
+	if job, err = store.GetJob(ctx, pool, testUserID, job.ID); err != nil || *job.AppStatus != "interviewing" || *job.AppNotes != "Met at a meetup" {
+		t.Errorf("after an older sheet: %+v %v", job, err)
 	}
 	if code, _ := do(t, client, http.MethodPost, ts.URL+"/api/applications/import", `{"rows":[]}`); code != 400 {
 		t.Errorf("empty import: %d", code)
