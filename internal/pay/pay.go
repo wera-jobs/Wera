@@ -65,8 +65,14 @@ func num(digits, k string) float64 {
 	return n
 }
 
+// FromField reads a field that holds nothing but pay ("$120k-$150k",
+// "$45 - $60/hr"), so its figures need no pay word next to them.
+func FromField(text string) (Pay, bool) { return read(text, true) }
+
 // FromText returns the first pay range the text states, and whether there is one.
-func FromText(text string) (Pay, bool) {
+func FromText(text string) (Pay, bool) { return read(text, false) }
+
+func read(text string, isPay bool) (Pay, bool) {
 	// A sentence whose figures don't add up (a typo) is skipped whole, not read from its next figure.
 	skipBefore := 0
 	for _, m := range rangeRe.FindAllStringSubmatchIndex(text, -1) {
@@ -81,7 +87,7 @@ func FromText(text string) (Pay, bool) {
 			return text[m[2*i]:m[2*i+1]]
 		}
 		near := sentence(text, m[0], m[1])
-		if !payWords.MatchString(near) || notPay.MatchString(near) {
+		if (!isPay && !payWords.MatchString(near)) || notPay.MatchString(near) {
 			continue
 		}
 		loDigits, loK, hiDigits, hiK, per := g("lo"), g("lok"), g("hi"), g("hik"), strings.ToLower(g("per"))
