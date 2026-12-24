@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"wera/internal/debugrun"
+	"wera/internal/normalize"
 	"wera/internal/pipeline"
 	"wera/internal/scoring"
 	"wera/internal/store"
@@ -228,7 +229,7 @@ func (s *Server) loadAttempt(w http.ResponseWriter, r *http.Request) (*debugrun.
 func (s *Server) writeAttempt(w http.ResponseWriter, r *http.Request, p *debugrun.Project, a *store.DebugAttempt) {
 	if a.SubmittedAt == nil && time.Now().After(a.Deadline.Add(debugGrace)) {
 		// Time is up: what was saved is the answer.
-		if err := s.submitAttempt(r.Context(), p, a, a.Files, a.Notes); err != nil {
+		if err := s.submitAttempt(r.Context(), p, a, a.Files, a.Notes, true); err != nil {
 			s.Log.Error("auto-submitting a debugging attempt failed", "attempt", a.ID, "err", err)
 		}
 		if fresh, err := store.GetDebugAttempt(r.Context(), s.Pool, a.UserID, a.ID); err == nil {
@@ -503,10 +504,7 @@ func debugTutorMessages(p *debugrun.Project, a *store.DebugAttempt, question str
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		body := a.Files[name]
-		if len(body) > 12000 {
-			body = body[:12000]
-		}
+		body := normalize.Clip(a.Files[name], 12000)
 		fmt.Fprintf(&ctx, "\n=== %s ===\n%s\n", name, scoring.Fence(body))
 	}
 	msgs := []scoring.Message{
@@ -553,8 +551,13 @@ type debugReport struct {
 	RunFailed bool `json:"run_failed,omitempty"`
 }
 
-// submitAttempt runs the final tests and closes the attempt with its report.
-func (s *Server) submitAttempt(ctx context.Context, p *debugrun.Project, a *store.DebugAttempt, files map[string]string, notes string) error {
+// errRunner says the final tests could not run now; the attempt stays open.
+var errRunner = errors.New("the test runner is busy")
+
+// submitAttempt runs the final tests and closes the attempt with its
+// report. When the tests can't run it returns errRunner and leaves the
+// attempt open, unless timeUp: then the report rests on earlier runs.
+func (s *Server) submitAttempt(ctx context.Context, p *debugrun.Project, a *store.DebugAttempt, files map[string]string, notes string, timeUp bool) error {
 	starter, err := p.Starter(a.Stack)
 	if err != nil {
 		return err
@@ -566,6 +569,8 @@ func (s *Server) submitAttempt(ctx context.Context, p *debugrun.Project, a *stor
 		if _, sm, rerr := s.runTree(ctx, p, a, files); rerr == nil {
 			sum = sm
 			runs = append(runs, store.DebugRun{At: time.Now(), Fixed: sm.Fixed, Broken: sm.Broken})
+		} else if !timeUp {
+			return fmt.Errorf("%w: %w", errRunner, rerr)
 		} else {
 			rep.RunFailed = true
 			s.Log.Error("final debugging run failed", "attempt", a.ID, "err", rerr)
@@ -653,7 +658,17 @@ func (s *Server) submitDebugAttempt(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if err := s.submitAttempt(r.Context(), p, a, files, notes); err != nil {
+	err = s.submitAttempt(r.Context(), p, a, files, notes, false)
+	if errors.Is(err, errRunner) {
+		s.Log.Warn("a debugging submit could not run its tests", "attempt", a.ID, "err", err)
+		// Kept, so this is the work that counts if time runs out first.
+		if serr := store.SaveDebugFiles(r.Context(), s.Pool, a.UserID, a.ID, files); serr != nil {
+			s.Log.Warn("saving a debugging attempt failed", "attempt", a.ID, "err", serr)
+		}
+		s.writeError(w, http.StatusServiceUnavailable, "the tests could not run just now; your work is saved, submit again in a moment")
+		return
+	}
+	if err != nil {
 		s.Log.Error("submitting a debugging attempt failed", "attempt", a.ID, "err", err)
 		s.writeError(w, http.StatusInternalServerError, "submit failed")
 		return
