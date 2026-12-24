@@ -30,13 +30,22 @@ func TestParseDates(t *testing.T) {
 
 func TestSplitLocation(t *testing.T) {
 	for in, want := range map[string][3]string{
-		"Dallas, TX":           {"Dallas", "TX", "United States"},
-		"Austin, Texas":        {"Austin", "TX", "United States"},
-		"Austin, Texas, USA":   {"Austin", "Texas", "United States"},
-		"Nairobi, Kenya":       {"Nairobi", "", "Kenya"},
-		"Seattle, WA 98101":    {"Seattle", "WA", "United States"},
-		"Remote":               {"", "", ""},
-		"New York, NY, Remote": {"New York", "NY", "United States"},
+		"Dallas, TX":                {"Dallas", "TX", "United States"},
+		"Austin, Texas":             {"Austin", "TX", "United States"},
+		"Austin, Texas, USA":        {"Austin", "Texas", "United States"},
+		"Nairobi, Kenya":            {"Nairobi", "", "Kenya"},
+		"Seattle, WA 98101":         {"Seattle", "WA", "United States"},
+		"Remote":                    {"", "", ""},
+		"Bengaluru, IN":             {"Bengaluru", "", "India"},
+		"Berlin, DE":                {"Berlin", "", "Germany"},
+		"Tbilisi, Georgia":          {"Tbilisi", "", "Georgia"},
+		"Kansas City, Missouri":     {"Kansas City", "MO", "United States"},
+		"Washington, D.C.":          {"Washington", "DC", "United States"},
+		"Dallas, Dallas County, TX": {"Dallas", "TX", "United States"},
+		"Bengaluru, Karnataka, IN":  {"Bengaluru", "Karnataka", "India"},
+		"Kyiv, UA":                  {"Kyiv", "", ""},
+		"London, UK":                {"London", "", "UK"},
+		"New York, NY, Remote":      {"New York", "NY", "United States"},
 	} {
 		c, s, k := SplitLocation(in)
 		if [3]string{c, s, k} != want {

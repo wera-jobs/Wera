@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"wera/internal/places"
 )
 
 // Experience is one job as application forms ask for it.
@@ -62,8 +64,8 @@ func BackgroundOf(r *Resume, now time.Time) Background {
 			}
 		case s.Kind == KindSkills:
 			for _, g := range s.Skills {
-				for _, it := range strings.Split(g.Items, ",") {
-					if it = strings.TrimSpace(it); it != "" {
+				for _, it := range splitItems(g.Items) {
+					if it != "" {
 						b.Skills = append(b.Skills, it)
 					}
 				}
@@ -337,8 +339,6 @@ func YearsOfExperience(xs []Experience, now time.Time) int {
 	return total / 12
 }
 
-var usStates = map[string]bool{"AL": true, "AK": true, "AZ": true, "AR": true, "CA": true, "CO": true, "CT": true, "DE": true, "DC": true, "FL": true, "GA": true, "HI": true, "ID": true, "IL": true, "IN": true, "IA": true, "KS": true, "KY": true, "LA": true, "ME": true, "MD": true, "MA": true, "MI": true, "MN": true, "MS": true, "MO": true, "MT": true, "NE": true, "NV": true, "NH": true, "NJ": true, "NM": true, "NY": true, "NC": true, "ND": true, "OH": true, "OK": true, "OR": true, "PA": true, "RI": true, "SC": true, "SD": true, "TN": true, "TX": true, "UT": true, "VT": true, "VA": true, "WA": true, "WV": true, "WI": true, "WY": true}
-
 // SplitLocation reads "Dallas, TX", "Austin, Texas, USA" or "Nairobi,
 // Kenya" into city, state and country ("United States" for a US state).
 func SplitLocation(loc string) (city, state, country string) {
@@ -353,24 +353,32 @@ func SplitLocation(loc string) (city, state, country string) {
 		return "", "", ""
 	case 1:
 		return parts[0], "", ""
-	case 2:
-		if s := strings.ToUpper(strings.Fields(parts[1])[0]); usStates[s] {
-			return parts[0], s, "United States"
-		}
-		if isUS(parts[1]) {
-			return parts[0], "", "United States"
-		}
-		if len(parts[1]) > 3 && stateCode(parts[1]) != "" {
-			return parts[0], stateCode(parts[1]), "United States"
-		}
-		return parts[0], "", parts[1]
-	default:
-		c := parts[len(parts)-1]
-		if isUS(c) {
-			c = "United States"
-		}
-		return parts[0], parts[1], c
 	}
+	city = parts[0]
+	last := parts[len(parts)-1]
+	if st := places.State(loc); st != "" {
+		if len(parts) > 2 && isUS(last) {
+			st = parts[len(parts)-2] // as the resume writes it
+		}
+		return city, st, "United States"
+	}
+	if isUS(last) {
+		if len(parts) > 2 {
+			state = parts[1]
+		}
+		return city, state, "United States"
+	}
+	if len(parts) > 2 {
+		state = parts[1]
+	}
+	// "Bengaluru, IN" is in India. A code that says nothing sure is left out.
+	if c := places.Abroad(last, loc); c != "" {
+		return city, state, c
+	}
+	if len(last) == 2 && last == strings.ToUpper(last) && last != "UK" {
+		return city, state, ""
+	}
+	return city, state, last
 }
 
 func isUS(s string) bool {
@@ -380,7 +388,3 @@ func isUS(s string) bool {
 	}
 	return false
 }
-
-var stateNames = map[string]string{"alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA", "colorado": "CO", "connecticut": "CT", "delaware": "DE", "florida": "FL", "georgia": "GA", "hawaii": "HI", "idaho": "ID", "illinois": "IL", "indiana": "IN", "iowa": "IA", "kansas": "KS", "kentucky": "KY", "louisiana": "LA", "maine": "ME", "maryland": "MD", "massachusetts": "MA", "michigan": "MI", "minnesota": "MN", "mississippi": "MS", "missouri": "MO", "montana": "MT", "nebraska": "NE", "nevada": "NV", "new hampshire": "NH", "new jersey": "NJ", "new mexico": "NM", "new york": "NY", "north carolina": "NC", "north dakota": "ND", "ohio": "OH", "oklahoma": "OK", "oregon": "OR", "pennsylvania": "PA", "rhode island": "RI", "south carolina": "SC", "south dakota": "SD", "tennessee": "TN", "texas": "TX", "utah": "UT", "vermont": "VT", "virginia": "VA", "washington": "WA", "west virginia": "WV", "wisconsin": "WI", "wyoming": "WY"}
-
-func stateCode(name string) string { return stateNames[strings.ToLower(strings.TrimSpace(name))] }
