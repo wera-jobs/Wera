@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.48.1](https://github.com/wera-jobs/Wera/compare/wera-v0.48.0...wera-v0.48.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* AI answers and file names from the Dec 24 hands-on test ([a6cb48c](https://github.com/wera-jobs/Wera/commit/a6cb48cd16144c4468cabfb51682b9a2808c80ea))
+* **ai:** keep dates whole and answers to what the person said ([5dbfc48](https://github.com/wera-jobs/Wera/commit/5dbfc482b2ef9240f5a82225831c4df25ae89555))
+* **api:** steady paging, plain-text search, real run state, and costs only for admins ([ffccdec](https://github.com/wera-jobs/Wera/commit/ffccdecbf73a71baac65ce81ac9cc235b1187d9c))
+* **debug:** keep an attempt open when the test runner is busy ([f811e7a](https://github.com/wera-jobs/Wera/commit/f811e7a2dbc85bcb795a75fcefc46ad4d96085b2)), refs [#450](https://github.com/wera-jobs/Wera/issues/450)
+* **files:** keep accented letters readable in file names ([059a157](https://github.com/wera-jobs/Wera/commit/059a157617143ffa681b3d4c73d69cfd787dee5c))
+* **pay:** read amounts from the salary field without a pay word ([6ccf365](https://github.com/wera-jobs/Wera/commit/6ccf365f703a3c0e250f9274f8f775f672bd21bd)), refs [#442](https://github.com/wera-jobs/Wera/issues/442)
+* **pipeline:** keep listed postings fresh and matches with work on them ([6d97bd7](https://github.com/wera-jobs/Wera/commit/6d97bd737361d10ea675589a8038661789e8c84c))
+* **places:** read state, country and city names the same way everywhere ([9d29027](https://github.com/wera-jobs/Wera/commit/9d2902760580f010039101dd2651e63d38c3db43))
+* **resume:** keep every part of an entry through LaTeX, and phones from any country ([c5bfb4d](https://github.com/wera-jobs/Wera/commit/c5bfb4d8c6dd1d46bf692e861082ee41ebd6f578)), refs [#441](https://github.com/wera-jobs/Wera/issues/441)
+* second batch from the December 23 audit ([09297d7](https://github.com/wera-jobs/Wera/commit/09297d7a4adb259fca123630ba2126db192184cd))
+* **tracker:** set the applied date once, count notices by what is new, and use the user's own weeks ([2c5e027](https://github.com/wera-jobs/Wera/commit/2c5e027024755783306f1c000a15aef70341e09c))
+
 ## [0.48.0](https://github.com/wera-jobs/Wera/compare/wera-v0.47.2...wera-v0.48.0) (2026-12-24)
 
 
