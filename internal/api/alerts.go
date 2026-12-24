@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"wera/internal/alerts"
+	"wera/internal/normalize"
 )
 
 // adminAlerts is GET /api/admin/alerts: open problems and the week's closed ones.
@@ -64,9 +65,7 @@ func (s *Server) adminPushSubscribe(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if len(in.Device) > 80 {
-		in.Device = in.Device[:80]
-	}
+	in.Device = normalize.Clip(in.Device, 80)
 	sub := alerts.Subscription{Endpoint: in.Endpoint, P256dh: in.Keys.P256dh, Auth: in.Keys.Auth, Levels: in.Levels, Device: in.Device}
 	if err := alerts.Subscribe(r.Context(), s.Pool, currentUser(r).ID, sub); err != nil {
 		s.Log.Error("push subscribe failed", "err", err)

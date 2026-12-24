@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"wera/internal/normalize"
 	"wera/internal/store"
 )
 
@@ -50,10 +51,7 @@ func (s *Server) sponsorship(w http.ResponseWriter, r *http.Request) {
 		limit = 50
 	}
 	offset = max(offset, 0)
-	query := strings.ToLower(strings.TrimSpace(q.Get("q")))
-	if len(query) > 80 {
-		query = query[:80]
-	}
+	query := normalize.Clip(strings.ToLower(strings.TrimSpace(q.Get("q"))), 80)
 	// Posting signals change with each run; ten minutes is fresh enough.
 	v, err := s.sponsorCache.get("all", func() (any, error) {
 		return store.SponsorshipByCompany(context.WithoutCancel(r.Context()), s.Pool, "", 0)

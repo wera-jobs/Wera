@@ -19,6 +19,7 @@ type AdminUser struct {
 	IsAdmin       bool       `json:"is_admin"`
 	CreatedAt     time.Time  `json:"created_at"`
 	LastLogin     *time.Time `json:"last_login_at"`
+	LastActive    *time.Time `json:"last_active_at"` // the later of the last sign-in and the extension's last use
 	EmailVerified bool       `json:"email_verified"`
 	BudgetUSD     float64    `json:"monthly_budget_usd"`
 	MonthUSD      float64    `json:"month_spend_usd"`
@@ -33,7 +34,9 @@ type AdminUser struct {
 }
 
 const adminUserSelect = `
-	SELECT u.id, u.email, u.name, u.is_admin, u.created_at, u.last_login_at, u.email_verified_at IS NOT NULL,
+	SELECT u.id, u.email, u.name, u.is_admin, u.created_at, u.last_login_at,
+	       greatest(u.last_login_at, (SELECT max(t.last_used_at) FROM api_tokens t WHERE t.user_id = u.id)),
+	       u.email_verified_at IS NOT NULL,
 	       u.monthly_budget_usd::float8,
 	       (coalesce((SELECT sum(cost_usd) FROM analyses a WHERE a.user_id = u.id AND a.created_at >= date_trunc('month', now())), 0)
 	      + coalesce((SELECT sum(cost_usd) FROM llm_usage l WHERE l.user_id = u.id AND l.created_at >= date_trunc('month', now())), 0))::float8,
@@ -49,7 +52,7 @@ const adminUserSelect = `
 
 func scanAdminUser(row pgx.Row) (*AdminUser, error) {
 	var u AdminUser
-	err := row.Scan(&u.ID, &u.Email, &u.Name, &u.IsAdmin, &u.CreatedAt, &u.LastLogin, &u.EmailVerified,
+	err := row.Scan(&u.ID, &u.Email, &u.Name, &u.IsAdmin, &u.CreatedAt, &u.LastLogin, &u.LastActive, &u.EmailVerified,
 		&u.BudgetUSD, &u.MonthUSD, &u.HasProfile, &u.Matches, &u.Scored, &u.Tracked, &u.Applied,
 		&u.Sessions, &u.Extensions, &u.JobsAdded)
 	return &u, err
