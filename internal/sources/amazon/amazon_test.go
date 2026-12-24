@@ -2,6 +2,7 @@ package amazon
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -47,5 +48,16 @@ func TestFetch(t *testing.T) {
 	}
 	if j.PostedAt == nil || j.PostedAt.Day() != 10 {
 		t.Errorf("posted: %v", j.PostedAt)
+	}
+}
+
+func TestFetchReportsALargerBoard(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"hits":%d,"jobs":[{"id_icims":"%s","title":"SDE","job_path":"/x"}]}`, maxListed+1, r.URL.Query().Get("offset"))
+	}))
+	t.Cleanup(srv.Close)
+	jobs, err := NewWithBaseURL(sources.NewHTTP("Wera/test"), srv.URL).Fetch(context.Background(), "USA")
+	if !errors.Is(err, sources.ErrTruncatedList) || len(jobs) != 10 {
+		t.Errorf("larger than the cap: %d jobs, %v", len(jobs), err)
 	}
 }

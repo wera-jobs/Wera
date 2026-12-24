@@ -144,15 +144,27 @@ func (a *Adapter) page(ctx context.Context, s site, offset int) ([]sources.RawJo
 }
 
 // List implements sources.DetailSource: the newest postings, up to
-// maxListed, without descriptions.
+// maxListed, without descriptions. A failed page or a larger board comes
+// with ErrPartialList or ErrTruncatedList, so nothing past it is closed
+// (#432).
 func (a *Adapter) List(ctx context.Context, token string) ([]sources.RawJob, error) {
-	jobs, _, err := a.ListNew(ctx, token, nil)
+	jobs, _, err := a.list(ctx, token, nil)
 	return jobs, err
 }
 
 // ListNew implements sources.IncrementalLister: pages newest first and,
 // when known is set, stops after the first page with no unknown posting.
 func (a *Adapter) ListNew(ctx context.Context, token string, known map[string]bool) ([]sources.RawJob, bool, error) {
+	jobs, complete, err := a.list(ctx, token, known)
+	if errors.Is(err, sources.ErrPartialList) || errors.Is(err, sources.ErrTruncatedList) {
+		return jobs, false, nil // keep what was listed
+	}
+	return jobs, complete, err
+}
+
+// list pages the board, newest first, until its end, maxListed, or (when
+// known is set) a page with no unknown posting.
+func (a *Adapter) list(ctx context.Context, token string, known map[string]bool) ([]sources.RawJob, bool, error) {
 	s, err := parseToken(token)
 	if err != nil {
 		return nil, false, err
@@ -163,7 +175,7 @@ func (a *Adapter) ListNew(ctx context.Context, token string, known map[string]bo
 		page, total, err := a.page(ctx, s, offset)
 		if err != nil {
 			if len(jobs) > 0 && !errors.Is(err, sources.ErrUnavailable) {
-				return jobs, false, nil // keep what was listed
+				return jobs, false, fmt.Errorf("%w: offset %d: %w", sources.ErrPartialList, offset, err)
 			}
 			return nil, false, err
 		}
@@ -185,7 +197,7 @@ func (a *Adapter) ListNew(ctx context.Context, token string, known map[string]bo
 			return jobs, false, nil
 		}
 	}
-	return jobs, known == nil, nil
+	return jobs, false, fmt.Errorf("%w: the newest %d postings", sources.ErrTruncatedList, len(jobs))
 }
 
 type detailResponse struct {

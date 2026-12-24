@@ -18,6 +18,11 @@ import (
 // retried and is recorded as last_fetch_error = "404 token not found".
 var ErrBoardNotFound = errors.New("404 token not found")
 
+// ErrRefused signals a 403: the job board turned the request away. It is
+// not retried; when most of a job system's boards answer so, the fetcher
+// stops asking it for the rest of the run (#431).
+var ErrRefused = errors.New("refused")
+
 // ErrUnavailable signals that the job board is down for maintenance (it
 // redirected to a maintenance page). It is not retried; the fetcher
 // defers the company instead of counting a failure.
@@ -157,6 +162,8 @@ func (h *HTTP) doJSON(ctx context.Context, method, url string, payload []byte, e
 						}
 					}
 				}
+			case resp.StatusCode == http.StatusForbidden:
+				return "", fmt.Errorf("%w: HTTP 403 from %s: %s", ErrRefused, url, truncate(body, 200))
 			default:
 				return "", fmt.Errorf("unexpected HTTP %d from %s: %s", resp.StatusCode, url, truncate(body, 200))
 			}
