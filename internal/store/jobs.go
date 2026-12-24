@@ -517,14 +517,21 @@ func UserJobStage(ctx context.Context, pool *pgxpool.Pool, userID, jobID int64) 
 const prunedAfter = 30 * 24 * time.Hour
 
 // PruneClosedMatches deletes per-user rows for postings closed longer than
-// prunedAfter that were never scored or tracked, so user_jobs grows with
+// prunedAfter that were never scored, tracked or worked on (a letter, a
+// resume, a contact, an offer, interview prep), so user_jobs grows with
 // open postings rather than with every posting ever seen.
 func PruneClosedMatches(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
 	tag, err := pool.Exec(ctx, `
 		DELETE FROM user_jobs uj USING jobs j
 		WHERE j.id = uj.job_id AND j.closed_at < $1
 		  AND uj.stage IN ('excluded', 'pending_score', 'score_failed') AND uj.analysis_id IS NULL
-		  AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.user_id = uj.user_id AND a.job_id = uj.job_id)`,
+		  AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.user_id = uj.user_id AND a.job_id = uj.job_id)
+		  AND NOT EXISTS (SELECT 1 FROM cover_letters x WHERE x.user_id = uj.user_id AND x.job_id = uj.job_id)
+		  AND NOT EXISTS (SELECT 1 FROM interview_preps x WHERE x.user_id = uj.user_id AND x.job_id = uj.job_id)
+		  AND NOT EXISTS (SELECT 1 FROM interview_practice x WHERE x.user_id = uj.user_id AND x.job_id = uj.job_id)
+		  AND NOT EXISTS (SELECT 1 FROM resumes x WHERE x.user_id = uj.user_id AND x.job_id = uj.job_id)
+		  AND NOT EXISTS (SELECT 1 FROM user_job_contacts x WHERE x.user_id = uj.user_id AND x.job_id = uj.job_id)
+		  AND NOT EXISTS (SELECT 1 FROM user_job_offers x WHERE x.user_id = uj.user_id AND x.job_id = uj.job_id)`,
 		time.Now().Add(-prunedAfter))
 	return tag.RowsAffected(), err
 }
