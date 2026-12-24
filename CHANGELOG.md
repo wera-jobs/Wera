@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.48.0](https://github.com/wera-jobs/Wera/compare/wera-v0.47.2...wera-v0.48.0) (2026-12-24)
+
+
+### Features
+
+* **tracker:** Undo brings a removed application back whole ([a0fd748](https://github.com/wera-jobs/Wera/commit/a0fd748e2347adc3bd28f147ffc90176409fdc79))
+
+
+### Bug Fixes
+
+* **autofill:** match options that have en or em dashes ([5f7dcba](https://github.com/wera-jobs/Wera/commit/5f7dcba46c1c73792075f435af402d0ecf396565)), refs [#440](https://github.com/wera-jobs/Wera/issues/440)
+* December audit, batch 1 ([dd86820](https://github.com/wera-jobs/Wera/commit/dd86820b5d37bc1589d985890878ac549c50637c))
+* **filter:** read state codes as codes, not words ([398c3cf](https://github.com/wera-jobs/Wera/commit/398c3cf5a3d51ac53db18172fba7ffe2125e5464)), refs [#435](https://github.com/wera-jobs/Wera/issues/435)
+* **jobs:** match a posting by id only where it belongs, and keep applications intact ([f7d3218](https://github.com/wera-jobs/Wera/commit/f7d3218e5748636671cd96d9e508dde3fce36df0))
+* **pipeline:** keep to the schedule and give up on a job system that refuses ([782708e](https://github.com/wera-jobs/Wera/commit/782708ea4c6167e2b49b9c49d2652fe6afc5b307))
+* **sources:** say when a board is larger than its listing ([5c54092](https://github.com/wera-jobs/Wera/commit/5c54092f6a47ddc964bfa3cab1be2094a73d34c2)), refs [#432](https://github.com/wera-jobs/Wera/issues/432)
+
 ## [0.47.2](https://github.com/wera-jobs/Wera/compare/wera-v0.47.1...wera-v0.47.2) (2026-12-17)
 
 
