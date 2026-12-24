@@ -59,6 +59,20 @@ func MarkNotificationsRead(ctx context.Context, pool *pgxpool.Pool, userID int64
 	return nil
 }
 
+// upsertCounted ends a "3 new ..." notice's insert (the CTE put): one that
+// is already there is updated, and comes back as unread and is pushed
+// again only when its count grew. It selects how many are new or came back.
+const upsertCounted = `
+		  ON CONFLICT (user_id, key) DO UPDATE
+		  SET title = EXCLUDED.title, body = EXCLUDED.body, job_id = EXCLUDED.job_id, count = EXCLUDED.count,
+		      created_at = CASE WHEN EXCLUDED.count > notifications.count THEN EXCLUDED.created_at ELSE notifications.created_at END,
+		      read_at = CASE WHEN EXCLUDED.count > notifications.count THEN NULL ELSE notifications.read_at END,
+		      pushed_at = CASE WHEN EXCLUDED.count > notifications.count THEN NULL ELSE notifications.pushed_at END
+		  WHERE notifications.title <> EXCLUDED.title OR notifications.body <> EXCLUDED.body
+		  RETURNING created_at
+		)
+		SELECT count(*) FROM put WHERE created_at = $1`
+
 // MakeNotifications creates the notices due at now, for every user, and
 // returns how many it created or brought back as unread. Running it again
 // changes nothing new (each notice has a key).
@@ -73,7 +87,8 @@ func MarkNotificationsRead(ctx context.Context, pool *pgxpool.Pool, userID int64
 //     DueReminders), on applications that aren't archived.
 func MakeNotifications(ctx context.Context, pool *pgxpool.Pool, now time.Time) (int, error) {
 	total := 0
-	tag, err := pool.Exec(ctx, `
+	var n int
+	err := pool.QueryRow(ctx, `
 		WITH strong AS (
 		  SELECT uj.user_id, count(*) AS n,
 		         (array_agg(j.id ORDER BY a.fit_score DESC, j.id))[1] AS top_job,
@@ -87,26 +102,27 @@ func MakeNotifications(ctx context.Context, pool *pgxpool.Pool, now time.Time) (
 		  WHERE uj.stage = 'scored'
 		    AND a.created_at >= date_trunc('day', $1::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
 		    AND a.created_at <= $1
+		    -- Rescored after a profile edit is not new.
+		    AND NOT EXISTS (SELECT 1 FROM analyses old
+		                    WHERE old.user_id = uj.user_id AND old.job_id = uj.job_id AND old.kind = 'score'
+		                      AND old.created_at < date_trunc('day', $1::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
 		    AND coalesce((u.settings->'notifications'->>'strong_matches')::bool, true)
 		    AND a.fit_score >= coalesce((u.settings->'notifications'->>'min_score')::int, 80)
 		    AND ap.status IS NULL
 		  GROUP BY uj.user_id
-		)
-		INSERT INTO notifications (user_id, kind, key, job_id, title, body, created_at)
+		), put AS (
+		INSERT INTO notifications (user_id, kind, key, job_id, title, body, created_at, count)
 		SELECT user_id, 'strong_matches', 'matches:' || to_char($1::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD'), top_job,
 		       n || CASE WHEN n = 1 THEN ' new strong match' ELSE ' new strong matches' END,
-		       'Best: ' || top, $1
+		       'Best: ' || top, $1, n
 		FROM strong
-		ON CONFLICT (user_id, key) DO UPDATE
-		SET title = EXCLUDED.title, body = EXCLUDED.body, job_id = EXCLUDED.job_id,
-		    created_at = EXCLUDED.created_at, read_at = NULL, pushed_at = NULL
-		WHERE notifications.title <> EXCLUDED.title`, now)
+		`+upsertCounted, now).Scan(&n)
 	if err != nil {
 		return 0, fmt.Errorf("strong match notices: %w", err)
 	}
-	total += int(tag.RowsAffected())
+	total += n
 
-	tag, err = pool.Exec(ctx, `
+	tag, err := pool.Exec(ctx, `
 		INSERT INTO notifications (user_id, kind, key, job_id, title, body, created_at)
 		SELECT ap.user_id, 'posting_closed', 'closed:' || j.id, j.id,
 		       'A posting you''re tracking closed', j.title || ' at ' || c.name, $1
@@ -120,7 +136,7 @@ func MakeNotifications(ctx context.Context, pool *pgxpool.Pool, now time.Time) (
 	}
 	total += int(tag.RowsAffected())
 
-	tag, err = pool.Exec(ctx, `
+	err = pool.QueryRow(ctx, `
 		WITH fresh AS (
 		  SELECT f.user_id, c.id AS company_id, c.name, count(*) AS n,
 		         (array_agg(j.id ORDER BY j.first_seen_at DESC))[1] AS top_job,
@@ -131,18 +147,16 @@ func MakeNotifications(ctx context.Context, pool *pgxpool.Pool, now time.Time) (
 		  WHERE j.first_seen_at >= date_trunc('day', $1::timestamptz AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
 		    AND j.first_seen_at <= $1 AND j.first_seen_at >= f.created_at
 		  GROUP BY f.user_id, c.id, c.name
-		)
-		INSERT INTO notifications (user_id, kind, key, job_id, title, body, created_at)
+		), put AS (
+		INSERT INTO notifications (user_id, kind, key, job_id, title, body, created_at, count)
 		SELECT user_id, 'followed_company', 'follow:' || company_id || ':' || to_char($1::timestamptz AT TIME ZONE 'UTC', 'YYYY-MM-DD'), top_job,
-		       n || CASE WHEN n = 1 THEN ' new role at ' ELSE ' new roles at ' END || name, 'Newest: ' || top, $1
+		       n || CASE WHEN n = 1 THEN ' new role at ' ELSE ' new roles at ' END || name, 'Newest: ' || top, $1, n
 		FROM fresh
-		ON CONFLICT (user_id, key) DO UPDATE
-		SET title = EXCLUDED.title, body = EXCLUDED.body, job_id = EXCLUDED.job_id, created_at = EXCLUDED.created_at, read_at = NULL, pushed_at = NULL
-		WHERE notifications.title <> EXCLUDED.title`, now)
+		`+upsertCounted, now).Scan(&n)
 	if err != nil {
 		return total, fmt.Errorf("followed company notices: %w", err)
 	}
-	total += int(tag.RowsAffected())
+	total += n
 
 	due, err := DueReminders(ctx, pool, now, now.Add(24*time.Hour))
 	if err != nil {

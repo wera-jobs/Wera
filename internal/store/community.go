@@ -49,7 +49,7 @@ type PostView struct {
 	CommentsList []Comment `json:"comments"`
 }
 
-const authorCols = `u.id, CASE WHEN u.name <> '' THEN u.name ELSE split_part(u.email, '@', 1) END,
+const authorCols = `u.id, CASE WHEN u.name <> '' THEN u.name ELSE 'A Wera member' END,
 	(SELECT extract(epoch FROM a.updated_at)::bigint FROM avatars a WHERE a.user_id = u.id)`
 
 const postSummarySelect = `

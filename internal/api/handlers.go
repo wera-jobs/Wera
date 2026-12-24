@@ -143,7 +143,8 @@ func (s *Server) today(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	gradingActive := false
-	if runs, rerr := store.RecentRuns(r.Context(), s.Pool, 1); rerr == nil && len(runs) > 0 && runs[0].Status == "" {
+	if runs, rerr := store.RecentRuns(r.Context(), s.Pool, 1); rerr == nil && len(runs) > 0 &&
+		runs[0].Status == "running" && time.Since(runs[0].StartedAt) < runningFor {
 		gradingActive = true
 	}
 	if jobs == nil {
@@ -156,41 +157,40 @@ func (s *Server) today(w http.ResponseWriter, r *http.Request) {
 		"ungraded":       ungraded,
 		"ready_to_grade": readyToGrade,
 		"grading_active": gradingActive,
-		"next_pass_at":   nextScheduledPass(time.Now()).Format(time.RFC3339),
+		"next_pass_at":   s.nextPass(time.Now()),
 	})
 }
 
-// nextScheduledPass returns the next weekday scheduled scoring pass
-// (08:00, 12:00, or 17:00 America/Chicago) after now.
-func nextScheduledPass(now time.Time) time.Time {
-	loc, err := time.LoadLocation("America/Chicago")
+// runningFor is how long a run may take: one still "running" after that
+// crashed.
+const runningFor = 6 * time.Hour
+
+// nextPass is when the next scheduled run starts, nil when the worker runs
+// on an interval instead of a schedule.
+func (s *Server) nextPass(now time.Time) *string {
+	if s.Env == nil || s.Env.RunSchedule == nil {
+		return nil
+	}
+	at := s.Env.RunSchedule.Next(now).UTC().Format(time.RFC3339)
+	return &at
+}
+
+// zone is the user's own time zone (?tz=America/Chicago); UTC when unknown.
+func zone(r *http.Request) *time.Location {
+	tz := r.URL.Query().Get("tz")
+	if tz == "" || tz == "Local" || len(tz) > 64 {
+		return time.UTC
+	}
+	loc, err := time.LoadLocation(tz)
 	if err != nil {
-		loc = time.UTC
+		return time.UTC
 	}
-	t := now.In(loc)
-	hours := []int{8, 12, 17}
-	for dayOffset := range 7 {
-		d := t.AddDate(0, 0, dayOffset)
-		if d.Weekday() == time.Saturday || d.Weekday() == time.Sunday {
-			continue
-		}
-		for _, h := range hours {
-			cand := time.Date(d.Year(), d.Month(), d.Day(), h, 0, 0, 0, loc)
-			if cand.After(t) {
-				return cand.UTC()
-			}
-		}
-	}
-	return now.UTC().Add(4 * time.Hour)
+	return loc
 }
 
 func (s *Server) stats(w http.ResponseWriter, r *http.Request) {
-	// Days are the user's own (?tz=America/Chicago); unknown zones fall back to UTC.
-	tz := r.URL.Query().Get("tz")
-	if _, err := time.LoadLocation(tz); err != nil || tz == "" || len(tz) > 64 {
-		tz = "UTC"
-	}
-	st, err := store.Stats(r.Context(), s.Pool, currentUser(r).ID, tz)
+	// Days and weeks are the user's own.
+	st, err := store.Stats(r.Context(), s.Pool, currentUser(r).ID, zone(r).String())
 	if err != nil {
 		s.Log.Error("stats failed", "err", err)
 		s.writeError(w, http.StatusInternalServerError, "query failed")
@@ -207,10 +207,25 @@ func (s *Server) runs(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusInternalServerError, "query failed")
 		return
 	}
-	if list == nil {
-		list = []store.RunView{}
+	// Costs, token counts and error text are for admins (see also /admin/runs).
+	if currentUser(r).IsAdmin {
+		if list == nil {
+			list = []store.RunView{}
+		}
+		s.writeJSON(w, http.StatusOK, map[string]any{"runs": list})
+		return
 	}
-	s.writeJSON(w, http.StatusOK, map[string]any{"runs": list})
+	type run struct {
+		ID         int64      `json:"id"`
+		StartedAt  time.Time  `json:"started_at"`
+		FinishedAt *time.Time `json:"finished_at"`
+		Status     string     `json:"status"`
+	}
+	public := make([]run, 0, len(list))
+	for _, v := range list {
+		public = append(public, run{v.ID, v.StartedAt, v.FinishedAt, v.Status})
+	}
+	s.writeJSON(w, http.StatusOK, map[string]any{"runs": public})
 }
 
 func (s *Server) triggerRun(w http.ResponseWriter, r *http.Request) {

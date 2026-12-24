@@ -199,7 +199,7 @@ type StatsView struct {
 	NewPerDay        []DayCount       `json:"new_per_day"`
 	ApplicationsWeek int64            `json:"applications_per_week"`
 	WeeklyGoal       int              `json:"weekly_goal"`       // 0 is no goal
-	GoalStreakWeeks  int              `json:"goal_streak_weeks"` // see GoalStreak (weeks start Monday, UTC)
+	GoalStreakWeeks  int              `json:"goal_streak_weeks"` // see GoalStreak (weeks start on the user's Monday)
 }
 
 // DayCount is a per-day count series point.
@@ -318,9 +318,11 @@ func Stats(ctx context.Context, pool *pgxpool.Pool, userID int64, tz string) (*S
 		return nil, err
 	}
 	out.WeeklyGoal = settings.WeeklyApplicationGoal
-	now := time.Now().UTC()
-	monday := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -((int(now.Weekday()) + 6) % 7))
-	if out.GoalStreakWeeks, err = GoalStreak(ctx, pool, userID, monday, out.WeeklyGoal); err != nil {
+	loc, err := time.LoadLocation(tz)
+	if err != nil {
+		loc = time.UTC
+	}
+	if out.GoalStreakWeeks, err = GoalStreak(ctx, pool, userID, MondayOf(time.Now(), loc), out.WeeklyGoal); err != nil {
 		return nil, err
 	}
 	return out, nil

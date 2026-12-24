@@ -220,6 +220,8 @@ type detailBoard struct {
 	truncated bool
 	// perRun caps the details per run (0 is the fetcher's default).
 	perRun int
+	// detailErr is what every detail request answers, when set.
+	detailErr error
 }
 
 func (b *detailBoard) MaxDetailsPerRun() int {
@@ -248,6 +250,9 @@ func (b *detailBoard) List(context.Context, string) ([]sources.RawJob, error) {
 }
 func (b *detailBoard) Detail(_ context.Context, _ string, j *sources.RawJob) error {
 	b.details.Add(1)
+	if b.detailErr != nil {
+		return b.detailErr
+	}
 	j.DescriptionText = "Details for " + j.Title
 	return nil
 }
@@ -640,5 +645,49 @@ func TestTruncatedBoardKeepsUnlistedPostings(t *testing.T) {
 	f.Pool.QueryRow(ctx, `SELECT array_agg(title ORDER BY title) FROM jobs WHERE company_id = $1 AND closed_at IS NULL`, id).Scan(&open)
 	if !slices.Equal(open, []string{"Engineer", "Unlisted"}) {
 		t.Errorf("open: %v", open)
+	}
+}
+
+// New postings taken down before their page was read say nothing about the
+// board, and the postings it lists stay fresh (#447).
+func TestPostingsGoneBeforeTheirDetailsAreNotADeadBoard(t *testing.T) {
+	board := &detailBoard{jobs: []sources.RawJob{raw("1", "SRE")}}
+	f := newFetcher(t, map[string]sources.Source{"detailboard": board})
+	ctx := context.Background()
+	id, name := testutil.Company(t, f.Pool, "ai_ml")
+	cos := []config.Company{{Name: name, ATS: "detailboard", Token: name, Industry: "ai_ml"}}
+	if st, err := f.Run(ctx, cos, name); err != nil || st.JobsNew != 1 {
+		t.Fatalf("first fetch: %+v %v", st, err)
+	}
+	stale := func() {
+		t.Helper()
+		if _, err := f.Pool.Exec(ctx, `UPDATE jobs SET last_seen_at = now() - interval '3 days' WHERE company_id = $1`, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fresh := func() (ok bool, misses int) {
+		t.Helper()
+		if err := f.Pool.QueryRow(ctx, `SELECT (SELECT last_seen_at > now() - interval '1 hour' FROM jobs WHERE company_id = $1), consecutive_404s FROM companies WHERE id = $1`, id).Scan(&ok, &misses); err != nil {
+			t.Fatal(err)
+		}
+		return ok, misses
+	}
+	board.jobs = append(board.jobs, raw("2", "Gone Already"))
+	board.detailErr = fmt.Errorf("%w: 404", sources.ErrBoardNotFound)
+	stale()
+	if st, err := f.Run(ctx, cos, name); err != nil || st.CompaniesFailed != 0 {
+		t.Errorf("a posting's 404 failed the board: %+v %v", st, err)
+	}
+	if ok, misses := fresh(); !ok || misses != 0 {
+		t.Errorf("listed posting fresh: %v, board 404s: %d", ok, misses)
+	}
+	// Another kind of failure still fails the board, with its postings fresh.
+	board.detailErr = errors.New("HTTP 500")
+	stale()
+	if st, _ := f.Run(ctx, cos, name); st.CompaniesFailed != 1 {
+		t.Errorf("all details failing: %+v", st)
+	}
+	if ok, _ := fresh(); !ok {
+		t.Error("the listed posting was not touched")
 	}
 }

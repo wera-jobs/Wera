@@ -640,6 +640,17 @@ func TestShareJob(t *testing.T) {
 	pool.Exec(ctx, `UPDATE jobs SET closed_at = now() - interval '40 days' WHERE id = ANY($1)`, []int64{sre, accountant})
 	pool.Exec(ctx, `UPDATE user_jobs SET stage = 'excluded' WHERE user_id = $1 AND job_id = $2`, other.ID, accountant)
 	pool.Exec(ctx, `DELETE FROM applications WHERE user_id = $1 AND job_id = $2`, other.ID, accountant)
+	// Work on a job that was never tracked keeps it (#449).
+	if _, err := pool.Exec(ctx, `INSERT INTO user_job_contacts (user_id, job_id, name) VALUES ($1, $2, 'Sam')`, other.ID, accountant); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.PruneClosedMatches(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	if stage, _ := store.UserJobStage(ctx, pool, other.ID, accountant); stage != "excluded" {
+		t.Errorf("a job with a contact was pruned: %q", stage)
+	}
+	pool.Exec(ctx, `DELETE FROM user_job_contacts WHERE user_id = $1`, other.ID)
 	if _, err := store.PruneClosedMatches(ctx, pool); err != nil {
 		t.Fatal(err)
 	}

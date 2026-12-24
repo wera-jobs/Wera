@@ -15,7 +15,7 @@ import (
 // takes them); anything else (the open job, the page) is dropped.
 var searchKeys = map[string]bool{
 	"q": true, "industry": true, "category": true, "min_score": true, "min_pay": true,
-	"sponsorship": true, "work_mode": true, "status": true, "posted_within": true, "sort": true,
+	"sponsorship": true, "work_mode": true, "status": true, "posted_within": true, "sort": true, "followed": true,
 }
 
 const maxSearchName = 60

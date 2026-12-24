@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"wera/internal/normalize"
 	"wera/internal/store"
 )
 
@@ -70,10 +71,7 @@ func h1bCacheHeader(w http.ResponseWriter) {
 // h1bEmployers is GET /api/h1b/employers?q=: search every filing
 // employer by name, tracked by Wera or not.
 func (s *Server) h1bEmployers(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query().Get("q")
-	if len(q) > 80 {
-		q = q[:80]
-	}
+	q := normalize.Clip(r.URL.Query().Get("q"), 80)
 	if len(q) < 2 {
 		s.writeJSON(w, http.StatusOK, map[string]any{"employers": []store.H1BEmployer{}})
 		return

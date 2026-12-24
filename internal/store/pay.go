@@ -29,8 +29,8 @@ func payValues(description string) []any {
 // the posting description when salary is blank or unparseable.
 func payValuesFor(salary, description string) []any {
 	if salary != "" {
-		if lo, hi, cur, per := payArgs(salary); lo != nil {
-			return []any{lo, hi, cur, per}
+		if p, ok := pay.FromField(salary); ok {
+			return []any{&p.Min, &p.Max, &p.Currency, &p.Period}
 		}
 	}
 	return payValues(description)

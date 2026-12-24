@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
@@ -212,7 +213,7 @@ func (s *Server) putProfile(w http.ResponseWriter, r *http.Request) {
 	case in.Markdown == "":
 		s.writeError(w, http.StatusBadRequest, "the profile text is empty")
 		return
-	case len(in.Markdown) > profile.MaxProfileChars:
+	case utf8.RuneCountInString(in.Markdown) > profile.MaxProfileChars:
 		s.writeError(w, http.StatusBadRequest, "the profile text is too long (12,000 characters max)")
 		return
 	}
@@ -445,7 +446,7 @@ func (s *Server) addProfileSkill(w http.ResponseWriter, r *http.Request) {
 	}
 	markdown, added := profile.AddSkill(prof.Markdown, skill)
 	if added {
-		if len(markdown) > profile.MaxProfileChars {
+		if utf8.RuneCountInString(markdown) > profile.MaxProfileChars {
 			s.writeError(w, http.StatusBadRequest, "the profile is full (12,000 characters max); edit it to make room")
 			return
 		}

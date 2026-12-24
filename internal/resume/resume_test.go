@@ -3,10 +3,12 @@ package resume
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
 	"testing"
+	"time"
 )
 
 func sample(t *testing.T) *Resume {
@@ -422,5 +424,43 @@ func TestTeXRoundTripKeepsURLs(t *testing.T) {
 			}
 			r = back
 		}
+	}
+}
+
+// What an entry's macro has no place for survives a round trip (#441).
+func TestTeXRoundTripKeepsEveryPartOfAnEntry(t *testing.T) {
+	r := &Resume{Name: "Ada Lovelace", Sections: []Section{
+		{Title: "Experience", Kind: KindEntries, Entries: []Entry{{Heading: "Acme", Subheading: "SRE", Location: "Austin, TX", Text: "Ran **every** deploy", Bullets: []Bullet{{Text: "Cut costs"}}}}},
+		{Title: "Projects", Kind: KindProjects, Entries: []Entry{{Heading: "Wera", Tech: "Go", Location: "Nairobi", Text: "Job search"}}},
+		{Title: "Leadership", Kind: KindCompact, Entries: []Entry{{Heading: "Lead", Subheading: "Club", URL: "https://example.com", Location: "Dallas", Text: "Weekly meetings", Bullets: []Bullet{{Text: "Grew it to 40"}}}, {Heading: "Volunteer", Subheading: "Shelter"}}},
+	}}
+	if err := r.Normalize(); err != nil {
+		t.Fatal(err)
+	}
+	back, warnings, err := ImportTeX(r.ExportTeX(DefaultLayout))
+	if err != nil || len(warnings) > 0 {
+		t.Fatal(err, warnings)
+	}
+	for i, s := range r.Sections {
+		for j, want := range s.Entries {
+			got := back.Sections[i].Entries[j]
+			want.ID, got.ID = "", ""
+			for k := range want.Bullets {
+				want.Bullets[k].ID = ""
+			}
+			for k := range got.Bullets {
+				got.Bullets[k].ID = ""
+			}
+			if fmt.Sprintf("%+v", got) != fmt.Sprintf("%+v", want) {
+				t.Errorf("%s entry %d:\n got %+v\nwant %+v", s.Title, j, got, want)
+			}
+		}
+	}
+}
+
+func TestSkillsInBracketsStayWhole(t *testing.T) {
+	b := BackgroundOf(&Resume{Name: "Ada", Sections: []Section{{Kind: KindSkills, Skills: []SkillGroup{{Items: "AWS (S3, EC2), Docker, "}}}}}, time.Now())
+	if strings.Join(b.Skills, "|") != "AWS (S3, EC2)|Docker" {
+		t.Errorf("skills: %q", b.Skills)
 	}
 }

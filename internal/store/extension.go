@@ -497,9 +497,9 @@ func LookupJobByURL(ctx context.Context, pool *pgxpool.Pool, userID int64, raw s
 	}
 	rows, err := pool.Query(ctx, `
 		SELECT j.id, j.url, c.name FROM jobs j JOIN companies c ON c.id = j.company_id
-		WHERE (j.ext_id = $2 OR j.url LIKE '%' || $2 || '%')
+		WHERE (j.ext_id = $2 OR j.url LIKE '%' || $3 || '%')
 		  AND EXISTS (SELECT 1 FROM user_jobs uj WHERE uj.job_id = j.id AND uj.user_id = $1)
-		ORDER BY j.closed_at IS NULL DESC, j.id LIMIT 50`, userID, m[1])
+		ORDER BY j.closed_at IS NULL DESC, j.id LIMIT 50`, userID, m[1], likeText(m[1]))
 	if err != nil {
 		return 0, err
 	}
