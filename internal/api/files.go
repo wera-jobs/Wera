@@ -9,6 +9,8 @@ import (
 	"strings"
 	"unicode"
 
+	"golang.org/x/text/unicode/norm"
+
 	"wera/internal/profile"
 	"wera/internal/store"
 )
@@ -125,12 +127,27 @@ func (s *Server) getResumeFile(w http.ResponseWriter, r *http.Request) {
 	w.Write(data)
 }
 
+// ownLetters are letters with no accent to drop.
+var ownLetters = strings.NewReplacer("ß", "ss", "ø", "o", "Ø", "O", "æ", "ae", "Æ", "AE", "œ", "oe", "Œ", "OE", "ł", "l", "Ł", "L", "đ", "d", "Đ", "D", "ð", "d", "Ð", "D", "þ", "th", "Þ", "Th", "ı", "i")
+
+// plainLetters writes accented letters without their accents ("Zoë Nuñez" is "Zoe Nunez"):
+// dropping the letters would misspell the person's name on the file an employer gets.
+func plainLetters(s string) string {
+	var b strings.Builder
+	for _, r := range norm.NFD.String(ownLetters.Replace(s)) {
+		if !unicode.Is(unicode.Mn, r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
 // safeFilename keeps a short ASCII name for Content-Disposition, ending in
 // "."+ext; a name without it becomes "resume."+ext.
 func safeFilename(name, ext string) string {
 	base := filepath.Base(strings.ReplaceAll(name, "\\", "/"))
 	var b strings.Builder
-	for _, r := range base {
+	for _, r := range plainLetters(base) {
 		if r < 128 && (unicode.IsLetter(r) || unicode.IsDigit(r) || strings.ContainsRune("._- ", r)) {
 			b.WriteRune(r)
 		}
