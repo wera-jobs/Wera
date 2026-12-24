@@ -14,9 +14,15 @@ import (
 
 // fakeRunner stands in for the sandbox: a bug counts as fixed when its fix
 // is in the files, and each bug has a visible test (but B6) and a hidden one.
-type fakeRunner struct{ runs atomic.Int64 }
+type fakeRunner struct {
+	runs atomic.Int64
+	down atomic.Bool // the runner is busy
+}
 
 func (f *fakeRunner) Run(_ context.Context, req debugrun.RunRequest) (*debugrun.RunResult, error) {
+	if f.down.Load() {
+		return nil, debugrun.ErrBusy
+	}
 	f.runs.Add(1)
 	p := debugrun.Get("tasks")
 	res := &debugrun.RunResult{Output: "ok test/tasks.test.js\nnot ok hidden/hidden.test.js B1 secret name\n"}
@@ -134,6 +140,12 @@ func TestDebugPracticeEndToEnd(t *testing.T) {
 	// Submit with B1 and B2 fixed and the store broken: the report says so.
 	final, _ := debugrun.Apply(fixed, debugrun.Get("tasks").Bug("B2").Fix["node"])
 	final["src/store.js"] += "\n// BROKEN\n"
+	// The runner is busy: the attempt stays open (#450).
+	runner.down.Store(true)
+	if code, out := do(t, client, http.MethodPost, base+"/submit", body(final, "")); code != http.StatusServiceUnavailable {
+		t.Errorf("submit with a busy runner: want 503, got %d %s", code, out)
+	}
+	runner.down.Store(false)
 	code, out = do(t, client, http.MethodPost, base+"/submit", body(final, "B1 was an off-by-one in the slice."))
 	var done attemptOut
 	if err := json.Unmarshal([]byte(out), &done); code != 200 || err != nil || done.Report == nil {

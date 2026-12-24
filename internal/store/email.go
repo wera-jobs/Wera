@@ -9,6 +9,8 @@ import (
 	"errors"
 	"time"
 
+	"wera/internal/normalize"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -224,9 +226,7 @@ const MaxEmailAttempts = 5
 // MarkEmailFailed records a failed attempt: retried with backoff (1, 4,
 // 16, 64 minutes) until MaxEmailAttempts, then given up.
 func MarkEmailFailed(ctx context.Context, pool *pgxpool.Pool, id int64, attempts int, cause string) error {
-	if len(cause) > 500 {
-		cause = cause[:500]
-	}
+	cause = normalize.Clip(normalize.Text(cause), 500)
 	if attempts >= MaxEmailAttempts {
 		_, err := pool.Exec(ctx, `UPDATE email_outbox SET status = 'failed', last_error = $2 WHERE id = $1`, id, cause)
 		return err

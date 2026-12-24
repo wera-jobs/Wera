@@ -94,6 +94,16 @@ func (s *Server) getPost(w http.ResponseWriter, r *http.Request) {
 
 // createPost is POST /api/posts: moderated, then published or refused
 // with the reason (422).
+// named reports whether the account has a name to sign with, writing what
+// to do when it has none.
+func (s *Server) named(w http.ResponseWriter, u *store.User) bool {
+	if strings.TrimSpace(u.Name) != "" {
+		return true
+	}
+	s.writeError(w, http.StatusUnprocessableEntity, "add your name in Settings first; it is shown with what you write")
+	return false
+}
+
 func (s *Server) createPost(w http.ResponseWriter, r *http.Request) {
 	user := currentUser(r)
 	if !s.postLimit.Allow(strconv.FormatInt(user.ID, 10)) {
@@ -107,6 +117,9 @@ func (s *Server) createPost(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		s.writeError(w, http.StatusBadRequest, "bad JSON body")
+		return
+	}
+	if !s.named(w, user) {
 		return
 	}
 	in.Title, in.Body = strings.TrimSpace(in.Title), strings.TrimSpace(in.Body)
@@ -169,6 +182,9 @@ func (s *Server) createComment(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		s.writeError(w, http.StatusBadRequest, "bad JSON body")
+		return
+	}
+	if !s.named(w, user) {
 		return
 	}
 	in.Body = strings.TrimSpace(in.Body)

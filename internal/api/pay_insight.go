@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"wera/internal/places"
 	"wera/internal/store"
 )
 
@@ -31,38 +32,18 @@ func wageLevelFor(seniority string) string {
 	return ""
 }
 
-var usStates = map[string]string{
-	"alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA", "colorado": "CO", "connecticut": "CT",
-	"delaware": "DE", "district of columbia": "DC", "florida": "FL", "georgia": "GA", "hawaii": "HI", "idaho": "ID", "illinois": "IL",
-	"indiana": "IN", "iowa": "IA", "kansas": "KS", "kentucky": "KY", "louisiana": "LA", "maine": "ME", "maryland": "MD",
-	"massachusetts": "MA", "michigan": "MI", "minnesota": "MN", "mississippi": "MS", "missouri": "MO", "montana": "MT",
-	"nebraska": "NE", "nevada": "NV", "new hampshire": "NH", "new jersey": "NJ", "new mexico": "NM", "new york": "NY",
-	"north carolina": "NC", "north dakota": "ND", "ohio": "OH", "oklahoma": "OK", "oregon": "OR", "pennsylvania": "PA",
-	"rhode island": "RI", "south carolina": "SC", "south dakota": "SD", "tennessee": "TN", "texas": "TX", "utah": "UT",
-	"vermont": "VT", "virginia": "VA", "washington": "WA", "west virginia": "WV", "wisconsin": "WI", "wyoming": "WY",
-}
-
-var stateCode = regexp.MustCompile(`,\s*([A-Z]{2})\b`)
+// placeSplit separates the places a location lists.
+var placeSplit = regexp.MustCompile(`(?i)[;|/&\n]|\s+(?:or|and)\s+`)
 
 // usState finds the first US state a location names ("Austin, TX",
 // "Seattle, Washington"); "" when it names none (remote, abroad).
 func usState(loc string) string {
-	if m := stateCode.FindStringSubmatch(loc); m != nil {
-		for _, c := range usStates {
-			if c == m[1] {
-				return c
-			}
+	for _, place := range placeSplit.Split(loc, -1) {
+		if st := places.State(strings.TrimSpace(place)); st != "" {
+			return st
 		}
 	}
-	l := strings.ToLower(loc)
-	best, at := "", len(l)+1
-	for name, c := range usStates {
-		if i := strings.Index(l, name); i >= 0 && (i < at || (i == at && len(name) > len(best))) {
-			// "west virginia" over "virginia" when both match at once.
-			best, at = c, i
-		}
-	}
-	return best
+	return ""
 }
 
 // payInsight is GET /api/jobs/{id}/pay-insight: the posted pay against

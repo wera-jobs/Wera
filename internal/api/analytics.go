@@ -17,6 +17,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
+	"wera/internal/normalize"
 	"wera/internal/store"
 )
 
@@ -119,11 +120,7 @@ func referrerHost(ref string) string {
 }
 
 func clip(s string, n int) string {
-	s = strings.TrimSpace(s)
-	if len(s) > n {
-		return s[:n]
-	}
-	return s
+	return normalize.Clip(strings.TrimSpace(s), n)
 }
 
 // parseUA reads the device kind, browser and system from a user agent.

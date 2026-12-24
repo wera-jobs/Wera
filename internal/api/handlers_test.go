@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"wera/internal/config"
 	"wera/internal/metrics"
 	"wera/internal/store"
 	"wera/internal/testutil"
@@ -765,5 +766,51 @@ func TestFollowedFilter(t *testing.T) {
 	}
 	if code, body := do(t, client, http.MethodGet, jobURL(ts, testJobIDs[0], ""), ""); code != 200 || !strings.Contains(body, `"company_followed":true`) {
 		t.Errorf("detail: %d %s", code, body)
+	}
+}
+
+// Costs and error text stay with admins, and a run under way shows as one
+// (#443, #445).
+func TestRunsAndGradingForOrdinaryUsers(t *testing.T) {
+	sched, err := config.ParseSchedule("08:00", time.UTC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts, pool := testServerWith(t, nil, func(s *Server) { s.Env = &config.Env{RunSchedule: sched} })
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `UPDATE users SET is_admin = false WHERE id = $1`, testUserID); err != nil {
+		t.Fatal(err)
+	}
+	var run int64
+	if err := pool.QueryRow(ctx, `INSERT INTO runs (started_at, cost_usd, error) VALUES (now(), 1.25, 'secret detail') RETURNING id`).Scan(&run); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { pool.Exec(ctx, `DELETE FROM runs WHERE id = $1`, run) })
+	_, body := getBody(t, ts.URL+"/api/runs?limit=1")
+	if strings.Contains(body, "cost_usd") || strings.Contains(body, "secret detail") || !strings.Contains(body, `"status":"running"`) {
+		t.Errorf("an ordinary user's runs: %s", body)
+	}
+	_, body = getBody(t, ts.URL+"/api/today")
+	if !strings.Contains(body, `"grading_active":true`) || !strings.Contains(body, `T08:00:00Z"`) {
+		t.Errorf("today during a run: %s", body)
+	}
+	pool.Exec(ctx, `UPDATE runs SET started_at = now() - interval '1 day' WHERE id = $1`, run)
+	if _, body = getBody(t, ts.URL+"/api/today"); !strings.Contains(body, `"grading_active":false`) {
+		t.Errorf("a crashed run still shows as grading: %s", body)
+	}
+	pool.Exec(ctx, `UPDATE users SET is_admin = true WHERE id = $1`, testUserID)
+	if _, body = getBody(t, ts.URL+"/api/runs?limit=1"); !strings.Contains(body, `"cost_usd":1.25`) {
+		t.Errorf("an admin's runs: %s", body)
+	}
+}
+
+func TestPostingNeedsAName(t *testing.T) {
+	ts, pool := testServer(t, nil)
+	if _, err := pool.Exec(context.Background(), `UPDATE users SET name = '' WHERE id = $1`, testUserID); err != nil {
+		t.Fatal(err)
+	}
+	code, body := do(t, client, http.MethodPost, ts.URL+"/api/posts", `{"title":"A title long enough","body":"A body that is long enough to pass the rules for a post."}`)
+	if code != http.StatusUnprocessableEntity || !strings.Contains(body, "add your name") {
+		t.Errorf("a post without a name: %d %s", code, body)
 	}
 }

@@ -692,6 +692,11 @@ func (s *Server) answerQuestion(w http.ResponseWriter, r *http.Request) {
 		Company: company, Title: title, Description: desc, Prior: prior,
 		Instructions: strings.TrimSpace(in.Instructions), Draft: strings.TrimSpace(in.Draft), Today: time.Now(),
 	}
+	// What they signed or were convicted of is theirs to state, unless they told Wera before or say it now.
+	if profile.OnlyTheyKnow(in.Question) && input.Instructions == "" && input.Draft == "" && !profile.SaidBefore(prior) {
+		s.writeJSON(w, http.StatusOK, profile.Answer{NeedsInput: profile.TheirsToAnswer})
+		return
+	}
 	reply, err := s.chatForUser(r.Context(), user.ID, "answer", 900, profile.AnswerMessages(input))
 	if err != nil {
 		s.writeError(w, http.StatusBadGateway, "the AI service did not answer; try again")

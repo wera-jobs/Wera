@@ -509,8 +509,8 @@ func (f *Fetcher) fetchIncremental(ctx context.Context, c config.Company, src so
 
 	var mu sync.Mutex
 	var detailed []sources.RawJob
-	failed := 0
-	var firstErr error
+	failed, gone := 0, 0 // gone: of the failed, the postings that answer 404
+	var firstErr error   // of the failed, one that is not a 404 where there is one
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(detailConcurrency)
 	for i := range fresh {
@@ -519,7 +519,11 @@ func (f *Fetcher) fetchIncremental(ctx context.Context, c config.Company, src so
 			if derr := src.Detail(gctx, c.Token, &j); derr != nil {
 				mu.Lock()
 				failed++
-				if firstErr == nil {
+				missing := errors.Is(derr, sources.ErrBoardNotFound)
+				if missing {
+					gone++
+				}
+				if firstErr == nil || (!missing && errors.Is(firstErr, sources.ErrBoardNotFound)) {
 					firstErr = fmt.Errorf("%s: %w", j.ExtID, derr)
 				}
 				mu.Unlock()
@@ -538,13 +542,17 @@ func (f *Fetcher) fetchIncremental(ctx context.Context, c config.Company, src so
 	if failed > 0 {
 		f.Log.Warn("some job details failed; retrying next run", "company", c.Name, "failed", failed, "first_err", firstErr)
 	}
-	if len(fresh) > 0 && len(detailed) == 0 {
-		return len(jobs), 0, 0, fmt.Errorf("all %d job detail requests failed: %w", len(fresh), firstErr)
-	}
-
+	// The listing was read: the postings it shows are open, whatever became
+	// of the new ones' own pages.
 	if err := store.TouchJobs(ctx, f.Pool, companyID, stillListed); err != nil {
 		return len(jobs), 0, 0, err
 	}
+	// New postings that are all gone already (404) say nothing about the
+	// board: only an error of another kind fails it.
+	if len(fresh) > 0 && len(detailed) == 0 && gone < failed {
+		return len(jobs), 0, 0, fmt.Errorf("all %d job detail requests failed: %w", len(fresh), firstErr)
+	}
+
 	if !complete || !closeMissing {
 		allIDs = nil // a partial or truncated listing must not close anything
 	}

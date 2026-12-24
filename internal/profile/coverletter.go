@@ -15,7 +15,7 @@ Write a letter a strong candidate would actually send:
 - Begin with "Dear Hiring Team," (or the hiring manager's name if the posting gives it) and end with "Sincerely," followed by the candidate's name on the next line.
 - Open with why this role at this company, tied to something specific in the posting (the product, team, problem or mission), not generic praise.
 - Connect two or three of the candidate's most relevant experiences to what the role needs, explaining the approach and impact. Do not restate or paraphrase resume bullet points, and do not list skills; the reader already has the resume.
-- If the candidate lacks something the posting emphasizes, address it honestly in one sentence by pointing to a related strength or how they learn quickly. Never invent experience, employers, numbers or credentials.
+- If the candidate lacks something the posting emphasizes, address it honestly in one sentence by pointing to a related strength or how they learn quickly. Never invent experience, employers, numbers or credentials, and never say a tool, practice, audience or way of working was part of a job unless the data says so for that job.
 - Sound natural, confident and warm. Avoid cliches such as "I am writing to express my interest", "passionate", "fast-paced", "synergy", "perfect fit", "hit the ground running".
 - Do not mention visa sponsorship, work authorization, salary or relocation unless the posting explicitly asks about them.
 ` + FactsRule + `
@@ -99,10 +99,10 @@ func CoverLetterMessages(in LetterInput) []scoring.Message {
 }
 
 var (
-	spacedDash = regexp.MustCompile(`\s*[\x{2014}\x{2013}]\s*`)
-	mdEmphasis = regexp.MustCompile(`\*\*([^*]+)\*\*|__([^_]+)__`)
-	blankLines = regexp.MustCompile(`\n{3,}`)
-	digitComma = regexp.MustCompile(`(\d), (\d)`)
+	spacedDash  = regexp.MustCompile(`\s*[\x{2014}\x{2013}]\s*`)
+	mdEmphasis  = regexp.MustCompile(`\*\*([^*]+)\*\*|__([^_]+)__`)
+	blankLines  = regexp.MustCompile(`\n{3,}`)
+	numberRange = regexp.MustCompile(`(\d)[ \t]*[–—][ \t]*(\d)`)
 )
 
 // MaxLetterChars bounds a stored letter.
@@ -114,9 +114,10 @@ const MaxLetterChars = 6000
 func CleanLetter(s string) string {
 	s, _ = SplitNeedsInput(scoring.StripFences(strings.ReplaceAll(s, "\r\n", "\n")))
 	s = mdEmphasis.ReplaceAllString(s, "$1$2")
+	// A range between numbers ("2019–2021") keeps a hyphen; any other dash becomes a comma.
+	// Commas already there stay: "January 15, 2027" is a date.
+	s = numberRange.ReplaceAllString(s, "$1-$2")
 	s = spacedDash.ReplaceAllString(s, ", ")
-	// "2019, 2021" from a date range reads wrong; restore a hyphen there.
-	s = digitComma.ReplaceAllString(s, "$1-$2")
 	s = strings.ReplaceAll(s, " ,", ",")
 	s = strings.ReplaceAll(s, ",,", ",")
 	s = blankLines.ReplaceAllString(strings.TrimSpace(s), "\n\n")

@@ -15,6 +15,7 @@ func TestUSState(t *testing.T) {
 	for in, want := range map[string]string{
 		"Austin, TX": "TX", "Seattle, Washington": "WA", "Charleston, West Virginia": "WV", "Remote, US": "",
 		"London, UK": "", "San Francisco, CA or Remote": "CA", "New York City": "NY",
+		"Kansas City, Missouri": "MO", "Washington, D.C.": "DC", "Bengaluru, IN": "", "Tbilisi, Georgia": "", "London, UK; Austin, TX": "TX",
 	} {
 		if got := usState(in); got != want {
 			t.Errorf("%q: %q, want %q", in, got, want)

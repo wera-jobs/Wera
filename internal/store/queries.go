@@ -373,7 +373,7 @@ func ListJobs(ctx context.Context, pool *pgxpool.Pool, userID int64, q JobQuery)
 		where = append(where, fmt.Sprintf("ap.status = $%d", len(args)))
 	}
 	if q.Q != "" {
-		args = append(args, "%"+strings.ToLower(q.Q)+"%")
+		args = append(args, "%"+likeText(strings.ToLower(q.Q))+"%")
 		where = append(where, fmt.Sprintf("(LOWER(j.title) LIKE $%d OR LOWER(c.name) LIKE $%d)",
 			len(args), len(args)))
 	}
@@ -391,7 +391,7 @@ func ListJobs(ctx context.Context, pool *pgxpool.Pool, userID int64, q JobQuery)
 		where = append(where, fmt.Sprintf("%s >= now() - make_interval(days => $%d)", listedAt, len(args)))
 	}
 
-	orderBy := "a.fit_score DESC NULLS LAST, uj.estimated_score DESC NULLS LAST, j.first_seen_at DESC"
+	orderBy := "a.fit_score DESC NULLS LAST, uj.estimated_score DESC NULLS LAST, j.first_seen_at DESC, j.id DESC"
 	if q.Sort == "newest" {
 		orderBy = listedAt + " DESC, j.id DESC"
 	}
@@ -428,6 +428,11 @@ func ListJobs(ctx context.Context, pool *pgxpool.Pool, userID int64, q JobQuery)
 	}
 	return out, nil
 }
+
+// likeText is s as LIKE reads it: "%" and "_" stand for themselves.
+func likeText(s string) string { return likeEscaper.Replace(s) }
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 // GetJob returns one of the user's jobs by id, regardless of stage (the
 // detail view is always reachable; excluded jobs keep their evidence).

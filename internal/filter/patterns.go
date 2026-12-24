@@ -1,5 +1,7 @@
 package filter
 
+import "wera/internal/places"
+
 // Location matching uses curated pattern lists, all case-insensitive
 // except the state codes (see usState). A location is read place by place
 // ("London; New York" is two): one place in the US keeps the job, else a
@@ -37,30 +39,10 @@ var usPositivePatterns = []string{
 // notStates are places abroad named like a US state.
 const notStates = `(?i)\bbaja california( sur)?\b`
 
-// stateCodes are the US states' codes.
-const stateCodes = `AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|` +
-	`MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC`
-
 // usState matches a state code: in capitals anywhere ("Austin TX",
 // "US-TX-Austin"), or in any case where only a code stands, after a comma
 // ("austin, tx"). "de", "in", "or" and "me" are words (#435).
-const usState = `\b(?:` + stateCodes + `)\b|(?i),\s*(?:` + stateCodes + `)\s*(?:$|[,(|]|\d{5})`
-
-// codeAbroad pairs codes that are also a country's or region's with the
-// places they stand for there: "Berlin, DE" is Germany, "Toronto, ON, CA"
-// Canada, while "Vancouver, WA" and "Dublin, OH" are in the US.
-var codeAbroad = map[string]string{
-	"DE": `germany|deutschland|berlin|munich|m[uü]nchen|hamburg|frankfurt|cologne|k[oö]ln|stuttgart|d[uü]sseldorf|leipzig|dresden|nuremberg|n[uü]rnberg|bonn|hannover|karlsruhe`,
-	"IN": `india\b|bangalore|bengaluru|chennai|hyderabad|pune|mumbai|delhi|gurgaon|gurugram|noida|kolkata|ahmedabad|jaipur|kochi|coimbatore|karnataka|telangana|maharashtra|tamil nadu|haryana`,
-	"CA": `canada|toronto|vancouver|montr[eé]al|ottawa|calgary|edmonton|winnipeg|qu[eé]bec|waterloo|kitchener|mississauga|halifax|british columbia|alberta|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland|,\s*ontario|,\s*(?:ON|BC|QC|AB|MB|SK|NS|NB)\b`,
-	"IL": `israel|tel[ -]aviv|jerusalem|haifa|herzliya|petah tikva|ramat gan|netanya|be'?er sheva|yokneam`,
-	"CO": `colombia|bogot[aá]|medell[ií]n|cali|barranquilla`,
-	"AR": `argentina|buenos aires|c[oó]rdoba|rosario`,
-	"ID": `indonesia|jakarta|bandung|surabaya|bali`,
-	"MA": `casablanca|rabat|marrakech`,
-	"WA": `perth|western australia`,
-	"PA": `panama city`,
-}
+const usState = `\b(?:` + places.Codes + `)\b|(?i),\s*(?:` + places.Codes + `)\s*(?:$|[,(|]|\d{5})`
 
 // nonUSAreaPatterns are regions and countries abroad.
 var nonUSAreaPatterns = []string{

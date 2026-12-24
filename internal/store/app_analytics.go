@@ -76,9 +76,10 @@ const appFirsts = `
 	)`
 
 // ApplicationAnalytics computes the summary for one user, over the last
-// `weeks` weeks for the weekly series. A user with no applications gets
+// `weeks` weeks for the weekly series, cut at Monday midnight in tz (an
+// IANA name). A user with no applications gets
 // zeros and empty lists.
-func ApplicationAnalytics(ctx context.Context, pool *pgxpool.Pool, userID int64, weeks int) (*AppAnalytics, error) {
+func ApplicationAnalytics(ctx context.Context, pool *pgxpool.Pool, userID int64, weeks int, tz string) (*AppAnalytics, error) {
 	out := &AppAnalytics{Now: map[string]int{}, Weeks: []WeekStat{}, Sources: []SourceStat{}, Resumes: []SourceStat{}, Fits: []SourceStat{}}
 	for _, s := range []string{"saved", "applied", "interviewing", "offer", "rejected", "not_interested"} {
 		out.Now[s] = 0
@@ -111,12 +112,12 @@ func ApplicationAnalytics(ctx context.Context, pool *pgxpool.Pool, userID int64,
 
 	rows, err = pool.Query(ctx, appFirsts+`,
 	  span AS (
-	    SELECT generate_series(date_trunc('week', now() AT TIME ZONE 'UTC') - make_interval(weeks => $2 - 1),
-	                           date_trunc('week', now() AT TIME ZONE 'UTC'), interval '1 week') AS week
+	    SELECT generate_series(date_trunc('week', now() AT TIME ZONE $3) - make_interval(weeks => $2 - 1),
+	                           date_trunc('week', now() AT TIME ZONE $3), interval '1 week') AS week
 	  )
 		SELECT s.week AT TIME ZONE 'UTC', count(f.sent), count(f.response), count(f.interview)
-		FROM span s LEFT JOIN firsts f ON date_trunc('week', f.sent AT TIME ZONE 'UTC') = s.week
-		GROUP BY s.week ORDER BY s.week`, userID, weeks)
+		FROM span s LEFT JOIN firsts f ON date_trunc('week', f.sent AT TIME ZONE $3) = s.week
+		GROUP BY s.week ORDER BY s.week`, userID, weeks, tz)
 	if err != nil {
 		return nil, fmt.Errorf("analytics weeks: %w", err)
 	}

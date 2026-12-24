@@ -120,8 +120,8 @@ func grounded(point string, own map[string]bool) bool {
 // dashes, single spaces, and a length cap.
 func cleanLine(s string, n int) string {
 	s = mdEmphasis.ReplaceAllString(s, "$1$2")
+	s = numberRange.ReplaceAllString(s, "$1-$2")
 	s = spacedDash.ReplaceAllString(s, ", ")
-	s = digitComma.ReplaceAllString(s, "$1-$2")
 	s = strings.ReplaceAll(s, " ,", ",")
 	return normalize.Clip(strings.Join(strings.Fields(s), " "), n)
 }

@@ -56,20 +56,52 @@ func ParseApplicantSuggestions(reply, resume string) (map[string]string, error) 
 		out[k] = normalize.Clip(strings.TrimSpace(s), 200)
 	}
 	// Contact details must appear in the resume verbatim.
-	out["linkedin"], out["github"], out["phone"] = "", "", ""
+	read := out["phone"]
+	out["linkedin"], out["github"] = "", ""
 	if m := linkedInRE.FindString(resume); m != "" {
 		out["linkedin"] = withScheme(m)
 	}
 	if m := gitHubRE.FindString(resume); m != "" {
 		out["github"] = withScheme(m)
 	}
-	if m := phoneRE.FindString(resume); m != "" {
-		out["phone"] = strings.TrimSpace(m)
-	}
+	out["phone"] = phoneIn(read, resume)
 	if p := out["portfolio"]; p != "" && !strings.Contains(resume, strings.TrimPrefix(strings.TrimPrefix(p, "https://"), "http://")) {
 		out["portfolio"] = ""
 	}
 	return out, nil
+}
+
+// phoneIn is the resume's phone number: the one the AI read when its
+// digits are in the resume (any country's), else the first that looks
+// like a North American number.
+func phoneIn(read, resume string) string {
+	digits := notDigit.ReplaceAllString(read, "")
+	if len(digits) >= 7 && len(digits) <= 15 {
+		re := regexp.MustCompile(strings.Join(strings.Split(digits, ""), `[\s().\-/]*`))
+		if at := re.FindStringIndex(resume); at != nil && wholeNumber(resume, at) {
+			return read
+		}
+	}
+	for from := 0; from < len(resume); {
+		at := phoneRE.FindStringIndex(resume[from:])
+		if at == nil {
+			return ""
+		}
+		at[0], at[1] = at[0]+from, at[1]+from
+		if wholeNumber(resume, at) {
+			return strings.TrimSpace(resume[at[0]:at[1]])
+		}
+		from = at[0] + 1
+	}
+	return ""
+}
+
+var notDigit = regexp.MustCompile(`\D`)
+
+// wholeNumber reports whether s[at] is not cut out of a longer number.
+func wholeNumber(s string, at []int) bool {
+	digit := func(i int) bool { return i >= 0 && i < len(s) && s[i] >= '0' && s[i] <= '9' }
+	return !digit(at[0]-1) && !digit(at[1])
 }
 
 func withScheme(u string) string {

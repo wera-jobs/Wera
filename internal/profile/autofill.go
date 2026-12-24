@@ -26,6 +26,8 @@ Rules:
 - For checkboxes with options, the value is one option, or several separated by " | ".
 - For a single checkbox, answer "yes" to tick it or leave it out.
 - Work authorization or sponsorship for a job or country other than the candidate's own: leave it out unless the candidate is a citizen of that country. The candidate answers it.
+- Non-compete, non-solicit or other agreements, legal restrictions, convictions, dismissals, conflicts of interest and relatives at the company: leave them out unless an earlier answer settles them. The candidate answers those.
+- A box that applies only to some people ("If you are not a US person, list your citizenship") is left out when the facts show it does not apply. Never write "Not stated", "Not applicable", "N/A" or "Unknown" for something the data does not answer: leave the field out.
 - Never answer gender, race, ethnicity, sexual orientation, transgender, veteran, disability or other self-identification questions, legal agreements, signatures, consents or attestations: leave them out. The candidate answers those.
 - Dates as YYYY-MM-DD unless the label shows another format. Numbers as plain digits.
 - A start date or availability date is never before today. Use the candidate's stated start date only when it is still ahead; with only a notice period, count it from today; otherwise leave the field out.
@@ -278,7 +280,7 @@ func ParseAutofill(reply string, fields []FormField, today time.Time) ([]Suggest
 		_, asks := SplitNeedsInput(v)
 		written := v // as the option may have it, dashes and all (#440)
 		v = strings.TrimSpace(CleanLetter(v))
-		if v == "" || pastStart(f.Label, v, today) {
+		if v == "" || pastStart(f.Label, v, today) || (len(f.Options) == 0 && noAnswer.MatchString(v)) || OnlyTheyKnow(f.Label) {
 			continue
 		}
 		if choiceKinds[f.Kind] && len(f.Options) > 0 {

@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"wera/internal/normalize"
 )
 
 //go:embed templates/*.typ
@@ -127,10 +129,7 @@ func (rd *Renderer) run(ctx context.Context, dir string, args ...string) ([]byte
 	var out, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &stderr
 	if err := cmd.Run(); err != nil {
-		msg := strings.TrimSpace(stderr.String())
-		if len(msg) > 400 {
-			msg = msg[:400]
-		}
+		msg := normalize.Clip(strings.TrimSpace(stderr.String()), 400)
 		return nil, fmt.Errorf("typst %s: %w: %s", args[0], err, msg)
 	}
 	return out.Bytes(), nil

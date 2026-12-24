@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"wera/internal/normalize"
 	"wera/internal/store"
 )
 
@@ -49,9 +50,7 @@ func (s *Server) pushSubscribe(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusBadRequest, "not a push subscription")
 		return
 	}
-	if len(in.Device) > 80 {
-		in.Device = in.Device[:80]
-	}
+	in.Device = normalize.Clip(in.Device, 80)
 	sub := store.PushSubscription{Endpoint: in.Endpoint, P256dh: in.Keys.P256dh, Auth: in.Keys.Auth, Device: in.Device}
 	if err := store.SavePushSubscription(r.Context(), s.Pool, currentUser(r).ID, sub); err != nil {
 		s.Log.Error("push subscribe failed", "err", err)

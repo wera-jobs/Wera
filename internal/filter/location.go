@@ -3,6 +3,8 @@ package filter
 import (
 	"regexp"
 	"strings"
+
+	"wera/internal/places"
 )
 
 var (
@@ -11,14 +13,7 @@ var (
 	placeSplit  = regexp.MustCompile(`(?i)[;|/&\n]|\s+(?:or|and)\s+|\s\+\s`)
 	notStateRE  = regexp.MustCompile(notStates)
 	usStateRE   = regexp.MustCompile(usState)
-	stateCodeRE = regexp.MustCompile(`(?i)\b(?:` + stateCodes + `)\b`)
-	abroadRE    = func() map[string]*regexp.Regexp {
-		out := map[string]*regexp.Regexp{}
-		for code, places := range codeAbroad {
-			out[code] = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:` + places + `)`)
-		}
-		return out
-	}()
+	stateCodeRE = regexp.MustCompile(`(?i)\b(?:` + places.Codes + `)\b`)
 )
 
 // looksNonUS reports whether a location is clearly outside the US: none
@@ -56,7 +51,7 @@ func (e *Engine) readPlace(place string) (us, foreign bool) {
 	}
 	if at := usStateRE.FindStringIndex(place); at != nil {
 		for _, c := range stateCodeRE.FindAllString(place, -1) {
-			if re := abroadRE[strings.ToUpper(c)]; re != nil && re.MatchString(place) {
+			if places.Abroad(c, place) != "" {
 				return false, true
 			}
 		}
