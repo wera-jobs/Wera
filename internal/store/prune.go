@@ -26,6 +26,8 @@ const (
 	// webEventLifetime is how long site analytics keep a page event: a
 	// year and a month, to compare a month with the same one last year.
 	webEventLifetime = 395 * 24 * time.Hour
+	// removedLifetime is how long Undo can put an application back.
+	removedLifetime = 24 * time.Hour
 	// pruneBatch bounds one delete statement, so pruning never holds
 	// locks for long.
 	pruneBatch = 5000
@@ -33,7 +35,7 @@ const (
 
 // PruneStats is what one Prune removed.
 type PruneStats struct {
-	Jobs, Vectors, Grades, Analyses, WebEvents int64
+	Jobs, Vectors, Grades, Analyses, WebEvents, Removed int64
 }
 
 // Prune deletes what no one will read again, in batches, until done or
@@ -86,6 +88,11 @@ func Prune(ctx context.Context, pool *pgxpool.Pool, maxTime time.Duration) (Prun
 	if st.WebEvents, err = inBatches(ctx, pool, until, `
 		DELETE FROM web_events WHERE id IN (SELECT id FROM web_events WHERE at < $1 LIMIT $2)`, now.Add(-webEventLifetime)); err != nil {
 		return st, fmt.Errorf("prune page events: %w", err)
+	}
+	if st.Removed, err = inBatches(ctx, pool, until, `
+		DELETE FROM removed_applications WHERE (user_id, job_id) IN (
+		  SELECT user_id, job_id FROM removed_applications WHERE removed_at < $1 LIMIT $2)`, now.Add(-removedLifetime)); err != nil {
+		return st, fmt.Errorf("prune removed applications: %w", err)
 	}
 	return st, nil
 }

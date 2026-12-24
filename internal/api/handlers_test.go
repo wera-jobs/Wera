@@ -119,6 +119,55 @@ func TestClearApplicationUndoesAStatus(t *testing.T) {
 	}
 }
 
+// Undo after Remove from tracker brings everything back (Wera-Frontend#445).
+func TestRestoreApplication(t *testing.T) {
+	ts, pool := testServer(t, nil)
+	ctx := context.Background()
+	id := testJobIDs[1]
+	url := fmt.Sprintf("%s/api/jobs/%d/application", ts.URL, id)
+	t.Cleanup(func() { pool.Exec(ctx, `DELETE FROM applications WHERE job_id = $1 AND user_id = $2`, id, testUserID) })
+	for _, step := range [][3]string{
+		{http.MethodPut, url, `{"status":"applied","notes":"Met at a meetup"}`},
+		{http.MethodPatch, url, `{"next_step":"Call back","contact":{"name":"Ada","role":"Recruiter","link":""}}`},
+		{http.MethodPost, fmt.Sprintf("%s/api/jobs/%d/events", ts.URL, id), `{"at":"2027-01-05T15:00:00Z","kind":"interview","with":"Ada"}`},
+	} {
+		if code, body := do(t, client, step[0], step[1], step[2]); code/100 != 2 {
+			t.Fatalf("%s: %d %s", step[0], code, body)
+		}
+	}
+	pool.Exec(ctx, `UPDATE applications SET applied_at = '2026-10-02' WHERE job_id = $1 AND user_id = $2`, id, testUserID)
+	pool.Exec(ctx, `UPDATE application_changes SET at = '2026-10-02' WHERE job_id = $1 AND user_id = $2`, id, testUserID)
+	whole := func() (out string) {
+		if err := pool.QueryRow(ctx, `SELECT to_jsonb(ap)::text
+			|| (SELECT coalesce(jsonb_agg(to_jsonb(e)), '[]')::text FROM application_events e WHERE e.user_id = ap.user_id AND e.job_id = ap.job_id)
+			|| (SELECT coalesce(jsonb_agg(to_jsonb(c)), '[]')::text FROM application_changes c WHERE c.user_id = ap.user_id AND c.job_id = ap.job_id)
+			FROM applications ap WHERE job_id = $1 AND user_id = $2`, id, testUserID).Scan(&out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	before := whole()
+	if code, body := do(t, client, http.MethodDelete, url, ""); code != 200 {
+		t.Fatalf("clear: %d %s", code, body)
+	}
+	code, body := do(t, client, http.MethodPost, url+"/restore", "")
+	if code != 200 || !strings.Contains(body, `"application_status":"applied"`) {
+		t.Fatalf("restore: %d %s", code, body)
+	}
+	if after := whole(); after != before {
+		t.Errorf("restored:\n%s\nwant:\n%s", after, before)
+	}
+	if code, _ := do(t, client, http.MethodPost, url+"/restore", ""); code != 404 {
+		t.Errorf("a second restore: %d", code)
+	}
+	// A status set since is kept.
+	do(t, client, http.MethodDelete, url, "")
+	do(t, client, http.MethodPut, url, `{"status":"saved"}`)
+	if code, _ := do(t, client, http.MethodPost, url+"/restore", ""); code != 404 {
+		t.Errorf("restore over a new status: %d", code)
+	}
+}
+
 func TestTrackedJobStaysWhenThePostingCloses(t *testing.T) {
 	ts, pool := testServer(t, nil)
 	ctx := context.Background()

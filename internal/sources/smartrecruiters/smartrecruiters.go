@@ -75,7 +75,8 @@ type listResponse struct {
 // List implements sources.DetailSource. The API answers an unknown
 // company with an empty list, the same as a company with no open
 // postings, so an empty board is not an error: a watched company that
-// closed its last posting must close it here too. Callers that probe for
+// closed its last posting must close it here too. A board with more than
+// maxListed postings comes with ErrTruncatedList (#432). Callers that probe for
 // a board (CheckBoard, discover) treat zero postings as no board.
 func (a *Adapter) List(ctx context.Context, token string) ([]sources.RawJob, error) {
 	var jobs []sources.RawJob
@@ -102,10 +103,10 @@ func (a *Adapter) List(ctx context.Context, token string) ([]sources.RawJob, err
 			})
 		}
 		if len(resp.Content) < pageSize || offset+pageSize >= resp.TotalFound {
-			break
+			return jobs, nil
 		}
 	}
-	return jobs, nil
+	return jobs, fmt.Errorf("%w: the first %d postings", sources.ErrTruncatedList, len(jobs))
 }
 
 type detailResponse struct {

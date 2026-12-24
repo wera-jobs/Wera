@@ -2,6 +2,8 @@ package oracle
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -107,5 +109,42 @@ func TestExtIDsAreScopedToTheSite(t *testing.T) {
 	// An ExtID stored before they were scoped still names the requisition.
 	if got := requisition("400067771"); got != "400067771" {
 		t.Errorf("requisition of a bare number = %q", got)
+	}
+}
+
+// TestListOfALargeOrBrokenBoardIsNotComplete: neither may close the
+// postings it did not list (#432).
+func TestListOfALargeOrBrokenBoardIsNotComplete(t *testing.T) {
+	total, failFrom := 2500, 1<<30
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var site string
+		var limit, offset int
+		_, _ = fmt.Sscanf(strings.ReplaceAll(r.URL.Query().Get("finder"), ",", " "), "findReqs;siteNumber=%s limit=%d offset=%d", &site, &limit, &offset)
+		if offset >= failFrom {
+			http.Error(w, "no", http.StatusBadRequest)
+			return
+		}
+		var reqs []string
+		for i := offset; i < min(offset+limit, total); i++ {
+			reqs = append(reqs, fmt.Sprintf(`{"Id":"%d","Title":"Nurse"}`, i+1))
+		}
+		fmt.Fprintf(w, `{"items":[{"TotalJobsCount":%d,"requisitionList":[%s]}]}`, total, strings.Join(reqs, ","))
+	}))
+	t.Cleanup(srv.Close)
+	a := NewWithBaseURL(sources.NewHTTP("Wera/test"), srv.URL)
+	ctx := context.Background()
+	if jobs, err := a.List(ctx, "acme.fa/CX_1"); !errors.Is(err, sources.ErrTruncatedList) || len(jobs) != maxListed {
+		t.Errorf("larger than the cap: %d jobs, %v", len(jobs), err)
+	}
+	if jobs, complete, err := a.ListNew(ctx, "acme.fa/CX_1", map[string]bool{}); err != nil || complete || len(jobs) != maxListed {
+		t.Errorf("ListNew at the cap: %d jobs, complete %v, %v", len(jobs), complete, err)
+	}
+	total, failFrom = 1000, 400
+	if jobs, err := a.List(ctx, "acme.fa/CX_1"); !errors.Is(err, sources.ErrPartialList) || len(jobs) != 400 {
+		t.Errorf("page 3 failing: %d jobs, %v", len(jobs), err)
+	}
+	failFrom = 1 << 30
+	if jobs, err := a.List(ctx, "acme.fa/CX_1"); err != nil || len(jobs) != 1000 {
+		t.Errorf("whole board: %d jobs, %v", len(jobs), err)
 	}
 }

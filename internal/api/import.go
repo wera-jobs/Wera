@@ -6,18 +6,35 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"wera/internal/store"
 )
 
 const maxImportRows = 500
 
+var (
+	importNo = regexp.MustCompile(`^(closed|declined)$|\b(rejected|rejection|not selected|not moving forward|turned down|unsuccessful)\b|\bno (offer|interview)\b|\bdeclined by\b`)
+	// The person passed, or nothing came of it.
+	importPassed = regexp.MustCompile(`^(archived|ghosted)$|\b(not interested|withdrawn|withdrew)\b|\b(offer|interview) (was )?declined\b|\bdeclined (the |an |my )?(offer|interview)\b`)
+)
+
+// importRank orders statuses by how far an application got; an import
+// never moves one back.
+var importRank = map[string]int{"saved": 1, "not_interested": 2, "applied": 3, "interviewing": 4, "offer": 5, "rejected": 6}
+
 // importStatus reads the status words other trackers use (Huntr, Teal,
 // Simplify, spreadsheets) as Wera's statuses; "" is not recognized.
 func importStatus(s string) string {
 	s = strings.ToLower(strings.TrimSpace(s))
 	s = strings.NewReplacer("_", " ", "-", " ").Replace(s)
+	s = strings.Join(strings.Fields(s), " ")
 	switch {
+	// The noes first: "no offer" is no offer, "rejected after interview" no interview.
+	case importNo.MatchString(s):
+		return "rejected"
+	case importPassed.MatchString(s):
+		return "not_interested"
 	case s == "" || s == "saved" || s == "wishlist" || s == "bookmarked" || s == "interested" || s == "to apply" || s == "planned":
 		return "saved"
 	case s == "applied" || s == "submitted" || s == "application sent" || s == "in review" || s == "under review":
@@ -26,10 +43,6 @@ func importStatus(s string) string {
 		return "interviewing"
 	case strings.Contains(s, "offer") || s == "accepted" || s == "hired":
 		return "offer"
-	case s == "rejected" || s == "declined" || s == "no offer" || s == "not selected" || s == "closed":
-		return "rejected"
-	case s == "not interested" || s == "withdrawn" || s == "archived" || s == "ghosted":
-		return "not_interested"
 	}
 	return ""
 }
@@ -75,6 +88,9 @@ type importResult struct {
 	Status  string `json:"status,omitempty"`
 	JobID   int64  `json:"job_id,omitempty"`
 	Created bool   `json:"created,omitempty"`
+	// Tracked is the status the job already had: the row updates it, and
+	// Status is what it ends up as.
+	Tracked string `json:"tracked,omitempty"`
 }
 
 // check validates one row and normalizes it in place; "" when it's fine.
@@ -86,11 +102,16 @@ func (row *importRow) check() string {
 		return "needs a company and a title"
 	case row.URL == "":
 		return "needs the job's web address"
-	case len(row.Company) > 140 || len(row.Title) > 200 || len(row.Location) > 200 || len(row.URL) > 2000 || len(row.Notes) > 5000:
+	case utf8.RuneCountInString(row.Company) > 140 || utf8.RuneCountInString(row.Title) > 200 || utf8.RuneCountInString(row.Location) > 200 ||
+		len(row.URL) > 2000 || utf8.RuneCountInString(row.Notes) > 5000:
 		return "a cell is too long"
 	}
 	if u, err := url.Parse(row.URL); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
 		return "the web address isn't a link (http or https)"
+	}
+	// An added job is shared by its address with everyone who adds it (#422).
+	if !publicJobURL(row.URL) {
+		return "the web address isn't a public page"
 	}
 	st := importStatus(row.Status)
 	if st == "" {
@@ -119,6 +140,16 @@ func (s *Server) importApplications(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user := currentUser(r)
+	urls := make([]string, 0, len(in.Rows))
+	for i := range in.Rows {
+		urls = append(urls, importText(in.Rows[i].URL))
+	}
+	tracked, err := store.TrackedByURL(r.Context(), s.Pool, user.ID, urls)
+	if err != nil {
+		s.Log.Error("reading tracked jobs failed", "user_id", user.ID, "err", err)
+		s.writeError(w, http.StatusInternalServerError, "couldn't check your tracked jobs")
+		return
+	}
 	results := make([]importResult, 0, len(in.Rows))
 	imported := 0
 	for i := range in.Rows {
@@ -129,6 +160,13 @@ func (s *Server) importApplications(w http.ResponseWriter, r *http.Request) {
 			results = append(results, res)
 			continue
 		}
+		// Only forward: an older sheet does not undo what happened since.
+		if have := tracked[store.NormalizeJobURL(row.URL)]; have != "" {
+			res.Tracked = have
+			if importRank[have] > importRank[row.Status] {
+				row.Status = have
+			}
+		}
 		res.OK, res.Status = true, row.Status
 		if in.DryRun {
 			results = append(results, res)
@@ -137,9 +175,21 @@ func (s *Server) importApplications(w http.ResponseWriter, r *http.Request) {
 		id, created, err := store.AddManualJob(r.Context(), s.Pool, user.ID, store.ManualJob{
 			URL: row.URL, Company: row.Company, Title: row.Title, Location: row.Location, Industry: "other",
 		})
+		if err == nil && res.Tracked == "" {
+			// Found by its id at another address.
+			res.Tracked, err = store.ApplicationStatus(r.Context(), s.Pool, user.ID, id)
+			if importRank[res.Tracked] > importRank[row.Status] {
+				row.Status, res.Status = res.Tracked, res.Tracked
+			}
+		}
 		if err == nil {
-			notes := row.Notes
-			err = store.PutApplication(r.Context(), s.Pool, user.ID, id, store.ApplicationInput{Status: row.Status, Notes: &notes})
+			app := store.ApplicationInput{Status: row.Status}
+			if row.Notes != "" { // an empty cell leaves the job's notes alone
+				app.Notes = &row.Notes
+			}
+			if err = store.PutApplication(r.Context(), s.Pool, user.ID, id, app); err == nil {
+				tracked[store.NormalizeJobURL(row.URL)] = row.Status
+			}
 		}
 		if err == nil && row.Status != "saved" && row.Status != "not_interested" {
 			if at := importDate(row.Applied); !at.IsZero() && at.Before(time.Now()) {

@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -273,5 +274,23 @@ func TestFactsBlockIncludesEducationAndSkills(t *testing.T) {
 	})
 	if !strings.Contains(b, "Master of Science in Computer Science") || !strings.Contains(b, "PostgreSQL") {
 		t.Fatalf("FactsBlock missing education or skills: %s", b)
+	}
+}
+
+// Options with dashes match as the AI copies them, or with a plain hyphen (#440).
+func TestParseAutofillKeepsOptionsWithDashes(t *testing.T) {
+	for _, options := range [][]string{
+		{"0\u20132 years", "3\u20135 years"},
+		{"Yes \u2014 I am authorized", "No \u2014 I am not"},
+		{"$100,000 \u2013 $120,000", "$120,000 \u2013 $140,000"},
+	} {
+		field := []FormField{{ID: "f", Label: "Pick one", Kind: "select", Options: options}}
+		for _, said := range []string{options[0], strings.NewReplacer("\u2013", "-", "\u2014", "-").Replace(options[0])} {
+			reply, _ := json.Marshal(map[string]any{"answers": []map[string]string{{"id": "f", "value": said, "confidence": "high"}}})
+			got, err := ParseAutofill(string(reply), field, time.Time{})
+			if err != nil || len(got) != 1 || got[0].Value != options[0] {
+				t.Errorf("%q: %+v %v", said, got, err)
+			}
+		}
 	}
 }
