@@ -92,11 +92,14 @@ func boardTitles(ctx context.Context, registry map[string]sources.Source, ats, t
 	var jobs []sources.RawJob
 	if ds, ok := src.(sources.DetailSource); ok {
 		jobs, err = ds.List(ctx, token)
-		if errors.Is(err, sources.ErrPartialList) && len(jobs) > 0 {
+		if (errors.Is(err, sources.ErrPartialList) || errors.Is(err, sources.ErrTruncatedList)) && len(jobs) > 0 {
 			err = nil
 		}
 	} else {
 		jobs, err = src.Fetch(ctx, token)
+		if errors.Is(err, sources.ErrTruncatedList) {
+			err = nil
+		}
 	}
 	if err != nil {
 		return nil, err

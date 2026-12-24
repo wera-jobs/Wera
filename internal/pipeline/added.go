@@ -45,11 +45,14 @@ func CheckBoard(ctx context.Context, registry map[string]sources.Source, ats, to
 	var jobs []sources.RawJob
 	if ds, ok := src.(sources.DetailSource); ok {
 		jobs, err = ds.List(ctx, token)
-		if errors.Is(err, sources.ErrPartialList) && len(jobs) > 0 {
+		if (errors.Is(err, sources.ErrPartialList) || errors.Is(err, sources.ErrTruncatedList)) && len(jobs) > 0 {
 			err = nil // the board exists; the count is a floor
 		}
 	} else {
 		jobs, err = src.Fetch(ctx, token)
+		if errors.Is(err, sources.ErrTruncatedList) {
+			err = nil
+		}
 	}
 	return len(jobs), err
 }

@@ -124,7 +124,7 @@ func TestUnreadBoardsCloseAndReopen(t *testing.T) {
 
 	// One board has not been read for eight days; the other was just read.
 	f.Pool.Exec(ctx, `UPDATE companies SET last_ok_at = now() - interval '8 days' WHERE name = $1`, name)
-	boards, jobs, err := store.CloseUnreadBoards(ctx, f.Pool, time.Now().Add(-7*24*time.Hour))
+	boards, jobs, err := store.CloseUnreadBoards(ctx, f.Pool, time.Now().Add(-7*24*time.Hour), nil)
 	if err != nil || boards != 1 || jobs != 2 {
 		t.Fatalf("closed %d boards and %d jobs, %v; want 1 and 2", boards, jobs, err)
 	}
@@ -140,7 +140,7 @@ func TestUnreadBoardsCloseAndReopen(t *testing.T) {
 	if open(name) != 2 {
 		t.Errorf("postings did not reopen: %d open", open(name))
 	}
-	if boards, _, _ := store.CloseUnreadBoards(ctx, f.Pool, time.Now().Add(-7*24*time.Hour)); boards != 0 {
+	if boards, _, _ := store.CloseUnreadBoards(ctx, f.Pool, time.Now().Add(-7*24*time.Hour), nil); boards != 0 {
 		t.Errorf("a board read just now was closed")
 	}
 }
@@ -520,5 +520,125 @@ func TestSweptPostByPost(t *testing.T) {
 	got := sweptPostByPost(NewSourceRegistry(&config.Env{}))
 	if !slices.Contains(got, "workday") || slices.Contains(got, "greenhouse") || slices.Contains(got, "ashby") || slices.Contains(got, "lever") {
 		t.Errorf("swept post by post: %v; want workday and not greenhouse, ashby or lever", got)
+	}
+}
+
+// countingBoard answers every board with err and counts the requests.
+type countingBoard struct {
+	err   error
+	calls atomic.Int64
+}
+
+func (b *countingBoard) Name() string { return "countboard" }
+func (b *countingBoard) Fetch(context.Context, string) ([]sources.RawJob, error) {
+	b.calls.Add(1)
+	return nil, b.err
+}
+
+// A job system that refuses nearly everything is left alone for the rest
+// of the run, reported, and its postings stay open a while (#431).
+func TestRefusingJobSystem(t *testing.T) {
+	board := &countingBoard{err: fmt.Errorf("%w: HTTP 403", sources.ErrRefused)}
+	f := newFetcher(t, map[string]sources.Source{"countboard": board})
+	ctx := context.Background()
+	cos := make([]config.Company, 0, 40)
+	var first int64
+	for i := range 40 {
+		id, name := testutil.Company(t, f.Pool, "ai_ml")
+		if i == 0 {
+			first = id
+		}
+		cos = append(cos, config.Company{Name: name, ATS: "countboard", Token: name, Industry: "ai_ml"})
+	}
+	testutil.Jobs(t, f.Pool, first, testutil.Job{Title: "Platform Engineer"})
+	st, err := f.Run(ctx, cos, "")
+	if err != nil || st.CompaniesFailed != 40 {
+		t.Fatalf("%+v %v", st, err)
+	}
+	if n := board.calls.Load(); n < 20 || n > 24 {
+		t.Errorf("%d requests, want about 20", n)
+	}
+	failing, err := store.FailingSources(ctx, f.Pool)
+	if i := slices.IndexFunc(failing, func(s store.SourceHealth) bool { return s.ATS == "countboard" }); err != nil || i < 0 || failing[i].Failed != 40 {
+		t.Errorf("failing sources: %+v %v", failing, err)
+	}
+	open := func(days int) (n int) {
+		f.Pool.Exec(ctx, `UPDATE companies SET last_ok_at = now() - make_interval(days => $2) WHERE id = $1`, first, days)
+		(&Pipeline{Pool: f.Pool, Log: f.Log}).closeUnreadBoards(ctx, &FetchStats{CompaniesOK: 1}, nil)
+		f.Pool.QueryRow(ctx, `SELECT count(*) FROM jobs WHERE company_id = $1 AND closed_at IS NULL`, first).Scan(&n)
+		return n
+	}
+	if open(8) != 1 {
+		t.Error("a refusing job system's postings closed after a week")
+	}
+	if open(31) != 0 {
+		t.Error("postings unread for a month are still open")
+	}
+}
+
+// A board on a maintenance page is deferred, then a failure (#430).
+func TestMaintenanceIsNotForever(t *testing.T) {
+	f := newFetcher(t, map[string]sources.Source{"maint": failingBoard{sources.ErrUnavailable}})
+	ctx := context.Background()
+	id, name := testutil.Company(t, f.Pool, "ai_ml")
+	cos := []config.Company{{Name: name, ATS: "maint", Token: name, Industry: "ai_ml"}}
+	f.Pool.Exec(ctx, `UPDATE companies SET last_ok_at = now() - interval '3 days' WHERE id = $1`, id)
+	if st, _ := f.Run(ctx, cos, ""); st.CompaniesDeferred != 1 || len(st.Deferred) != 1 || st.Deferred[0] != name {
+		t.Errorf("after a weekend: %+v", st)
+	}
+	f.Pool.Exec(ctx, `UPDATE companies SET last_ok_at = now() - interval '5 days' WHERE id = $1`, id)
+	if st, _ := f.Run(ctx, cos, ""); st.CompaniesDeferred != 0 || st.CompaniesFailed != 1 {
+		t.Errorf("after five days: %+v", st)
+	}
+	// A catch-up asks only the companies it names.
+	f.Names = map[string]bool{"someone else": true}
+	if st, _ := f.Run(ctx, cos, ""); st.CompaniesFailed+st.CompaniesDeferred != 0 {
+		t.Errorf("a company not named was fetched: %+v", st)
+	}
+}
+
+func TestNextCatchUpIsAhead(t *testing.T) {
+	now := time.Now()
+	p := &Pipeline{}
+	if !p.NextCatchUp(now).IsZero() {
+		t.Error("a catch-up with nothing deferred")
+	}
+	p.CatchUpAt = now.Add(-3 * time.Hour) // the run outlasted the wait
+	if at := p.NextCatchUp(now); !at.After(now) {
+		t.Errorf("catch-up in the past: %v", at)
+	}
+	p.CatchUpAt = now.Add(time.Hour)
+	if at := p.NextCatchUp(now); at.Before(p.CatchUpAt) {
+		t.Errorf("catch-up before the window ends: %v", at)
+	}
+	if ran, err := p.CatchUp(context.Background()); ran || err != nil {
+		t.Errorf("a catch-up with no companies ran: %v %v", ran, err)
+	}
+}
+
+// truncatedBoard lists its newest postings and says there are more.
+type truncatedBoard struct{ jobs []sources.RawJob }
+
+func (b truncatedBoard) Name() string { return "bigboard" }
+func (b truncatedBoard) Fetch(context.Context, string) ([]sources.RawJob, error) {
+	return b.jobs, fmt.Errorf("%w: 1 of 2", sources.ErrTruncatedList)
+}
+
+// A board larger than its listing closes only postings unseen for a month (#432).
+func TestTruncatedBoardKeepsUnlistedPostings(t *testing.T) {
+	f := newFetcher(t, map[string]sources.Source{"bigboard": truncatedBoard{[]sources.RawJob{raw("new", "Engineer")}}})
+	ctx := context.Background()
+	id, name := testutil.Company(t, f.Pool, "ai_ml")
+	old := testutil.Jobs(t, f.Pool, id, testutil.Job{Title: "Unlisted"}, testutil.Job{Title: "Long unlisted"})
+	f.Pool.Exec(ctx, `UPDATE jobs SET last_seen_at = now() - interval '10 days' WHERE id = $1`, old[0])
+	f.Pool.Exec(ctx, `UPDATE jobs SET last_seen_at = now() - interval '31 days' WHERE id = $1`, old[1])
+	st, err := f.Run(ctx, []config.Company{{Name: name, ATS: "bigboard", Token: name, Industry: "ai_ml"}}, "")
+	if err != nil || st.CompaniesOK != 1 || st.JobsNew != 1 {
+		t.Fatalf("%+v %v", st, err)
+	}
+	var open []string
+	f.Pool.QueryRow(ctx, `SELECT array_agg(title ORDER BY title) FROM jobs WHERE company_id = $1 AND closed_at IS NULL`, id).Scan(&open)
+	if !slices.Equal(open, []string{"Engineer", "Unlisted"}) {
+		t.Errorf("open: %v", open)
 	}
 }
