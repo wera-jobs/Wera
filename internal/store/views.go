@@ -20,9 +20,9 @@ import (
 // follows (pending still counts every match).
 func TodayJobs(ctx context.Context, pool *pgxpool.Pool, userID int64, limit int, followed bool) (jobs []JobView, pending int, err error) {
 	limit = normalizeLimit(limit, 100, 200)
-	only := ""
+	only := "\n\t  AND " + notHidden
 	if followed {
-		only = "\n\t  AND " + followedOnly
+		only += "\n\t  AND " + followedOnly
 	}
 	scored, err := queryJobViews(ctx, pool, jobViewSelect+only+`
 	  AND j.closed_at IS NULL
@@ -36,7 +36,7 @@ func TodayJobs(ctx context.Context, pool *pgxpool.Pool, userID int64, limit int,
 	}
 	if err := pool.QueryRow(ctx, `
 		SELECT count(*) FROM user_jobs uj JOIN jobs j ON j.id = uj.job_id
-		WHERE uj.user_id = $1 AND uj.stage = 'pending_score' AND j.closed_at IS NULL`,
+		WHERE uj.user_id = $1 AND uj.stage = 'pending_score' AND j.closed_at IS NULL AND `+notHidden,
 		userID).Scan(&pending); err != nil {
 		return nil, 0, err
 	}

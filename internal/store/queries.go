@@ -197,7 +197,11 @@ const jobViewSelect = `
 	LEFT JOIN analyses a ON a.id = uj.analysis_id
 	LEFT JOIN applications ap ON ap.job_id = j.id AND ap.user_id = uj.user_id
 	WHERE uj.user_id = $1
-	  AND NOT EXISTS (SELECT 1 FROM user_hidden_companies h
+	  AND (ap.status IS NOT NULL OR ` + notHidden + `)`
+
+// notHidden leaves out the companies user uj hid. A job they track stays
+// theirs (jobViewSelect, #434); lists of matches add this for it too.
+const notHidden = `NOT EXISTS (SELECT 1 FROM user_hidden_companies h
 	                  WHERE h.user_id = uj.user_id AND h.company_id = j.company_id)`
 
 // jobViewScan lists the scan targets shared by every JobView query.
@@ -336,7 +340,7 @@ func ListJobs(ctx context.Context, pool *pgxpool.Pool, userID int64, q JobQuery)
 	if q.Status == "" && !q.Archived {
 		where = append(where, "j.closed_at IS NULL")
 		where = append(where, "uj.stage IN ('scored','pending_score')")
-		where = append(where, oneSibling)
+		where = append(where, oneSibling, notHidden)
 	}
 	if q.Industry != "" {
 		args = append(args, q.Industry)
