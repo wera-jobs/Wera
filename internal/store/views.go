@@ -128,11 +128,61 @@ var ValidApplicationStatuses = map[string]bool{
 
 // ClearApplication takes a job off the user's tracker: no status and no
 // notes, as before they first set one. It is how an accidental status is
-// undone.
+// undone. RestoreApplication puts it back for a day.
 func ClearApplication(ctx context.Context, pool *pgxpool.Pool, userID, jobID int64) error {
-	_, err := pool.Exec(ctx, `DELETE FROM applications WHERE user_id = $1 AND job_id = $2`, userID, jobID)
+	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO removed_applications (user_id, job_id, application, events, changes)
+			SELECT ap.user_id, ap.job_id, to_jsonb(ap),
+			       (SELECT coalesce(jsonb_agg(to_jsonb(e)), '[]') FROM application_events e WHERE e.user_id = ap.user_id AND e.job_id = ap.job_id),
+			       (SELECT coalesce(jsonb_agg(to_jsonb(ch)), '[]') FROM application_changes ch WHERE ch.user_id = ap.user_id AND ch.job_id = ap.job_id)
+			FROM applications ap WHERE ap.user_id = $1 AND ap.job_id = $2
+			ON CONFLICT (user_id, job_id) DO UPDATE
+			SET application = EXCLUDED.application, events = EXCLUDED.events, changes = EXCLUDED.changes, removed_at = now()`, userID, jobID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `DELETE FROM applications WHERE user_id = $1 AND job_id = $2`, userID, jobID)
+		return err
+	})
 	if err != nil {
 		return fmt.Errorf("clear application for job %d: %w", jobID, err)
+	}
+	return nil
+}
+
+// RestoreApplication undoes ClearApplication: the application comes back
+// with its notes, dates, next step, contact, events and history.
+// pgx.ErrNoRows when there is nothing to put back, or the user has set a
+// new status since.
+func RestoreApplication(ctx context.Context, pool *pgxpool.Pool, userID, jobID int64) error {
+	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		var application, events, changes []byte
+		if err := tx.QueryRow(ctx, `
+			DELETE FROM removed_applications WHERE user_id = $1 AND job_id = $2
+			RETURNING application, events, changes`, userID, jobID).Scan(&application, &events, &changes); err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `
+			INSERT INTO applications SELECT * FROM jsonb_populate_record(NULL::applications, $1)
+			ON CONFLICT DO NOTHING`, application)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return pgx.ErrNoRows
+		}
+		// The history as it was, not the change the insert just recorded.
+		if _, err := tx.Exec(ctx, `DELETE FROM application_changes WHERE user_id = $1 AND job_id = $2`, userID, jobID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO application_changes SELECT * FROM jsonb_populate_recordset(NULL::application_changes, $1)`, changes); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO application_events SELECT * FROM jsonb_populate_recordset(NULL::application_events, $1)`, events)
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("restore application for job %d: %w", jobID, err)
 	}
 	return nil
 }

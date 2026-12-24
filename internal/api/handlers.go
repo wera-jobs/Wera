@@ -62,13 +62,20 @@ func (s *Server) putApplication(w http.ResponseWriter, r *http.Request) {
 }
 
 // clearApplication is DELETE /api/jobs/{id}/application: the job leaves the
-// tracker (undoing a status set by mistake). It returns the job as it is now.
+// tracker (undoing a status set by mistake). It returns the job as it is
+// now, or only {"status": "removed"} when the user no longer sees it (its
+// company is hidden).
 func (s *Server) clearApplication(w http.ResponseWriter, r *http.Request) {
 	id, ok := s.pathID(w, r, "id", "job")
 	if !ok {
 		return
 	}
 	user := currentUser(r)
+	// Whether it is theirs at all, before it leaves.
+	if _, err := store.GetJob(r.Context(), s.Pool, user.ID, id); errors.Is(err, pgx.ErrNoRows) {
+		s.writeError(w, http.StatusNotFound, "job not found")
+		return
+	}
 	if err := store.ClearApplication(r.Context(), s.Pool, user.ID, id); err != nil {
 		s.Log.Error("clear application failed", "err", err)
 		s.writeError(w, http.StatusInternalServerError, "update failed")
@@ -76,9 +83,36 @@ func (s *Server) clearApplication(w http.ResponseWriter, r *http.Request) {
 	}
 	job, err := store.GetJob(r.Context(), s.Pool, user.ID, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		s.writeError(w, http.StatusNotFound, "job not found")
+		s.writeJSON(w, http.StatusOK, map[string]string{"status": "removed"})
 		return
 	} else if err != nil {
+		s.writeError(w, http.StatusInternalServerError, "query failed")
+		return
+	}
+	s.writeJSON(w, http.StatusOK, job)
+}
+
+// restoreApplication is POST /api/jobs/{id}/application/restore: Undo after
+// clearApplication. The application comes back whole; 404 when there is
+// none to put back (a day has passed, or a new status was set).
+func (s *Server) restoreApplication(w http.ResponseWriter, r *http.Request) {
+	id, ok := s.pathID(w, r, "id", "job")
+	if !ok {
+		return
+	}
+	user := currentUser(r)
+	err := store.RestoreApplication(r.Context(), s.Pool, user.ID, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		s.writeError(w, http.StatusNotFound, "nothing to put back")
+		return
+	}
+	if err != nil {
+		s.Log.Error("restore application failed", "err", err)
+		s.writeError(w, http.StatusInternalServerError, "update failed")
+		return
+	}
+	job, err := store.GetJob(r.Context(), s.Pool, user.ID, id)
+	if err != nil {
 		s.writeError(w, http.StatusInternalServerError, "query failed")
 		return
 	}

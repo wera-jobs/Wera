@@ -219,6 +219,7 @@ func (s *Server) Handler() http.Handler {
 			r.Get("/jobs/{id}", s.getJob)
 			r.Put("/jobs/{id}/application", s.putApplication)
 			r.Delete("/jobs/{id}/application", s.clearApplication)
+			r.Post("/jobs/{id}/application/restore", s.restoreApplication)
 			r.Patch("/jobs/{id}/application", s.patchApplication)
 			r.Get("/jobs/{id}/events", s.listJobEvents)
 			r.Post("/jobs/{id}/events", s.addEvent)
