@@ -61,7 +61,7 @@ func TestResumeUsed(t *testing.T) {
 			}
 		}
 	}
-	a, err := store.ApplicationAnalytics(ctx, pool, me.ID, 12)
+	a, err := store.ApplicationAnalytics(ctx, pool, me.ID, 12, "UTC")
 	if err != nil {
 		t.Fatal(err)
 	}

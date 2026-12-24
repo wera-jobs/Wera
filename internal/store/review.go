@@ -11,7 +11,7 @@ import (
 // WeeklyReview is one week of the user's search, from their own tracker
 // and matches.
 type WeeklyReview struct {
-	Week        time.Time    `json:"week"` // Monday, UTC
+	Week        time.Time    `json:"week"` // the Monday, as midnight UTC of that date
 	Applied     []ReviewItem `json:"applied"`
 	AppliedPrev int          `json:"applied_prev"` // the week before
 	Replies     []ReviewItem `json:"replies"`      // moved to interviewing, offer or rejected this week
@@ -45,10 +45,11 @@ type ReviewGap struct {
 	Count int    `json:"count"`
 }
 
-// GetWeeklyReview builds the review of the week starting on monday (UTC).
+// GetWeeklyReview builds the review of the week starting on monday, a
+// midnight in the user's time zone.
 func GetWeeklyReview(ctx context.Context, pool *pgxpool.Pool, userID int64, monday time.Time) (*WeeklyReview, error) {
 	end := monday.AddDate(0, 0, 7)
-	r := &WeeklyReview{Week: monday, Applied: []ReviewItem{}, Replies: []ReviewItem{}, Gaps: []ReviewGap{}}
+	r := &WeeklyReview{Week: dateOf(monday), Applied: []ReviewItem{}, Replies: []ReviewItem{}, Gaps: []ReviewGap{}}
 	items := func(sql string, args ...any) ([]ReviewItem, error) {
 		rows, err := pool.Query(ctx, sql, args...)
 		if err != nil {
@@ -106,7 +107,9 @@ func GetWeeklyReview(ctx context.Context, pool *pgxpool.Pool, userID int64, mond
 		SELECT count(*), count(*) FILTER (WHERE ap.status IS NOT NULL)
 		FROM user_jobs uj JOIN analyses a ON a.id = uj.analysis_id
 		LEFT JOIN applications ap ON ap.user_id = uj.user_id AND ap.job_id = uj.job_id
-		WHERE uj.user_id = $1 AND a.fit_score >= $4 AND a.created_at >= $2 AND a.created_at < $3`,
+		WHERE uj.user_id = $1 AND a.fit_score >= $4 AND a.created_at >= $2 AND a.created_at < $3
+		  AND NOT EXISTS (SELECT 1 FROM analyses old
+		                  WHERE old.user_id = uj.user_id AND old.job_id = uj.job_id AND old.kind = 'score' AND old.created_at < $2)`,
 		userID, monday, end, r.MinScore).Scan(&r.StrongNew, &r.StrongActed); err != nil {
 		return nil, fmt.Errorf("review strong: %w", err)
 	}
@@ -116,6 +119,8 @@ func GetWeeklyReview(ctx context.Context, pool *pgxpool.Pool, userID int64, mond
 		JOIN companies c ON c.id = j.company_id
 		LEFT JOIN applications ap ON ap.user_id = uj.user_id AND ap.job_id = uj.job_id
 		WHERE uj.user_id = $1 AND uj.stage = 'scored' AND a.fit_score >= $4 AND a.created_at >= $2 AND a.created_at < $3 AND ap.status IS NULL
+		  AND NOT EXISTS (SELECT 1 FROM analyses old
+		                  WHERE old.user_id = uj.user_id AND old.job_id = uj.job_id AND old.kind = 'score' AND old.created_at < $2)
 		ORDER BY a.fit_score DESC LIMIT 1`, userID, monday, end, r.MinScore)
 	if err != nil {
 		return nil, fmt.Errorf("review best: %w", err)
@@ -169,8 +174,19 @@ func GetWeeklyReview(ctx context.Context, pool *pgxpool.Pool, userID int64, mond
 // maxStreakWeeks bounds how far back a goal streak is counted.
 const maxStreakWeeks = 104
 
+// MondayOf is the midnight, in loc, that starts the week t falls in.
+func MondayOf(t time.Time, loc *time.Location) time.Time {
+	t = t.In(loc)
+	return time.Date(t.Year(), t.Month(), t.Day()-(int(t.Weekday())+6)%7, 0, 0, 0, 0, loc)
+}
+
+// dateOf is t's calendar date as midnight UTC, how weeks are labelled.
+func dateOf(t time.Time) time.Time {
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+}
+
 // GoalStreak counts the weeks in a row, ending with the week that starts
-// on monday (UTC), in which the user sent at least goal applications. When
+// on monday (midnight in the user's zone), in which the user sent at least goal applications. When
 // that week hasn't reached the goal yet, the streak is the run of weeks
 // before it, so it isn't shown as broken until the week is over. A goal of
 // 0 has no streak.
@@ -180,11 +196,11 @@ func GoalStreak(ctx context.Context, pool *pgxpool.Pool, userID int64, monday ti
 	}
 	end := monday.AddDate(0, 0, 7)
 	rows, err := pool.Query(ctx, `
-		SELECT date_trunc('week', s.at AT TIME ZONE 'UTC'), count(*)
+		SELECT date_trunc('week', s.at AT TIME ZONE $4), count(*)
 		FROM (SELECT job_id, min(at) AS at FROM application_changes
 		      WHERE user_id = $1 AND status IN ('applied', 'interviewing', 'offer', 'rejected') GROUP BY job_id) s
 		WHERE s.at >= $2 AND s.at < $3
-		GROUP BY 1`, userID, monday.AddDate(0, 0, -7*maxStreakWeeks), end)
+		GROUP BY 1`, userID, monday.AddDate(0, 0, -7*maxStreakWeeks), end, monday.Location().String())
 	if err != nil {
 		return 0, fmt.Errorf("goal streak: %w", err)
 	}
@@ -202,7 +218,7 @@ func GoalStreak(ctx context.Context, pool *pgxpool.Pool, userID int64, monday ti
 		return 0, err
 	}
 	streak := 0
-	week := monday
+	week := dateOf(monday)
 	if sent[week] < goal {
 		week = week.AddDate(0, 0, -7)
 	}

@@ -188,20 +188,18 @@ func RestoreApplication(ctx context.Context, pool *pgxpool.Pool, userID, jobID i
 }
 
 // PutApplication upserts the user's application row; applied_at is set
-// the first time the status becomes 'applied' and never overwritten. A
-// job the user has no match row for is pgx.ErrNoRows.
+// the first time the status says the user applied (applied, interviewing
+// or offer) and never overwritten here. A job the user has no match row for is pgx.ErrNoRows.
 func PutApplication(ctx context.Context, pool *pgxpool.Pool, userID, jobID int64, in ApplicationInput) error {
 	tag, err := pool.Exec(ctx, `
 		INSERT INTO applications (user_id, job_id, status, notes, applied_at, updated_at, dismiss_reason)
-		SELECT $4, $1, $2, coalesce($3, ''), CASE WHEN $2 = 'applied' THEN now() END, now(),
+		SELECT $4, $1, $2, coalesce($3, ''), CASE WHEN $2 IN ('applied', 'interviewing', 'offer') THEN now() END, now(),
 		       CASE WHEN $2 = 'not_interested' THEN $5::text END
 		WHERE EXISTS (SELECT 1 FROM user_jobs WHERE user_id = $4 AND job_id = $1)
 		ON CONFLICT (user_id, job_id) DO UPDATE
 		SET status     = EXCLUDED.status,
 		    notes      = coalesce($3, applications.notes),
-		    applied_at = CASE WHEN applications.status <> 'applied'
-		                       AND EXCLUDED.status = 'applied'
-		                      THEN now() ELSE applications.applied_at END,
+		    applied_at = coalesce(applications.applied_at, EXCLUDED.applied_at),
 		    updated_at = now(),
 		    dismiss_reason = EXCLUDED.dismiss_reason`,
 		jobID, in.Status, in.Notes, userID, in.Reason)

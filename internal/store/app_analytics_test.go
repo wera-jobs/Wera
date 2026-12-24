@@ -12,7 +12,7 @@ func TestApplicationAnalytics(t *testing.T) {
 	ctx := context.Background()
 	pool := testutil.Pool(t)
 	empty := testutil.User(t, pool, false)
-	a, err := store.ApplicationAnalytics(ctx, pool, empty.ID, 12)
+	a, err := store.ApplicationAnalytics(ctx, pool, empty.ID, 12, "UTC")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestApplicationAnalytics(t *testing.T) {
 	put(ids[3], "saved")
 	put(ids[3], "saved") // not a change
 
-	a, err = store.ApplicationAnalytics(ctx, pool, me.ID, 12)
+	a, err = store.ApplicationAnalytics(ctx, pool, me.ID, 12, "UTC")
 	if err != nil {
 		t.Fatal(err)
 	}

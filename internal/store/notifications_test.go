@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -112,5 +113,27 @@ func TestMakeNotifications(t *testing.T) {
 	}
 	if _, unread, _ = store.ListNotifications(ctx, pool, me.ID, 0); unread != 0 {
 		t.Errorf("unread: %d", unread)
+	}
+
+	// Dismissing one updates the read notice quietly (#438).
+	put(more[0], "not_interested")
+	if n, err := store.MakeNotifications(ctx, pool, now.Add(2*time.Second)); err != nil || n != 0 {
+		t.Errorf("after a dismissal: %d (%v)", n, err)
+	}
+	list, unread, _ = store.ListNotifications(ctx, pool, me.ID, 0)
+	if unread != 0 || !slices.ContainsFunc(list, func(n store.Notification) bool { return n.Title == "2 new strong matches" }) {
+		t.Errorf("after a dismissal: %d unread, %+v", unread, list)
+	}
+	// An old match scored again is not new.
+	if _, err := pool.Exec(ctx, `INSERT INTO analyses (job_id, kind, model, profile_hash, fit_score, raw, user_id, created_at)
+		VALUES ($1, 'score', 'test', 'old', 90, '{}', $2, $3)`, ids[1], me.ID, now.Add(-72*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := store.MakeNotifications(ctx, pool, now.Add(3*time.Second)); err != nil || n != 0 {
+		t.Errorf("a rescored job alerted: %d (%v)", n, err)
+	}
+	list, _, _ = store.ListNotifications(ctx, pool, me.ID, 0)
+	if !slices.ContainsFunc(list, func(n store.Notification) bool { return n.Title == "1 new strong match" }) {
+		t.Errorf("a rescored job still counts: %+v", list)
 	}
 }

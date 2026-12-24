@@ -50,22 +50,21 @@ func weeklySuggestions(r *store.WeeklyReview) []reviewSuggestion {
 	return out
 }
 
-// weeklyReview is GET /api/review/weekly?week=YYYY-MM-DD (any day of the
-// week; this week when left out): the user's week, from their tracker
+// weeklyReview is GET /api/review/weekly?week=YYYY-MM-DD&tz= (any day of
+// the week; this week when left out): the user's week, from their tracker
 // and matches, with suggestions grounded in it.
 func (s *Server) weeklyReview(w http.ResponseWriter, r *http.Request) {
-	day := time.Now().UTC()
+	loc := zone(r)
+	day := time.Now()
 	if v := r.URL.Query().Get("week"); v != "" {
-		t, err := time.Parse("2006-01-02", v)
+		t, err := time.ParseInLocation("2006-01-02", v, loc)
 		if err != nil {
 			s.writeError(w, http.StatusBadRequest, "week must be a date like 2026-11-16")
 			return
 		}
 		day = t
 	}
-	day = time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)
-	monday := day.AddDate(0, 0, -((int(day.Weekday()) + 6) % 7))
-	rev, err := store.GetWeeklyReview(r.Context(), s.Pool, currentUser(r).ID, monday)
+	rev, err := store.GetWeeklyReview(r.Context(), s.Pool, currentUser(r).ID, store.MondayOf(day, loc))
 	if err != nil {
 		s.Log.Error("weekly review failed", "err", err)
 		s.writeError(w, http.StatusInternalServerError, "query failed")
