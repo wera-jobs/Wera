@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.48.2](https://github.com/wera-jobs/Wera/compare/wera-v0.48.1...wera-v0.48.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* December 27 review ([59bad0b](https://github.com/wera-jobs/Wera/commit/59bad0b75aba797e41fc6fb9c8287af9727e2bff))
+* **deploy:** keep database backups private to the account ([#471](https://github.com/wera-jobs/Wera/issues/471)) ([8d67d52](https://github.com/wera-jobs/Wera/commit/8d67d52631fc12257978a44fc9d9b8cc8674a8ed))
+* **fetch:** keep visible posting text that was read as hidden or as a tag ([#468](https://github.com/wera-jobs/Wera/issues/468)) ([3916308](https://github.com/wera-jobs/Wera/commit/39163088f1954456b0fe32d3a57dd31b90eb4044))
+* **filter:** catch refusals with curly apostrophes and cities with accents ([#467](https://github.com/wera-jobs/Wera/issues/467)) ([4035b08](https://github.com/wera-jobs/Wera/commit/4035b08a3b0a7f17d162d7fd1f67ff6c097188f2))
+* **interview:** stop the best reply from always being the longest ([#473](https://github.com/wera-jobs/Wera/issues/473)) ([c0f250b](https://github.com/wera-jobs/Wera/commit/c0f250b0130865c9d1a81f716aeb8f8daa36e825))
+* **notify:** leave out an unknown work mode and keep U.S. whole ([#472](https://github.com/wera-jobs/Wera/issues/472)) ([89d34f6](https://github.com/wera-jobs/Wera/commit/89d34f6cf2a8bd83654aca6cb81420295605f1fc))
+* **pay:** read pay that names a bonus on top ([#472](https://github.com/wera-jobs/Wera/issues/472)) ([eacef81](https://github.com/wera-jobs/Wera/commit/eacef81b25dd831696070019b4ce9827642a5c62))
+* **pipeline:** give a new user the whole day's scores in the first run ([#469](https://github.com/wera-jobs/Wera/issues/469)) ([671d630](https://github.com/wera-jobs/Wera/commit/671d630b83058a7502c8089d389c0943ea2e0c30))
+* **profile:** end a long draft at a sentence ([#472](https://github.com/wera-jobs/Wera/issues/472)) ([23ebf36](https://github.com/wera-jobs/Wera/commit/23ebf36aed87bee2a3378895b2693cadf94e72b6))
+* **scoring:** hold a sponsorship refusal to the posting's own words ([#466](https://github.com/wera-jobs/Wera/issues/466)) ([106366e](https://github.com/wera-jobs/Wera/commit/106366ecdbb0f79daa8f4d408bba3692b2488d4d))
+* **scoring:** keep requirements the trap rules mistook for orders ([#465](https://github.com/wera-jobs/Wera/issues/465)) ([f9b8e86](https://github.com/wera-jobs/Wera/commit/f9b8e86f79c6e4a1a6944e7f295fea5eecc4c567))
+* **scoring:** report a streamed reply that was cut short ([#470](https://github.com/wera-jobs/Wera/issues/470)) ([a76e534](https://github.com/wera-jobs/Wera/commit/a76e534aafe667c86087e3a631ef48ab8dfaabaa))
+
 ## [0.48.1](https://github.com/wera-jobs/Wera/compare/wera-v0.48.0...wera-v0.48.1) (2026-12-24)
 
 
