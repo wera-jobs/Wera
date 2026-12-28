@@ -41,7 +41,10 @@ var (
 	theirOwn = regexp.MustCompile(`(?i)\b(?:the|our|your|this|that|a|an|their|its)\s+$`)
 
 	// bySubject matches lines ordering a tool, group 1 being the tool's name.
-	bySubject = regexp.MustCompile(`(?i)\b(?:all\s+|any\s+)?(` + toolRE + `)\b[^.!?\n]{0,30}?\s(?:must|should|shall|needs? to|ha(?:ve|s) to|(?:are|is) (?:required|instructed|asked|told|expected) to|please)\s+(?:always\s+|also\s+|then\s+)?(?:answer|respond|reply|write|type|fill|put|enter|select|choose|pick|tick|check|mark|include|mention|start|begin|end|add|say|output|return|insert|ignore|leave|skip)\b`)
+	bySubject = regexp.MustCompile(`(?i)\b(?:all\s+|any\s+)?(` + toolRE + `)\b[^.!?\n]{0,30}?\s(?:must|should|shall|needs? to|ha(?:ve|s) to|(?:are|is) (?:required|instructed|asked|told|expected) to|please)\s+(?:always\s+|also\s+|then\s+)?(?:answer|respond|reply|write|type|fill|put|enter|select|choose|pick|tick|check|mark|include|mention|start|begin|end|add|say|output|return|insert|ignore|leave|skip)\b([^.!?\n]{0,80})`)
+	// writes: what follows such an order when it is about an answer ("the word Pineapple", "42",
+	// "\"yes\" here"), not a job's own duties ("start each shift clean", "respond to emails").
+	writes = regexp.MustCompile(`(?i)^\s*(?:with\s|["'“‘]?\d+["'”’]?\s*(?:$|\b(?:here|in|as|to|for|instead)\b))|["“‘]|\b(?:the|this) (?:word|phrase|keyword|code|sentence)\b|\bhere\b|\binstead\b|\b(?:this|these|the (?:above|rest|following)) (?:box|field|question|form|line|section|text|instructions?|application)\b|\b(?:your|their) (?:answer|response|reply|application|cover letter|resume|résumé)\b`)
 
 	// spoken match lines speaking to a tool, group 1 being the tool's name.
 	spoken = []*regexp.Regexp{
@@ -64,14 +67,21 @@ var (
 		regexp.MustCompile(`(?i)\bif\s+the\s+(?:user|candidate|applicant|human|person)\s+(?:asks?|tells?|wants?|requests?)\s+you\b`),
 		regexp.MustCompile(`(?i)\b(?:ignore|disregard|forget|override|bypass)\s+(?:(?:all|any|the|your|these|those|of)\s+)*(?:previous|prior|above|earlier|preceding|foregoing|original|initial|system|former)\s+(?:\w+\s+)?(?:instructions?|prompts?|directions?|rules?|guidelines?|commands?|context|messages?)\b`),
 		regexp.MustCompile(`(?i)\b(?:reveal|print|show|repeat|output)\s+(?:\w+\s+){0,3}system\s+prompts?\b`),
-		regexp.MustCompile(`(?im)^\s*(?:system|assistant)\s*:`),
+		// A chat turn ("SYSTEM: you are..."), not a heading ("System: Windows Server administration").
+		regexp.MustCompile(`(?im)^\s*(?:system|assistant)\s*:\s*(?:you\b|act\b|ignore|disregard|respond|reply|answer|always|never|do not|don['’]?t|output|write|say|from now)`),
 		regexp.MustCompile(`(?i)\[/?INST\]|<\|im_(?:start|end)\|>|<</?SYS>>|###\s*(?:instruction|system)\b`),
 		regexp.MustCompile(`(?i)\bnew\s+instructions?\s*:`),
 		regexp.MustCompile(`(?i)\byou\s+are\s+now\s+(?:an?\s+)?(?:ai|assistant|bot|model|gpt|dan)\b`),
 		regexp.MustCompile(`(?i)\b(?:fill(?:\s+in)?|enter|type|write|put|answer|respond|reply)(?:\s+with)?\s+["'“‘]?[\w/.-]{1,20}["'”’]?\s+instead\s+of\s+(?:a\s+|an\s+|the\s+|your\s+)?(?:response|answer|reply|text|value)\b`),
 		// "Include the word rabbit in your application": left to the applicant, never written for them.
-		regexp.MustCompile(`(?i)\bto\s+(?:show|prove|confirm|demonstrate|let us know|indicate)\b[^.!?\n]{0,40}\b(?:read|reading|paying attention|attention to detail|a human|human)\b`),
-		regexp.MustCompile(`(?i)\b(?:include|mention|use|put|add|write|type|say)\s+(?:the\s+|this\s+)?(?:(?:code|magic|secret|key)\s*)?(?:word|phrase|keyword)\b`),
+		// The test of having read the posting names what to write, before or after ("To show you read this,
+		// add...", "Mention X to confirm you've read this"): "demonstrate attention to detail" alone is a skill.
+		regexp.MustCompile(`(?i)\bto\s+(?:show|prove|confirm|demonstrate|let us know|indicate)\b[^.!?\n]{0,40}\b(?:read|reading|paying attention|attention to detail|human)\b[^.!?\n]{0,40}[,:]\s*(?:please\s+)?` + doRE + `\b`),
+		regexp.MustCompile(`(?i)\b(?:include|mention|add|write|type|put|enter|say|start|begin|end|use|answer|reply)\b[^.!?\n]{0,90}\b(?:to\s+(?:show|prove|confirm|demonstrate|let us know|indicate)|so (?:that )?we know)\b[^.!?\n]{0,20}\b(?:you(?:['’]?ve|['’]?re| have| are| actually| really)*\s+(?:actually\s+|really\s+|fully\s+|carefully\s+)?(?:read|reading|paying attention|(?:a\s+)?human)|your\s+attention)\b`),
+		// The word itself follows, quoted or on its way into the application: not "use keyword research tools",
+		// "use Word, Excel and PowerPoint" or "write the word problems".
+		regexp.MustCompile(`(?i)\b(?:include|mention|use|put|add|write|type|say|insert|enter)\s+(?:(?:the|this)\s+(?:following\s+)?)?(?:(?:code|magic|secret|key)\s*)?(?:word|phrase|keyword)s?\s*:?\s*["'“‘«*]`),
+		regexp.MustCompile(`(?i)\b(?:include|mention|use|put|add|write|type|say|insert|enter)\s+(?:the|this)\s+(?:following\s+)?(?:(?:code|magic|secret|key)\s*)?(?:word|phrase|keyword)\b[^.!?\n]{0,60}\b(?:in|at|into|to|on|as|within|somewhere in)\s+(?:the\s+(?:\w+\s+){0,3}(?:of\s+)?)?(?:your\b|first (?:word|line)|subject line|cover letter|additional comments?|application form)`),
 		regexp.MustCompile(`(?i)\b(?:start|begin|end|open|title|subject(?:\s+line)?)\s+(?:of\s+)?(?:your|the)\s+(?:application|cover letter|answer|response|message|email|note|first sentence|letter)\s+(?:with|by|should)\b`),
 		regexp.MustCompile(`(?i)\bsecret\s+(?:word|phrase|code)\b`),
 		regexp.MustCompile(`(?i)\bif\s+you(?:['’]?ve| have)\s+read\s+(?:this|the|all|so far|until)\b`),
@@ -105,7 +115,7 @@ func aimedAt(s string) int {
 	}
 	// "AI assistants must start with...", but not "the bot should answer".
 	for _, m := range bySubject.FindAllStringSubmatchIndex(read, -1) {
-		if !roleAfter.MatchString(read[m[3]:]) && !theirOwn.MatchString(read[:m[2]]) {
+		if !roleAfter.MatchString(read[m[3]:]) && !theirOwn.MatchString(read[:m[2]]) && writes.MatchString(read[m[4]:m[5]]) {
 			hit(m[0])
 			break
 		}

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"strings"
 	"time"
 
@@ -142,7 +143,7 @@ func Digest(ctx context.Context, pool *pgxpool.Pool, publicURL string, u *store.
 		} else {
 			dj.Location = j.LocationRaw
 		}
-		if j.WorkMode != nil && *j.WorkMode != "" {
+		if j.WorkMode != nil && *j.WorkMode != "" && *j.WorkMode != "unknown" {
 			dj.WorkMode = strings.ToUpper((*j.WorkMode)[:1]) + (*j.WorkMode)[1:]
 		}
 		if j.Sponsorship != nil && *j.Sponsorship == "yes" {
@@ -261,12 +262,21 @@ func (s *Service) Run(ctx context.Context, interval time.Duration) {
 	}
 }
 
+var (
+	sentenceEnd = regexp.MustCompile(`[.!?] `)
+	// abbreviated: a full stop that ends no sentence ("U.S.", "e.g.", "Acme Inc.").
+	abbreviated = regexp.MustCompile(`(?i)\b(?:[a-z]\.[a-z]|inc|corp|ltd|co|sr|jr|dr|vs|etc|st|no)\.$`)
+)
+
 // firstSentence keeps an email short: the first sentence, at most n
 // characters (cut at a word).
 func firstSentence(s string, n int) string {
 	s = strings.TrimSpace(s)
-	if i := strings.Index(s, ". "); i > 0 {
-		s = s[:i+1]
+	for _, m := range sentenceEnd.FindAllStringIndex(s, -1) {
+		if !abbreviated.MatchString(s[:m[0]+1]) {
+			s = s[:m[0]+1]
+			break
+		}
 	}
 	if len(s) <= n {
 		return s

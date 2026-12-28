@@ -532,13 +532,14 @@ func TestNewUserGetsFirstScoresFirst(t *testing.T) {
 	t.Cleanup(esrv.Close)
 	env := testEnv(csrv.URL)
 	env.EmbedBaseURL, env.EmbedModel = esrv.URL, testutil.Unique("embed")
-	env.ScoresPerDay, env.ScoresPerRun, env.InactiveAfterDays = 3, 0, 7
+	env.ScoresPerDay, env.ScoresPerRun, env.InactiveAfterDays = 3, 1, 7
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 
 	companyID, _ := testutil.Company(t, pool, "ai_ml")
 	testutil.Jobs(t, pool, companyID,
 		testutil.Job{Title: "Site Reliability Engineer, Zeta Cloud", Location: "Remote, US", Description: "Keep Go services healthy."},
 		testutil.Job{Title: "Platform Engineer, Zeta Cloud", Location: "Remote, US", Description: "Build the platform."},
+		testutil.Job{Title: "DevOps Engineer, Zeta Cloud", Location: "Remote, US", Description: "Run the pipelines."},
 	)
 	u := testutil.User(t, pool, false)
 	prof := testutil.Profile(t, pool, u.ID, sreProfile+"\n"+testutil.Unique("note"), srePrefs)
@@ -562,8 +563,9 @@ func TestNewUserGetsFirstScoresFirst(t *testing.T) {
 	if first == nil || first.Scored != 1 {
 		t.Fatalf("first pass: %+v", first)
 	}
-	if st.Scored < 2 || st.Scored > env.ScoresPerDay {
-		t.Errorf("both passes scored %d, want 2 to %d (the daily limit)", st.Scored, env.ScoresPerDay)
+	// The per-run limit (1) holds from the next run on, not between a first run's two passes (#469).
+	if st.Scored != env.ScoresPerDay {
+		t.Errorf("both passes scored %d, want %d (the daily limit)", st.Scored, env.ScoresPerDay)
 	}
 
 	// Scored now: no first pass again.

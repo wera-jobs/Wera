@@ -101,6 +101,15 @@ func TestApplySponsorshipRules(t *testing.T) {
 		{"do not sponsor", "We do not sponsor visas.", true},
 		{"cannot sponsor", "The company cannot sponsor employment visas at this time.", true},
 		{"no visa sponsorship", "No visa sponsorship is available.", true},
+		// Missed until #467.
+		{"curly can't", "We can\u2019t sponsor visas.", true},
+		{"curly won't", "We won\u2019t sponsor visas for this role.", true},
+		{"not eligible", "This role is not eligible for immigration sponsorship.", true},
+		{"not considered", "Candidates requiring sponsorship will not be considered.", true},
+		{"citizens", "Applicants must be U.S. citizens and need no sponsorship.", true},
+		{"asked, not refused", "Let us know if you will require sponsorship; it does not affect our decision.", false},
+		{"no harm in asking", "Requiring sponsorship will not affect your application.", false},
+		{"considered", "Candidates requiring sponsorship will be considered.", false},
 		{"available", "Sponsorship is available for this role.", false},
 		{"may be available", "Visa sponsorship (including H-1B) may be available for this position.", false},
 		{"we offer", "We offer visa sponsorship.", false},
@@ -120,7 +129,7 @@ func TestApplySponsorshipRules(t *testing.T) {
 				if res.Reason != "sponsorship:explicit_no" {
 					t.Errorf("reason: got %q, want sponsorship:explicit_no", res.Reason)
 				}
-				if res.Evidence != tc.desc {
+				if res.Evidence != strings.ReplaceAll(tc.desc, "\u2019", "'") {
 					t.Errorf("evidence: got %q, want the matched sentence %q", res.Evidence, tc.desc)
 				}
 			}

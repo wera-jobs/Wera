@@ -87,6 +87,7 @@ func TestBlocked(t *testing.T) {
 		"US citizenship required.":             true,
 		"U.S. citizen only.":                   true,
 		"Must be clearable.":                   true,
+		"Open to U.S. citizens only.":          true,
 		"ITAR controlled work.":                true,
 		"Medical clearance on hire.":           false,
 		"Work at a clearance outlet.":          false,

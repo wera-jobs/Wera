@@ -308,7 +308,11 @@ func scoreFirstThenRest(ctx context.Context, pool *pgxpool.Pool, env *config.Env
 	st := &ScoreStats{}
 	st.Add(first)
 	if left := allowance - first.CostUSD; left > 0 && ctx.Err() == nil {
-		rest, err := ScoreUser(ctx, pool, env, log, prof, 0, nil, left, m)
+		// Still the user's first run, which gets the day's scores at once (see ScoreLimit): the few
+		// just scored must not bring in the per-run limit (#469).
+		day := *env
+		day.ScoresPerRun = 0
+		rest, err := ScoreUser(ctx, pool, &day, log, prof, 0, nil, left, m)
 		st.Add(rest)
 		return st, err
 	}

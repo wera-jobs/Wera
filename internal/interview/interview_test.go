@@ -104,3 +104,25 @@ func TestPoints(t *testing.T) {
 		t.Error("points")
 	}
 }
+
+// Nor may the longest reply be the best one: a player would pick it without reading (#473).
+func TestBestReplyIsNotTheLongest(t *testing.T) {
+	longest, total := 0, 0
+	for _, s := range Scenarios {
+		for _, st := range s.Steps {
+			top := st.Choices[0]
+			for _, c := range st.Choices {
+				if len(c.Text) > len(top.Text) {
+					top = c
+				}
+			}
+			if top.Rating == Best {
+				longest++
+			}
+			total++
+		}
+	}
+	if longest > total/3 {
+		t.Errorf("the best reply is the longest in %d of %d steps", longest, total)
+	}
+}

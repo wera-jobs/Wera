@@ -20,11 +20,12 @@ var (
 	paraEndRE = regexp.MustCompile(`(?i)</\s*(p|div|h[1-6]|pre|blockquote|section|article|table|tr|ul|ol)\s*>`)
 	// List-item closers become single newlines, keeping items tight.
 	itemEndRE = regexp.MustCompile(`(?i)</\s*(li|dt|dd)\s*>`)
-	tagRE     = regexp.MustCompile(`(?s)<[^>]*>`)
-	spaceRE   = regexp.MustCompile(`[ \t\r\f\v\x{00A0}]+`)
-	// hiddenRE matches an element styled out of sight: how a posting hides
-	// lines meant only for AI tools.
-	hiddenRE = regexp.MustCompile(`(?is)<(?:span|div|p|font|small|li|td|section|b|i|em|strong)\b[^>]*\bstyle\s*=\s*["'][^"']*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*[0-2](?:\.\d+)?(?:px|pt|em|rem|%)?\s*(?:;|["'])|opacity\s*:\s*0(?:\.0\d*)?\s*(?:;|["'])|color\s*:\s*(?:transparent|#fff(?:fff)?\b|white\b|rgb\(\s*255\s*,\s*255\s*,\s*255\s*\))|(?:left|top|text-indent)\s*:\s*-\d{3,}(?:\.\d+)?px)[^>]*>.*?</(?:span|div|p|font|small|li|td|section|b|i|em|strong)\s*>`)
+	// A tag's name follows its "<" at once: "<300 employees" is text.
+	tagRE   = regexp.MustCompile(`(?s)</?[a-zA-Z][^>]*>|<![^>]*>|<\?[^>]*>`)
+	spaceRE = regexp.MustCompile(`[ \t\r\f\v\x{00A0}]+`)
+	// A cell ends with a space, and an item the last one's tag never closed starts a line.
+	cellEndRE  = regexp.MustCompile(`(?i)</\s*(td|th)\s*>`)
+	openItemRE = regexp.MustCompile(`(?i)([^\s>])[ \t]*<li\b[^>]*>`)
 )
 
 // HTMLToText converts HTML to plain text: entities are unescaped, tags are
@@ -41,10 +42,12 @@ func HTMLToText(s string) string {
 	s = html.UnescapeString(s) // reveal the real markup
 	s = scriptRE.ReplaceAllString(s, " ")
 	s = styleRE.ReplaceAllString(s, " ")
-	s = hiddenRE.ReplaceAllString(s, " ") // what a person cannot see on the page is no part of the job
+	s = dropHidden(s) // what a person cannot see on the page is no part of the job
 	s = brRE.ReplaceAllString(s, "\n")
 	s = paraEndRE.ReplaceAllString(s, "\n\n")
+	s = openItemRE.ReplaceAllString(s, "$1\n") // before the closed ones end their lines: it must not touch those
 	s = itemEndRE.ReplaceAllString(s, "\n")
+	s = cellEndRE.ReplaceAllString(s, " ")
 	s = tagRE.ReplaceAllString(s, "") // inline tags: no added whitespace
 	s = html.UnescapeString(s)        // entities that were visible text
 
