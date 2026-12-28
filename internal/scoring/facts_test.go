@@ -68,3 +68,26 @@ func TestPromptsFencePostings(t *testing.T) {
 		t.Errorf("profile could close its wrapper: %q", fit[1].Content)
 	}
 }
+
+// A refusal is the posting's own whichever way its quote marks were typed (#466).
+func TestSponsorshipQuoteAsTheModelSawIt(t *testing.T) {
+	for _, c := range []struct{ posting, quote, want string }{
+		{"Great team. We can\u2019t sponsor visas.", "We can't sponsor visas.", "no"},
+		{"Great team. We can't sponsor visas.", "We can\u2019t sponsor visas", "no"},
+		{"We do not spon\u200bsor visas for this role.", "We do not sponsor visas for this role.", "no"},
+		{"We do not sponsor visas\u2026 ever.", "We do not sponsor visas... ever", "no"},
+		{"Great team.", "We do not sponsor visas.", "unknown"},
+		{"Great team.", "...", "unknown"},
+	} {
+		got, q := quotedSponsorship("no", &c.quote, c.posting)
+		if got != c.want || (q != nil) != (c.want == "no") {
+			t.Errorf("%q in %q: %s, quote kept %v", c.quote, c.posting, got, q != nil)
+		}
+	}
+	if got, _ := quotedSponsorship("no", nil, "We do not sponsor visas."); got != "unknown" {
+		t.Errorf("a refusal without a quote: %s", got)
+	}
+	if got, _ := quotedSponsorship("yes", nil, "x"); got != "yes" {
+		t.Errorf("yes without a quote: %s", got)
+	}
+}
