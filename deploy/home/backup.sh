@@ -17,6 +17,8 @@
 # AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY). These settings can live in
 # BACKUP_ENV (default ~/.config/wera/backup.env).
 set -euo pipefail
+# The dumps hold every user's details: only this account reads them.
+umask 077
 
 env_file=${BACKUP_ENV:-$HOME/.config/wera/backup.env}
 if [[ -f $env_file ]]; then
@@ -42,6 +44,8 @@ newest() {
 dump() {
 	local label=$1 file
 	mkdir -p "$dir"
+	chmod 700 "$dir"
+	find "$dir" -maxdepth 1 -name 'wera-*.sql.gz' -perm /077 -exec chmod 600 {} +
 	file="$dir/wera-$label-$(date +%Y%m%d-%H%M).sql.gz"
 	docker exec wera-postgres pg_dump -U wera -d wera | gzip >"$file.part"
 	gzip -t "$file.part"
