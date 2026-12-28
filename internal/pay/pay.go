@@ -32,7 +32,9 @@ var (
 	// Words that make a dollar figure a salary, near it.
 	payWords = regexp.MustCompile(`(?i)\b(salary|salaries|pay|compensation|base|wage|wages|hourly|annual(?:ly)?|per (?:hour|year|annum)|ote|earn|range|salaire|rémunération|salario|gehalt)\b`)
 	// Words that make it something else: funding, revenue, a benefit, a bonus.
-	notPay   = regexp.MustCompile(`(?i)\b(raised|funding|funded|series [a-e]|revenue|valuation|billion|million|budget|stipend|reimburse\w*|allowance|bonus|401\s?\(?k|match|per (?:employee|month for)|grant|credit|deductible|donat\w*|market cap|assets)\b`)
+	notPay = regexp.MustCompile(`(?i)\b(raised|funding|funded|series [a-e]|revenue|valuation|billion|million|budget|stipend|reimburse\w*|allowance|bonus|401\s?\(?k|match|per (?:employee|month for)|grant|credit|deductible|donat\w*|market cap|assets)\b`)
+	// What comes on top of a figure just read ("$85K to $95K plus bonus") says nothing against it.
+	onTop    = regexp.MustCompile(`(?i)(?:\bplus|\+|\band|&|,|\bwith)\s*(?:an?\s+)?(?:[a-z-]+\s+){0,4}(?:bonus(?:es)?|401\s?\(?k\)?(?:\s+match\w*)?|stipend|grants?)\b`)
 	stopRe   = regexp.MustCompile(`[.!?]\s`)
 	stopEnd  = regexp.MustCompile(`[.!?](\s|$)`)
 	stopChar = regexp.MustCompile(`[.!?]`)
@@ -54,6 +56,7 @@ func sentence(text string, from, to int) string {
 	if loc := stopEnd.FindStringIndex(after); loc != nil {
 		after = after[:loc[0]]
 	}
+	after = onTop.ReplaceAllString(after, " ")
 	return before[cut:] + text[from:to] + after
 }
 
