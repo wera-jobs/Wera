@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"unicode/utf8"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 // Facts are the user-independent properties of a posting, extracted once
@@ -90,14 +92,7 @@ func ParseFacts(reply, description string) (*Facts, error) {
 	if f.YearsRequired != nil && (*f.YearsRequired < 0 || *f.YearsRequired > 40) {
 		f.YearsRequired = nil
 	}
-	if q := f.SponsorshipQuote; q != nil {
-		if *q == "" || !strings.Contains(squash(description), squash(*q)) {
-			f.SponsorshipQuote = nil
-			if f.Sponsorship == "no" {
-				f.Sponsorship = "unknown" // a refusal must be quotable
-			}
-		}
-	}
+	f.Sponsorship, f.SponsorshipQuote = quotedSponsorship(f.Sponsorship, f.SponsorshipQuote, description)
 	f.LocationSummary = clipRunes(f.LocationSummary, 120)
 	f.Digest = clipRunes(strings.TrimSpace(f.Digest), 900)
 	if f.Digest == "" {
@@ -113,7 +108,31 @@ func ParseFacts(reply, description string) (*Facts, error) {
 	return &f, nil
 }
 
-func squash(s string) string { return strings.Join(strings.Fields(strings.ToLower(s)), " ") }
+// quotedSponsorship holds a model's sponsorship answer to the posting: a
+// quote the posting does not have is dropped, and a refusal without one is
+// not taken as said.
+func quotedSponsorship(answer string, quote *string, description string) (string, *string) {
+	if quote != nil {
+		if q := squash(*quote); q == "" || !strings.Contains(squash(description), q) {
+			quote = nil
+		}
+	}
+	if quote == nil && answer == "no" {
+		answer = "unknown"
+	}
+	return answer, quote
+}
+
+// plainMarks are the typographic marks models and job boards write either way.
+var plainMarks = strings.NewReplacer("’", "'", "‘", "'", "ʼ", "'", "“", `"`, "”", `"`, "…", "...", "‐", "-", "‑", "-", "–", "-", "—", "-")
+
+// squash is text for comparing a quote with its source: as the model was
+// shown it (see ScrubPosting), in one case, spacing and kind of quote mark,
+// without the ellipsis or full stop a quote may end on.
+func squash(s string) string {
+	s = plainMarks.Replace(invisible.ReplaceAllString(norm.NFKC.String(s), ""))
+	return strings.TrimRight(strings.Join(strings.Fields(strings.ToLower(s)), " "), `."' `)
+}
 
 func clipRunes(s string, n int) string {
 	if utf8.RuneCountInString(s) <= n {
@@ -126,14 +145,14 @@ func clipRunes(s string, n int) string {
 func (f *Facts) Card(j Job) string {
 	var b strings.Builder
 	b.WriteString("<posting>\n")
-	fmt.Fprintf(&b, "Company: %s\nTitle: %s\nLocation: %s\n", j.Company, j.Title, f.LocationSummary)
+	fmt.Fprintf(&b, "Company: %s\nTitle: %s\nLocation: %s\n", Fence(j.Company), Fence(j.Title), Fence(f.LocationSummary))
 	fmt.Fprintf(&b, "Seniority: %s\n", f.Seniority)
 	if f.YearsRequired != nil {
 		fmt.Fprintf(&b, "Years required: %d+\n", *f.YearsRequired)
 	}
 	fmt.Fprintf(&b, "Work mode: %s\nVisa sponsorship: %s\n", f.WorkMode, f.Sponsorship)
 	if len(f.SkillsRequired) > 0 {
-		fmt.Fprintf(&b, "Skills: %s\n", strings.Join(f.SkillsRequired, ", "))
+		fmt.Fprintf(&b, "Skills: %s\n", Fence(strings.Join(f.SkillsRequired, ", ")))
 	}
 	fmt.Fprintf(&b, "Summary: %s\n</posting>", Fence(f.Digest))
 	return b.String()

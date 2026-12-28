@@ -3,6 +3,7 @@ package profile
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -97,6 +98,28 @@ type Answer struct {
 	Unsupported []string `json:"unsupported,omitempty"`
 }
 
+var wordRE = regexp.MustCompile(`\S+`)
+
+// sentenceStop is the end of a sentence or a paragraph.
+var sentenceStop = regexp.MustCompile(`[.!?]["'”’)]*(?:\s|$)|\n`)
+
+// trimWords cuts text well past n words (a fifth over is let through) at
+// the last sentence that fits, its paragraphs kept; a first sentence longer
+// than that is cut at the word.
+func trimWords(s string, n int) string {
+	words := wordRE.FindAllStringIndex(s, -1)
+	if len(words) <= n+n/5 {
+		return s
+	}
+	cut := s[:words[n-1][1]]
+	if ends := sentenceStop.FindAllStringIndex(cut, -1); len(ends) > 0 {
+		if at := ends[len(ends)-1][1]; at >= len(cut)/2 {
+			cut = cut[:at]
+		}
+	}
+	return strings.TrimSpace(cut)
+}
+
 // ParseAnswer cleans the reply (no dashes, no fences) and trims it to the
 // word limit.
 func ParseAnswer(reply string, maxWords int) Answer {
@@ -108,8 +131,6 @@ func ParseAnswer(reply string, maxWords int) Answer {
 	if maxWords <= 0 {
 		maxWords = 150
 	}
-	if w := strings.Fields(s); len(w) > maxWords+maxWords/5 {
-		s = strings.Join(w[:maxWords], " ")
-	}
+	s = trimWords(s, maxWords)
 	return Answer{Answer: s, NeedsInput: needs}
 }

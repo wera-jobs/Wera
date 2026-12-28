@@ -20,7 +20,7 @@
         },
         "prompt": "How do you reply to Amara?",
         "choices": [
-          {"text": "Thanks! I'll get started right away and let you know when it's done.", "rating": "okay",
+          {"text": "Thanks so much, Amara! I'm really excited to be here and to start on something real. WERA-412 sounds like a great first task, and thank you for pointing me at the two folders. I'll get started right away, read whatever I need to along the way, and let you know as soon as it's done. Really looking forward to working with you and the rest of the team!", "rating": "okay",
            "feedback": "Friendly and willing, but it answers none of her question. You give her no plan, no checkpoint before Thursday and nothing she could help with, so if you get stuck she won't know until the deadline."},
           {"text": "Thanks, Amara! Today I'll get the app running locally and read the jobs handler and query end to end. Could we do 30 minutes tomorrow on how the API, worker and database fit together? I'll bring my questions. I'm aiming for a draft PR on Wednesday so there's room for review before Thursday.", "rating": "best",
            "feedback": "A concrete plan for today, one specific ask that respects her time, and a checkpoint a day before the deadline. That is ownership plus asking for context, which is what an onboarding email tests."},
@@ -43,7 +43,7 @@
            "feedback": "This names the root cause and fixes it at the right layer (the database decides the page). It adds the test that would have caught the bug and asks the next question an experienced engineer would: will the new query have an index?"},
           {"text": "Makes sense, I'll fix it.", "rating": "okay",
            "feedback": "Agreeable, but your reviewer can't tell whether you understood the problem. Say how you'll fix it, so a wrong fix gets caught before another review round."},
-          {"text": "I'll raise the fetch to 5,000 rows so there are always enough left after filtering.", "rating": "weak",
+          {"text": "Good catch, thanks. I'll raise the fetch from 500 rows to 5,000, so there are always enough left after the hidden jobs are dropped. I checked, and nobody has hidden more than a few hundred, so a page will never come back short. It's a one-line change and keeps the query simple, so I can push it in five minutes and we can still merge today.", "rating": "weak",
            "feedback": "That treats the symptom. Pages are still wrong for anyone with many hidden jobs, and every request now reads ten times the data."},
           {"text": "It works for my test user, and they have no hidden jobs, so I think it's fine to merge.", "rating": "weak",
            "feedback": "A test that never exercises the bug can't prove it's absent. Pushing back on a correct review comment without evidence costs trust fast."}
@@ -60,7 +60,7 @@
         "choices": [
           {"text": "Sure, I'll have it done by Friday!", "rating": "weak",
            "feedback": "You don't know yet how big it is, it isn't in the sprint, and your lead isn't in the decision. If it slips, the demo and your credibility both suffer, in your first week."},
-          {"text": "That isn't in the sprint, so it needs to go through planning.", "rating": "weak",
+          {"text": "Thanks for the idea, Daniel. That isn't in the current sprint, so it needs to go through planning like any other request. Could you write a ticket with the requirements, the designs and the acceptance criteria, and add it to the backlog? The team reviews new tickets every second Tuesday, and if it's picked up there, someone will be assigned to it.", "rating": "weak",
            "feedback": "Technically true but unhelpful. Daniel has a real goal (a good demo), and a flat no leaves him with no options."},
           {"text": "Happy to help. I'm finishing WERA-412 first, and I don't know yet how big this is. I'll size it with Amara today and tell you by end of day whether Friday is realistic. If it isn't, could a clickable mock work for the demo?", "rating": "best",
            "feedback": "Willing, honest about capacity, brings in your lead, gives a time for the answer and a fallback that still serves his goal. That is what a stakeholder email looks for."},
@@ -77,7 +77,7 @@
         },
         "prompt": "What do you send back?",
         "choices": [
-          {"text": "My migration only adds an index, so it can't be what broke staging.", "rating": "weak",
+          {"text": "I don't think it's mine. My migration only adds an index, it doesn't change any table or any data, and it passed CI and worked on my machine in under a second. Adding an index can't break an API. It's more likely one of the other merges from today, or staging being staging, so it's worth asking whoever deployed after me before anyone reverts anything.", "rating": "weak",
            "feedback": "That's defensive and has no evidence behind it, and a plain CREATE INDEX does block writes to the table while it builds. Check before you rule yourself out."},
           {"text": "I'm so sorry! I'm still new and didn't know. Should I revert everything?", "rating": "weak",
            "feedback": "Apologizing is fine, but this gives no diagnosis and hands the decision back to your manager. In an incident she needs status and a plan from you."},
@@ -117,7 +117,7 @@
            "feedback": "Acting blind may not help, can make it worse (a cold start herd on a struggling database), and wipes out the evidence you need."},
           {"text": "Wait 15 minutes to see if it clears up before doing anything.", "rating": "weak",
            "feedback": "With 6% of requests failing, users are already affected. Paging alerts exist because waiting is expensive."},
-          {"text": "Page the whole backend team so everyone can look at it together.", "rating": "okay",
+          {"text": "Page the whole backend team so everyone can look at it together: someone will know the API pods, someone else the database and someone the last deploy, and five people will find the cause faster than one, which matters when customers are affected.", "rating": "okay",
            "feedback": "Escalating isn't wrong, but doing it before any triage wakes up people who may not be needed. Look for a few minutes, then pull in the right person."}
         ],
         "takeaway": "Start every incident the same way: acknowledge it, look at what changed, and say in the incident channel that you own it."
@@ -130,7 +130,7 @@
         },
         "prompt": "What's your call?",
         "choices": [
-          {"text": "Add an index on production right now to make the query fast.", "rating": "okay",
+          {"text": "Write an index for the slow query and add it on production right now. It fixes the actual cause rather than hiding it, and the feature can stay on for the people using it.", "rating": "okay",
            "feedback": "It might be the real fix, but it's an untested change at 2 a.m. on a database already at 98% CPU, and building the index adds load. Stop the bleeding first, then fix it properly."},
           {"text": "Scale the database up to a bigger instance.", "rating": "weak",
            "feedback": "Slow, expensive, and resizing often means a failover or restart mid-incident. It also leaves the bad query running."},
@@ -151,7 +151,7 @@
         "choices": [
           {"text": "Just tell them it was a temporary glitch.", "rating": "okay",
            "feedback": "Not false, but vague. Customers trust a company more when it says what happened, how long it lasted and that it's fixed."},
-          {"text": "It was CPU saturation on Postgres from an unindexed query in the similar-jobs feature; we killed the flag at 02:24.", "rating": "weak",
+          {"text": "Yes, resolved. Root cause was CPU saturation on the Postgres primary, from a sequential scan in the similar-jobs query (no index on the embedding join), which exhausted the connection pool and pushed p99 on /api/jobs past the gateway timeout. We killed the similar_jobs flag at 02:24 and p99 went back to baseline by 02:26. We're looking at an index and a statement timeout.", "rating": "weak",
            "feedback": "Accurate, but written for engineers. Grace can't send this to customers, so she'd have to come back and ask you again."},
           {"text": "I'd rather not say anything until the postmortem is done.", "rating": "weak",
            "feedback": "Silence makes customers fear the worst, and Grace is the one taking their emails. Share what you know now and follow up with more later."},
@@ -168,7 +168,7 @@
         },
         "prompt": "How do you approach the root cause?",
         "choices": [
-          {"text": "Write the timeline and impact, and skip action items since it's already resolved.", "rating": "okay",
+          {"text": "Write a careful timeline of what happened and when, with the graphs, the customer impact and who did what, so there's a full record. Skip the action items: the flag is off, the incident is already resolved, and the team has enough on its plate this week.", "rating": "okay",
            "feedback": "A timeline is useful, but without action items the same gap (no load test, no alert on query volume) is still there for the next change."},
           {"text": "Blameless: explain how the change reached production. Nothing load-tested the query, review didn't catch it, and nothing alerted on query volume. Then list fixes to those, each with an owner and a date.", "rating": "best",
            "feedback": "People make mistakes, and systems should catch them. Blameless postmortems get honest timelines and fixes that last, and the author learns without being shamed."},
@@ -208,7 +208,7 @@
            "feedback": "The result is accessible, but changing a design behind the designer's back erodes trust, and the next design will have the same problem."},
           {"text": "Looks great. One flag: #B0B0B0 on white is about 2.2:1 contrast, below WCAG AA's 4.5:1 for text, so some people won't be able to read the location. Would #6B6B6B work? It's close to the look and passes at about 5.3:1. Happy to pair on it.", "rating": "best",
            "feedback": "Specific (the measured ratio and the standard), it offers a fix that keeps his intent, and it's collaborative. Frontend engineers are expected to catch accessibility issues early and raise them kindly."},
-          {"text": "Gray text is bad design, so I'll use black.", "rating": "weak",
+          {"text": "I'd rather not use that gray. Light gray text is bad design: it's a trend that never worked, and most of the sites that tried it have gone back. I'll use black for the location and the date, the same as the title, so everything on the card is easy to read. If you feel strongly about it we can talk, but I don't think it should ship the way it's drawn.", "rating": "weak",
            "feedback": "Overrides the designer with taste rather than evidence. The issue is contrast, not gray."}
         ],
         "takeaway": "Raise a design problem with evidence (the contrast ratio and the standard) and a fix that keeps the designer's intent, before you build it."
@@ -227,7 +227,7 @@
            "feedback": "Measure first, give a plausible cause, then fixes in order of cost, and promise numbers. That's how performance work is judged in interviews and at work."},
           {"text": "Let's only show 10 jobs per page.", "rating": "okay",
            "feedback": "It would hide the problem, but it changes the product without measuring anything, and the filter may still be slow."},
-          {"text": "I'll rewrite the page in a faster framework.", "rating": "weak",
+          {"text": "This is what happens when a React page grows: every update goes through the virtual DOM, and with 2,000 cards that adds up. I'd rewrite the page in a faster framework such as Solid or Svelte, which update only what changed. It would take me two or three weeks, and we'd have a base that stays fast whatever we add to it later. I can start a branch today and show you a first version on Monday.", "rating": "weak",
            "feedback": "The framework is almost never the problem. Rendering 2,000 items on each keystroke is slow anywhere."}
         ],
         "takeaway": "Answer performance questions by measuring first, naming the likely cause, and listing fixes from cheapest to most expensive, with numbers to prove them."
@@ -242,7 +242,7 @@
         "choices": [
           {"text": "OK, I'll update the card on Friday.", "rating": "weak",
            "feedback": "Between Thursday's release and Friday's, the live card breaks for everyone. A breaking change needs a transition, not two releases on different days."},
-          {"text": "I'll make the card handle both a string and an object for now.", "rating": "okay",
+          {"text": "No problem, thanks for the warning. I'll make the card handle both for now: if salary is a string it shows it as it is, and if it's an object it formats the low and high ends with the currency. That way it doesn't matter which side ships first on Friday, and neither of us has to wait for the other one.", "rating": "okay",
            "feedback": "Defensive code works, but it's one-sided. The backend should also avoid breaking clients, and now you have a hidden shape to maintain."},
           {"text": "Could the old string stay alongside a new field (say salary_range) for a release or two? I'll switch the card to the new field and tell you when it's live, then you remove the old one. I'll add the TypeScript type today.", "rating": "best",
            "feedback": "Expand, then contract: add the new field, move the clients over, remove the old one. Nothing breaks, and each side knows what to do and when."},
@@ -259,7 +259,7 @@
         },
         "prompt": "What do you propose?",
         "choices": [
-          {"text": "Delay the launch two weeks for a full accessibility audit.", "rating": "okay",
+          {"text": "Delay the launch two weeks for a full accessibility audit. If one button doesn't work with a keyboard, there are probably others, and it's better to find them all before launch than to have a customer find them. I'll book an outside auditor, and we can fix everything on their list in one go.", "rating": "okay",
            "feedback": "Taking accessibility seriously is right, but this is out of proportion. A targeted fix and test is enough to ship on time."},
           {"text": "That's for QA to fix.", "rating": "weak",
            "feedback": "QA finds bugs. Fixing your component is your job."},
@@ -299,7 +299,7 @@
            "feedback": "It checks data quality first (most sudden drops are tracking), lays out a breakdown plan, and sets times that work back from the board meeting."},
           {"text": "Probably seasonality. It happens every November.", "rating": "weak",
            "feedback": "A guess presented as an answer. If it's wrong, the board hears the wrong story."},
-          {"text": "I'll build a full attribution model. It'll take about three weeks.", "rating": "weak",
+          {"text": "Great question, and worth answering properly. I'll build a full attribution model: every touchpoint from the first ad to the sign-up, weighted by channel, with seasonality and marketing spend taken out. It'll take about three weeks, and after that we'll be able to explain any dip like this one, not just the one we're looking at now.", "rating": "weak",
            "feedback": "Too slow for the question being asked. Start with the simple breakdown that answers it by Thursday."}
         ],
         "takeaway": "When a metric suddenly moves, check the data is real first, then break it down by segment, on a timeline that meets the asker's deadline."
@@ -316,7 +316,7 @@
            "feedback": "An independent source settles whether users or events went missing, and the two answers lead to very different fixes and board stories."},
           {"text": "Tell Marcus that Android users are leaving.", "rating": "weak",
            "feedback": "The data shows a drop in events, not why. Jumping to a story the board will repeat is risky."},
-          {"text": "Recommend rolling back Android 5.2.", "rating": "okay",
+          {"text": "Recommend rolling back Android 5.2 today. The drop starts on the day it was released and only on Android, which is as clear a signal as we'll get, and each day we wait costs more sign-ups.", "rating": "okay",
            "feedback": "It might be right if the sign-up flow broke, but it's premature, and it isn't your call without evidence. Confirm which it is first."},
           {"text": "Leave Android out of the report so the trend looks clean.", "rating": "weak",
            "feedback": "That hides the most important finding."}
@@ -335,7 +335,7 @@
            "feedback": "With 1,200 visitors per arm, 3.8% against 4.1% is about 46 against 49 sign-ups. That's well within noise (z is about 0.4)."},
           {"text": "A/B tests are unreliable at our size, so let's go with our gut.", "rating": "weak",
            "feedback": "Small samples call for more careful reading, not none."},
-          {"text": "Let's run it another week and see.", "rating": "okay",
+          {"text": "Not yet. It's close, so let's run it another week and see. B has been ahead most days, and with more visitors the result should become significant. If it does, we ship it, and if it's still close then, we can add one more week. That way we don't throw away a promising result, and we don't have to argue about it now, with the numbers still moving from day to day.", "rating": "okay",
            "feedback": "The right direction, but with no idea how many visitors you need, \"see\" turns into peeking until something looks significant."},
           {"text": "Not as a proven win. 49 against 46 sign-ups is within noise, and the 95% interval for the difference spans zero. To detect a lift that small reliably we'd need about 65,000 visitors per arm. If B costs nothing and carries no risk we can ship it, but labeled as unproven, not as a win.", "rating": "best",
            "feedback": "It quantifies the uncertainty, says what a reliable answer would take, and still gives a practical decision with an honest label."}
@@ -356,7 +356,7 @@
            "feedback": "Firm on integrity, explains the risk in Marcus's own interest, and offers a better chart. Saying no well means offering what you'd do instead."},
           {"text": "I'll do it, but add a footnote that the axis is truncated.", "rating": "okay",
            "feedback": "Better than nothing, but footnotes don't change what people see, and the chart still overstates the result."},
-          {"text": "No. That's misleading, and I'll raise it with HR.", "rating": "weak",
+          {"text": "No. What you're asking for is misleading, and I'm not comfortable putting my name on a chart that's drawn to fool the board. I've seen where that leads. I'll send the chart as it is, with the axis starting at zero, and I'm going to raise this with HR and with your manager, because nobody on this team should be asked to do something like this.", "rating": "weak",
            "feedback": "Escalating a first request about a chart is out of proportion. Talk to him first, explain, and offer an alternative."}
         ],
         "takeaway": "Push back with the reason and a better option that serves the person's real goal. The goal here is a credible board story."
@@ -385,7 +385,7 @@
         },
         "prompt": "How do you reply to Hannah?",
         "choices": [
-          {"text": "I'll ask every team to cut 20%.", "rating": "okay",
+          {"text": "I'll ask every team to cut 20% of what they run. It's fair, since everyone shares the work, each team knows best what it can live without, and it brings the bill back to about where it was. I'll send the message today with a deadline of Thursday, and collect the results in a sheet for you.", "rating": "okay",
            "feedback": "Action, but untargeted. You don't know yet where the money went, and a flat cut may hurt the wrong things."},
           {"text": "I'll break the bill down by service and by cost tags, compare it with the month before, and find the biggest increases. You'll have the top three causes and options to cut them by Wednesday, ahead of Friday.", "rating": "best",
            "feedback": "Data first, a clear method, a promise of the causes plus options, and a date that comes before her deadline."},
@@ -410,7 +410,7 @@
            "feedback": "Fast and cheap, but logs may be needed for audits or ongoing investigations, and you can't undo it."},
           {"text": "Turn off debug logging and leave the rest.", "rating": "okay",
            "feedback": "It stops the growth, but the 90 TB keeps costing money every month and the NAT charges stay."},
-          {"text": "Move to another cloud provider that's cheaper.", "rating": "weak",
+          {"text": "Move to another cloud provider that's cheaper. Two of the others charge less for storage and nothing for traffic inside a region, and both offer credits to companies that switch, so the first year would cost very little. We'd need to move the cluster, the registry, the databases and the logs, but it would take care of the storage and the NAT costs in one go.", "rating": "weak",
            "feedback": "A months-long migration to fix two configuration mistakes."}
         ],
         "takeaway": "Cost fixes that last remove the cause, follow retention rules and add an alert, so the next jump is caught within days."
@@ -429,7 +429,7 @@
            "feedback": "Worse: anything Amara does is now recorded as you."},
           {"text": "Happy to unblock you, but not with the admin password. I can grant you read-only access for today through the access request (I'll approve it right away), or we can run the query together on a call now. Which is easier?", "rating": "best",
            "feedback": "It holds the line on least privilege and audit, and still solves her problem quickly with two concrete options."},
-          {"text": "No, that's against policy.", "rating": "okay",
+          {"text": "No, sorry, that's against policy. Nobody outside the platform team can have production credentials, and I can't make an exception, even for a demo. The policy is on the wiki under Security, section 4, if you'd like to read it. You could ask your manager to take it up with mine if you think it ought to change.", "rating": "okay",
            "feedback": "The right answer, but unhelpful. People route around security that only says no."}
         ],
         "takeaway": "Say no to unsafe access by offering a safe way to get the same thing done just as quickly."
@@ -448,7 +448,7 @@
            "feedback": "The right shape, but it leaves out the version-by-version path, the deprecated API check and the rollback plan."},
           {"text": "Upgrade one minor at a time (1.30, then 1.31). In staging first, scan for removed APIs (with a tool like pluto or kubent) and fix the manifests, then upgrade the control plane and then the node pools, on a weekday morning with a rollback plan and a note to every team.", "rating": "best",
            "feedback": "It follows how Kubernetes actually upgrades, catches the most common breakage (removed APIs) before production, and plans the timing, the rollback and who needs to know."},
-          {"text": "Skip it. It works, and upgrades are risky.", "rating": "weak",
+          {"text": "Skip it. The cluster works, and upgrades are the most common cause of outages: APIs get removed, add-ons stop working and nodes don't come back. The provider keeps old versions running for a fee, and that's cheaper than a day of downtime. Let's look at it again next year, when 1.31 has been out for longer and other companies have found the problems.", "rating": "weak",
            "feedback": "Running unsupported versions means no security patches, and every year you skip makes the next upgrade harder."}
         ],
         "takeaway": "A plan for a risky change covers the path (one step at a time), the pre-checks, the timing, the rollback, and who needs to know."
@@ -482,7 +482,7 @@
            "feedback": "A drop from 99.8% to 97.1% means about 15 times as many crashing sessions. At 100% rollout that's a lot of users."},
           {"text": "It can't be saved searches. It passed QA.", "rating": "weak",
            "feedback": "QA can't cover every real user's data. Look before you rule yourself out."},
-          {"text": "I'll start looking now and let you know.", "rating": "okay",
+          {"text": "Thanks for telling me. I'll start looking right now and drop everything else I had for today. I'll go through the crash reports and the code we changed in 5.2, try to reproduce it on my phone and on a simulator, and let you know as soon as I've found something.", "rating": "okay",
            "feedback": "Willing, but the rollout keeps going while you look, and Omar gets no time for an update."}
         ],
         "takeaway": "With a bad release, stop the rollout first, go to the crash reports, and give a time for your next update."
@@ -499,7 +499,7 @@
            "feedback": "That pushes your bug onto users, and most of them will just see a crash and leave."},
           {"text": "Wrap the cell code in a do/catch.", "rating": "weak",
            "feedback": "A force unwrap of nil is a runtime trap in Swift, not a thrown error, so catch can't stop it."},
-          {"text": "Change it to `salaryRange ?? .unknown` and ship.", "rating": "okay",
+          {"text": "Change the line to `salaryRange ?? .unknown` so it falls back when the value is missing, and ship 5.2.1 right away. It's one line, it removes the force unwrap that crashes, and I've tried it on my phone. Every hour we wait is another hour of crashes and one-star reviews.", "rating": "okay",
            "feedback": "It fixes the crash, but with no test for old data, and no way to turn the feature off before the fix reaches users."},
           {"text": "Older saved searches don't have the new field. I'll make it optional with a sensible default, add a test that loads a search saved by 5.1, and ship 5.2.1. Meanwhile, the remote flag can turn saved searches off for 5.2 users.", "rating": "best",
            "feedback": "Names the cause (old data without the new field), fixes it safely, adds the test that would have caught it, and limits the damage until the fix reaches users."}
@@ -537,7 +537,7 @@
            "feedback": "Promising to be careful is a hope, not a change. Next time someone will be just as careful and still miss it."},
           {"text": "Add more manual QA before each release.", "rating": "okay",
            "feedback": "It might help, but it's slow, and manual testers rarely have months-old user data on their devices."},
-          {"text": "Stop staged rollouts so problems don't sit at 20% for a while.", "rating": "weak",
+          {"text": "Stop using staged rollouts. This one sat at 20% for two days, so a fifth of our users had crashes while everyone else thought the release was fine. If we go straight to 100%, we'll hear about a problem within the hour and fix it the same day.", "rating": "weak",
            "feedback": "Backwards. The staged rollout is why only 20% of users were hit."},
           {"text": "Three changes: tests that load data saved by older app versions, a lint rule against force unwraps in new code, and new features behind remote flags so we can turn them off without a release.", "rating": "best",
            "feedback": "Each one targets a specific gap that let this through, and none of them depends on people being more careful."}
@@ -586,7 +586,7 @@
         },
         "prompt": "The team has room for one of them this sprint. How do you decide?",
         "choices": [
-          {"text": "Whoever asked first.", "rating": "weak",
+          {"text": "Whoever asked first. It's the one rule nobody can argue with: it doesn't depend on who is louder or more senior, everyone can see where they are in line, and the team always knows what comes next. I'll check which of the two reached us first, that one goes into this sprint, and the other is the first thing in the next one, unless something urgent comes up.", "rating": "weak",
            "feedback": "Arrival order has nothing to do with value."},
           {"text": "Compare them on the same terms: reach, impact on this quarter's goal, confidence and effort. SSO's revenue is one deal and uncertain; exports affect hundreds of users and cost support time every week. Then check for a cheap win: if exports exist but are hard to find, a visible button might take a day and leave room for SSO.", "rating": "best",
            "feedback": "A shared yardstick, tied to the goal, plus looking for the cheap version of each ask. Often you don't have to pick one."},
@@ -609,7 +609,7 @@
            "feedback": "Squeezing a three-sprint estimate into one gets you cut corners, burnout and a late feature anyway."},
           {"text": "Tell Marcus and Halden today. Offer Google sign-in in about a week if it meets their need, and SAML on a real date (three sprints out). Update the roadmap so everyone sees the trade-off.", "rating": "best",
            "feedback": "Bad news shared early, a smaller version offered, a real date for the full thing, and the trade-off made visible."},
-          {"text": "Wait until the end of the sprint to tell anyone, in case it goes faster.", "rating": "weak",
+          {"text": "Wait until the end of the sprint to tell anyone. Estimates are often wrong, the engineers may find a library that does most of it, and if it goes faster there was no reason to worry Marcus or the customer. We'll know much more in two weeks.", "rating": "weak",
            "feedback": "Bad news only gets worse with time, and Marcus may be promising dates to Halden right now."},
           {"text": "Tell Marcus it'll take three sprints.", "rating": "okay",
            "feedback": "Honest and on time, but it leaves out the four-day option that might save the deal."}
@@ -662,7 +662,7 @@
            "feedback": "She asked for your view. Handing it back looks passive, and you lose the chance to shape your own work."},
           {"text": "A draft with three goals tied to the team's priorities: learn our systems and ship a first small project by day 30, own a larger piece of work by day 60, and improve one process by day 90. Each has a way to tell it's done, plus a short list of questions about what she'd change.", "rating": "best",
            "feedback": "A concrete draft makes the 1:1 productive, ties your goals to the team's, says how to tell they're done, and invites her input."},
-          {"text": "Learn as much as possible and be a great team player.", "rating": "okay",
+          {"text": "I'd like to learn as much as possible about the product, the customers and how the team works, get to know everyone, and be a great team player who helps wherever help is needed. In the longer run I'd like to keep growing, take on more responsibility and become someone the team can rely on. I'm very open to feedback, so please tell me at any time how I'm doing.", "rating": "okay",
            "feedback": "A good spirit, but you can't tell at day 90 whether it happened."},
           {"text": "Get promoted within six months.", "rating": "weak",
            "feedback": "Ambition is fine, but a goal about yourself rather than the work doesn't tell anyone what you'll do."}

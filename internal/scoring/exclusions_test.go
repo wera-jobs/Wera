@@ -31,7 +31,9 @@ func TestScorerPostLLMExclusions(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			s, _ := newTestScorer(t, tc.reply)
-			outs := s.Score(context.Background(), testJobs(1))
+			jobs := testJobs(1)
+			jobs[0].Description += " We do not sponsor visas." // the quote must be the posting's
+			outs := s.Score(context.Background(), jobs)
 			o := outs[0]
 			if o.Stage != tc.stage || o.ExcludeReason != tc.reason || o.ExcludeEvidence != tc.evidence {
 				t.Errorf("got stage=%q reason=%q evidence=%q, want %s/%s/%q",

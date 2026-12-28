@@ -25,6 +25,10 @@ func TestFromText(t *testing.T) {
 		// Found on real postings: the currency before the sign, and a range written with it twice.
 		{"La gamme de salaire est de CAD $88,000 - CAD $110,000. Les échelles", 88000, 110000, "CAD", "year"},
 		{"Base salary: USD $150,000 to $180,000 per year.", 150000, 180000, "USD", "year"},
+		// A bonus on top of the pay is no reason to pass it over (#472).
+		{"The base salary is $85K to $95K annually plus bonus.", 85000, 95000, "USD", "year"},
+		{"Compensation: $180,000 – $220,000 + equity + bonus", 180000, 220000, "USD", "year"},
+		{"Salary: $90,000 - $110,000, plus an annual performance bonus", 90000, 110000, "USD", "year"},
 	}
 	for _, c := range cases {
 		got, ok := FromText(c.text)

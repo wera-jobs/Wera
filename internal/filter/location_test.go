@@ -133,3 +133,17 @@ func TestTag(t *testing.T) {
 		}
 	}
 }
+
+// Accents are how these cities are spelled, and a city's name inside another word is not that city (#472).
+func TestPlacesAbroadWithAccents(t *testing.T) {
+	for _, place := range []string{"Zürich", "São Paulo", "Montréal", "Québec", "Kraków", "München", "Tbilisi, Georgia"} {
+		if _, non := newEngine(t).readPlace(place); !non {
+			t.Errorf("%s is not read as abroad", place)
+		}
+	}
+	for _, place := range []string{"Jerome, ID", "Cañon City, CO", "Atlanta, Georgia"} {
+		if us, non := newEngine(t).readPlace(place); !us || non {
+			t.Errorf("%s: us %v, abroad %v", place, us, non)
+		}
+	}
+}

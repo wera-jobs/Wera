@@ -429,7 +429,9 @@ sponsorship:
     - '\bwithout (a |the |any )?(need for |requirement for |the need for )?(current or future |current |future |present or future )?(visa |employment |immigration )?sponsorship'
     - '\bnot (be )?(able|eligible) to sponsor'
     - '\bU\.?S\.? citizens? only\b'
-    - '\bmust be a U\.?S\.? citizen'
+    - '\bmust be (a )?U\.?S\.? citizens?\b'
+    - '\bnot (be )?eligible for (any )?(visa |employment |immigration |work )*sponsorship'
+    - '\b(requir|need)\w* (visa |employment |immigration |work )*sponsorship,? (will|can|are|is|may) ?not (be )?(considered|eligible|accepted|hired|reviewed)'
     - '\bactive (security )?clearance (is )?required'
   # ITAR "U.S. person" requirements are flagged (not auto-excluded) and surfaced for manual review.
   flag_patterns:

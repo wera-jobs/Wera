@@ -23,6 +23,11 @@ func TestHTMLToText(t *testing.T) {
 		{"style body dropped", "<style>.x{color:red}</style><p>keep</p>", "keep"},
 		{"double-escaped html (greenhouse)", "&lt;p&gt;Green&lt;b&gt;house&lt;/b&gt; &amp;amp; doors&lt;/p&gt;", "Greenhouse & doors"},
 		{"whitespace collapsed", "  lots    of \t spaces  ", "lots of spaces"},
+		{"less-than is text (#468)", "<p>For companies with &lt;300 employees. Your goal: grow.</p>", "For companies with <300 employees. Your goal: grow."},
+		{"both signs are text", "<p>x &lt; 5 and y &gt; 3</p>", "x < 5 and y > 3"},
+		{"comments dropped", "a<!-- b -->c", "ac"},
+		{"table cells apart", "<table><tr><td>Pay</td><td>$20</td></tr></table>", "Pay $20"},
+		{"items never closed", "<ul><li>one<li>two</ul>", "one\ntwo"},
 		{"links kept as text", `See <a href="http://x">docs</a> here`, "See docs here"},
 	}
 	for _, tc := range tests {
@@ -65,6 +70,24 @@ func TestHTMLToTextDropsWhatAPersonCannotSee(t *testing.T) {
 	got := HTMLToText(in)
 	if got != "Run robots.\n\nShown." {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestHTMLToTextKeepsWhatAPersonSees(t *testing.T) {
+	for in, want := range map[string]string{
+		// Live on two boards in December 2026 (#468).
+		`<strong style="color: #00263e; background-color: transparent;">About the role:</strong> Go.`:       "About the role: Go.",
+		`<p style="font-size: 1em">Normal.</p><p style="font-size:0.9rem">Smaller.</p>`:                     "Normal.\n\nSmaller.",
+		`<p style="font-size:90%">Ninety.</p><p style="font-size:10pt">Ten.</p>`:                            "Ninety.\n\nTen.",
+		`<div style="background:#101010"><span style="color:#fff">On black.</span></div>`:                   "On black.",
+		`<div style="opacity:0.9">Faint.</div>`:                                                             "Faint.",
+		`Seen.<div style="display:none">a<div>b</div>secret</div>After.`:                                    "Seen. After.",
+		`<p style="color:white">#LI-Hybrid</p><p>Real.</p>`:                                                 "Real.",
+		`<p style="font-size:0.1em">Tiny.</p><p style='visibility:hidden !important'>Gone.</p><p>Real.</p>`: "Real.",
+	} {
+		if got := HTMLToText(in); got != want {
+			t.Errorf("%s\n got %q\nwant %q", in, got, want)
+		}
 	}
 }
 

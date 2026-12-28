@@ -161,7 +161,7 @@ func (s *Scorer) scoreOne(ctx context.Context, j Job) Outcome {
 	out.LatencyMS = time.Since(start).Milliseconds()
 	s.charge(&out, comp)
 
-	analysis, raw := s.parseWithRetry(ctx, &out, messages, comp.Content)
+	analysis, raw := s.parseWithRetry(ctx, &out, messages, comp.Content, j.Description)
 	out.Raw = raw
 	if analysis == nil {
 		out.Stage = StageFailed // raw text is saved with the analysis row
@@ -183,9 +183,10 @@ func (s *Scorer) scoreOne(ctx context.Context, j Job) Outcome {
 // parseWithRetry parses the reply; on a schema failure it retries once
 // with the retry note appended, charging the retry to out. It returns the
 // analysis (nil on final failure) and the raw text to persist.
-func (s *Scorer) parseWithRetry(ctx context.Context, out *Outcome, messages []Message, content string) (*Analysis, string) {
+func (s *Scorer) parseWithRetry(ctx context.Context, out *Outcome, messages []Message, content, description string) (*Analysis, string) {
 	a, err := ParseAnalysis(content)
 	if err == nil {
+		a.Sponsorship, a.SponsorshipQuote = quotedSponsorship(a.Sponsorship, a.SponsorshipQuote, description)
 		return a, StripFences(content)
 	}
 	if s.Log != nil {
@@ -201,6 +202,7 @@ func (s *Scorer) parseWithRetry(ctx context.Context, out *Outcome, messages []Me
 	if err != nil {
 		return nil, comp.Content
 	}
+	a.Sponsorship, a.SponsorshipQuote = quotedSponsorship(a.Sponsorship, a.SponsorshipQuote, description)
 	return a, StripFences(comp.Content)
 }
 
