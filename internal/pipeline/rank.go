@@ -306,7 +306,7 @@ const (
 // needsClearance finds a posting's demand for a clearance or citizenship in
 // its digest and skills. "Clearance" alone also means medical clearance.
 var needsClearance = regexp.MustCompile(`(?i)\b(security|secret|government|dod|sci|public trust)[- ]+clearance\b|` +
-	`\bclearable\b|\bts/sci\b|\bu\.?s\.? citizen(ship)?\b|must be a citizen|\bitar\b`)
+	`\bclearable\b|\bts/sci\b|\bu\.?s\.? citizen(s|ship)?\b|must be (a )?citizens?\b|\bitar\b`)
 
 // blocked reports whether a posting demands a clearance or citizenship.
 func blocked(f *scoring.Facts) bool {
