@@ -107,10 +107,19 @@ func New(r *config.Roles) (*Engine, error) {
 	if e.nonUSArea, err = compileAll(nonUSAreaPatterns); err != nil {
 		return nil, err
 	}
-	if e.nonUS, err = compileAll(nonUSPatterns); err != nil {
+	if e.nonUS, err = compileAll(wholeWords(nonUSPatterns)); err != nil {
 		return nil, fmt.Errorf("location rules: %w", err)
 	}
 	return e, nil
+}
+
+// wholeWords keeps a city's name from matching inside another word ("Rome" in "Jerome").
+func wholeWords(pats []string) []string {
+	out := make([]string, len(pats))
+	for i, p := range pats {
+		out[i] = `\b(?:` + p + `)\b`
+	}
+	return out
 }
 
 func compileAll(pats []string) ([]*regexp.Regexp, error) {
@@ -210,6 +219,10 @@ var (
 	flagWords    = []string{"itar", "person", "export"}
 )
 
+// plainQuotes writes the apostrophes job boards publish ("we can’t sponsor")
+// the way the patterns do.
+var plainQuotes = strings.NewReplacer("’", "'", "‘", "'", "ʼ", "'")
+
 // keyWindow is how much text around a keyword the patterns can need
 // (the longest refusal pattern spans ~150 characters).
 const keyWindow = 250
@@ -266,10 +279,10 @@ func (e *Engine) ApplyDescription(p *config.Preferences, result Result, descript
 	lower := strings.ToLower(description)
 	// Step 4: explicit sponsorship refusals.
 	if p.NeedsSponsorship {
-		if text := keySentences(description, lower, sponsorWords); text != "" {
+		if text := plainQuotes.Replace(keySentences(description, lower, sponsorWords)); text != "" {
 			for _, re := range e.sponsorNo {
 				if re.MatchString(text) {
-					return excluded(result, "sponsorship:explicit_no", sentenceFor(re, text))
+					return excluded(result, "sponsorship:explicit_no", strings.ToValidUTF8(sentenceFor(re, text), ""))
 				}
 			}
 		}

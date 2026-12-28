@@ -37,7 +37,7 @@ var usPositivePatterns = []string{
 }
 
 // notStates are places abroad named like a US state.
-const notStates = `(?i)\bbaja california( sur)?\b`
+const notStates = `(?i)\bbaja california( sur)?\b|\b(?:tbilisi|batumi|kutaisi),? georgia\b`
 
 // usState matches a state code: in capitals anywhere ("Austin TX",
 // "US-TX-Austin"), or in any case where only a code stands, after a comma
@@ -70,7 +70,7 @@ var nonUSAreaPatterns = []string{
 // nonUSPatterns are cities abroad; many share their name with a US town.
 var nonUSPatterns = []string{
 	`london`, `manchester`, `edinburgh`, `glasgow`, `dublin`, `cork`,
-	`paris`, `lyon`, `berlin`, `munich`, `hamburg`, `frankfurt`,
+	`paris`, `lyon`, `berlin`, `munich`, `munchen`, `koln`, `dusseldorf`, `hamburg`, `frankfurt`,
 	`amsterdam`, `rotterdam`, `brussels`, `madrid`, `barcelona`, `lisbon`,
 	`milan`, `rome`, `zurich`, `geneva`, `stockholm`, `copenhagen`, `oslo`,
 	`helsinki`, `warsaw`, `krakow`, `prague`, `budapest`, `bucharest`,

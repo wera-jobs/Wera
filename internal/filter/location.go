@@ -3,6 +3,9 @@ package filter
 import (
 	"regexp"
 	"strings"
+	"unicode"
+
+	"golang.org/x/text/unicode/norm"
 
 	"wera/internal/places"
 )
@@ -33,6 +36,21 @@ func (e *Engine) looksNonUS(location string) bool {
 	return abroad
 }
 
+// withoutAccents writes "Zürich" and "São Paulo" as the patterns do.
+func withoutAccents(s string) string {
+	for i := range len(s) {
+		if s[i] >= 0x80 {
+			return strings.Map(func(r rune) rune {
+				if unicode.Is(unicode.Mn, r) {
+					return -1
+				}
+				return r
+			}, norm.NFD.String(s))
+		}
+	}
+	return s
+}
+
 // readPlace tells whether one place is in the US or known to be abroad
 // (neither when it can't tell). A name settles it; a bare state code does
 // unless the place is where the code means a country, or a country is
@@ -41,6 +59,7 @@ func (e *Engine) readPlace(place string) (us, foreign bool) {
 	if place == "" {
 		return false, false
 	}
+	place = withoutAccents(place)
 	if notStateRE.MatchString(place) {
 		return false, true
 	}
@@ -84,7 +103,7 @@ func Tag(s string) string {
 	return strings.Trim(b.String(), "_")
 }
 
-var sentenceRE = regexp.MustCompile(`[^.!?\n]+[.!?]*`)
+var sentenceRE = regexp.MustCompile(`(?:\b[A-Z]\.[A-Z]\.|[^.!?\n])+[.!?]*`) // "U.S." ends none
 
 // sentenceFor returns the sentence in text containing the first match of
 // re, as evidence stored with the exclude.
