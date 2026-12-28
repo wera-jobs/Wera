@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -27,10 +28,17 @@ type streamChunk struct {
 		Delta struct {
 			Content string `json:"content"`
 		} `json:"delta"`
+		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
+	// Error is a failure the provider reports after the stream has begun.
+	Error json.RawMessage  `json:"error"`
 	Usage *completionUsage `json:"usage"`
 	Cost  *float64         `json:"cost"`
 }
+
+// ErrCutShort is returned with what arrived when a streamed reply is not
+// whole: it hit the token limit, or the connection ended before its end.
+var ErrCutShort = errors.New("reply cut short")
 
 // ChatStream sends the messages and calls onDelta with each piece of the
 // reply as it arrives, returning the whole reply and its usage at the end.
@@ -88,6 +96,9 @@ func (c *Client) ChatStream(ctx context.Context, cacheKey string, messages []Mes
 	}
 	out := &Completion{}
 	var text strings.Builder
+	var finish string
+	var failed error
+	done := false
 	sc := bufio.NewScanner(resp.Body)
 	sc.Buffer(make([]byte, 64<<10), 1<<20)
 	for sc.Scan() {
@@ -98,13 +109,21 @@ func (c *Client) ChatStream(ctx context.Context, cacheKey string, messages []Mes
 		}
 		data = strings.TrimSpace(data)
 		if data == "[DONE]" {
+			done = true
 			break
 		}
 		var ch streamChunk
 		if json.Unmarshal([]byte(data), &ch) != nil {
 			continue
 		}
+		if len(ch.Error) > 0 && string(ch.Error) != "null" {
+			failed = fmt.Errorf("%w: provider error: %s", ErrCutShort, truncate(ch.Error))
+			break
+		}
 		for _, choice := range ch.Choices {
+			if choice.FinishReason != "" {
+				finish = choice.FinishReason
+			}
 			if d := choice.Delta.Content; d != "" {
 				text.WriteString(d)
 				if onDelta != nil {
@@ -127,6 +146,14 @@ func (c *Client) ChatStream(ctx context.Context, cacheKey string, messages []Mes
 	}
 	if err := ctx.Err(); err != nil {
 		return out, err
+	}
+	switch {
+	case failed != nil:
+		return out, failed
+	case finish == "length":
+		return out, fmt.Errorf("%w: token limit", ErrCutShort)
+	case !done && finish == "":
+		return out, fmt.Errorf("%w: the stream ended early", ErrCutShort)
 	}
 	return out, nil
 }
