@@ -86,6 +86,9 @@ func TestFirstSentence(t *testing.T) {
 	if got := firstSentence("Strong Go fit. Also onsite in Austin.", 180); got != "Strong Go fit." {
 		t.Errorf("got %q", got)
 	}
+	if got := firstSentence("U.S. based role at Acme Inc. in Austin. Also remote.", 180); got != "U.S. based role at Acme Inc. in Austin." {
+		t.Errorf("got %q", got)
+	}
 	long := "This mid-level remote role matches the candidate's three years of experience and core stack closely though it is in fintech underwriting rather than aviation"
 	if got := firstSentence(long, 60); len(got) > 64 || got[len(got)-3:] != "…" {
 		t.Errorf("got %q", got)
